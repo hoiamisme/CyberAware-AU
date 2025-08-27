@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  email        String        @unique
+  password     String
+  role         String        @default("student")
+  rank         String?
+  unit         String?
+  position     String?
+  photoUrl     String?
+  phone        String?
+  bio          String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  certificates Certificate[]
+  ebooks       Ebook[]
+  enrollments  Enrollment[]
+}
+
+model Course {
+  id           Int           @id @default(autoincrement())
+  title        String
+  description  String
+  level        String        @default("Pemula")
+  duration     String        @default("2 jam")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  certificates Certificate[]
+  chapters     Chapter[]
+  enrollments  Enrollment[]
+  quizzes      Quiz[]
+}
+
+model Chapter {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  videoUrl  String?
+  order     Int      @default(0)
+  courseId  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  course    Course   @relation(fields: [courseId], references: [id])
+}
+
+model Quiz {
+  id        Int          @id @default(autoincrement())
+  question  String
+  answer    Int
+  courseId  Int
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  course    Course       @relation(fields: [courseId], references: [id])
+  options   QuizOption[]
+}
+
+model QuizOption {
+  id     Int    @id @default(autoincrement())
+  text   String
+  order  Int    @default(0)
+  quizId Int
+  quiz   Quiz   @relation(fields: [quizId], references: [id])
+}
+
+model Certificate {
+  id       Int      @id @default(autoincrement())
+  userId   Int
+  courseId Int
+  issuedAt DateTime @default(now())
+  course   Course   @relation(fields: [courseId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+}
+
+model Enrollment {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  courseId   Int
+  progress   Int      @default(0)
+  status     String   @default("started")
+  enrolledAt DateTime @default(now())
+  course     Course   @relation(fields: [courseId], references: [id])
+  user       User     @relation(fields: [userId], references: [id])
+}
+
+model Ebook {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  author      String?
+  category    String   @default("Cyber Security")
+  fileName    String
+  filePath    String
+  fileSize    Int      @default(0)
+  uploadedBy  Int
+  isPublished Boolean  @default(false)
+  downloads   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  uploader    User     @relation(fields: [uploadedBy], references: [id])
+}

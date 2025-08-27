@@ -1,0 +1,19 @@
+{
+  "/_app": "pages/_app.js",
+  "/_error": "pages/_error.js",
+  "/_document": "pages/_document.js",
+  "/simple-profile": "pages/simple-profile.js",
+  "/courses": "pages/courses.js",
+  "/ebooks": "pages/ebooks.js",
+  "/api/user/profile": "pages/api/user/profile.js",
+  "/login": "pages/login.js",
+  "/admin/dashboard": "pages/admin/dashboard.js",
+  "/api/enrollments": "pages/api/enrollments.js",
+  "/dashboard": "pages/dashboard.js",
+  "/api/ebooks": "pages/api/ebooks.js",
+  "/api/courses": "pages/api/courses.js",
+  "/api/user/sessions": "pages/api/user/sessions.js",
+  "/api/simple/profile": "pages/api/simple/profile.js",
+  "/api/auth/login": "pages/api/auth/login.js",
+  "/learning-progress": "pages/learning-progress.js"
+}

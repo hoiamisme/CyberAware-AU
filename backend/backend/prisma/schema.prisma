@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id            Int           @id @default(autoincrement())
+  name          String
+  email         String        @unique
+  password      String
+  role          String        @default("student")
+  rank          String?
+  unit          String?
+  certificates  Certificate[]
+  enrollments   Enrollment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Course {
+  id           Int           @id @default(autoincrement())
+  title        String
+  description  String
+  level        String        @default("Pemula")
+  duration     String        @default("2 jam")
+  chapters     Chapter[]
+  quizzes      Quiz[]
+  certificates Certificate[]
+  enrollments  Enrollment[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Chapter {
+  id          Int      @id @default(autoincrement())
+  title       String
+  content     String
+  videoUrl    String?
+  order       Int      @default(0)
+  courseId    Int
+  course      Course   @relation(fields: [courseId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Quiz {
+  id        Int           @id @default(autoincrement())
+  question  String
+  options   QuizOption[]
+  answer    Int           // Index jawaban yang benar (0,1,2,3)
+  courseId  Int
+  course    Course        @relation(fields: [courseId], references: [id])
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model QuizOption {
+  id     Int    @id @default(autoincrement())
+  text   String
+  order  Int    @default(0)
+  quizId Int
+  quiz   Quiz   @relation(fields: [quizId], references: [id])
+}
+
+model Certificate {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  courseId  Int
+  issuedAt  DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+  course    Course   @relation(fields: [courseId], references: [id])
+}
+
+model Enrollment {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  courseId   Int
+  progress   Int      @default(0)
+  status     String   @default("started")
+  enrolledAt DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id])
+  course     Course   @relation(fields: [courseId], references: [id])
+}
