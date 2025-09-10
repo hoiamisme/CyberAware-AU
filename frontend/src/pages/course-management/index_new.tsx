@@ -36,7 +36,7 @@ export default function CourseManagement() {
     }
     
     fetchCourses()
-  }, [])
+  }, [router])
 
   const fetchCourses = async () => {
     try {

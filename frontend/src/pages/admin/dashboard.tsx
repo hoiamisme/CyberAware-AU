@@ -10,6 +10,7 @@ interface AdminStats {
   totalCourses: number;
   totalQuizzes: number;
   totalEbooks: number;
+  activeUsers: number;
   completedCourses: number;
   pendingApprovals: number;
   systemHealth: string;
@@ -32,6 +33,7 @@ export default function AdminDashboard() {
     totalCourses: 0,
     totalQuizzes: 0,
     totalEbooks: 0,
+    activeUsers: 0,
     completedCourses: 0,
     pendingApprovals: 0,
     systemHealth: 'Excellent'
@@ -86,43 +88,15 @@ export default function AdminDashboard() {
       }
     } catch (error) {
       console.error('Error fetching admin data:', error);
-      
-      // Set fallback data when API fails
-      setStats({
-        totalUsers: 5,
-        totalCourses: 8,
-        totalQuizzes: 80,
-        totalEbooks: 1,
-        completedCourses: 0,
-        pendingApprovals: 0,
-        systemHealth: 'operational'
-      });
-      
-      setActivities([
-        {
-          type: 'system_ready',
-          title: 'Sistem Operasional',
-          description: 'CyberAware AU berjalan normal',
-          icon: '✅',
-          color: 'green'
-        },
-        {
-          type: 'courses_available',
-          title: '8 Kursus Tersedia',
-          description: 'Materi cybersecurity siap dipelajari',
-          icon: '📚',
-          color: 'blue'
-        },
-        {
-          type: 'platform_online',
-          title: 'Platform Online',
-          description: 'Learning Management System aktif',
-          icon: '🚀',
-          color: 'purple'
-        }
-      ]);
-      
-      setError(null); // Clear error since we have fallback data
+      setError('Failed to load admin data');
+      // Set empty state on error
+      setActivities([{
+        type: 'error',
+        title: 'Gagal memuat aktivitas',
+        description: 'Silakan refresh halaman',
+        icon: '❌',
+        color: 'red'
+      }]);
     } finally {
       setIsLoading(false);
     }
@@ -140,17 +114,6 @@ export default function AdminDashboard() {
   if (!isAuthenticated || user?.role !== 'admin') {
     return null;
   }
-
-  const getActivityBackgroundClass = (color: string) => {
-    switch (color) {
-      case 'blue': return 'bg-blue-50';
-      case 'green': return 'bg-green-50';
-      case 'yellow': return 'bg-yellow-50';
-      case 'gray': return 'bg-gray-50';
-      case 'red': return 'bg-red-50';
-      default: return 'bg-gray-50';
-    }
-  };
 
   return (
     <>
@@ -250,13 +213,13 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Total Quiz Card */}
+            {/* Total Quizzes Card */}
             <div className="group relative bg-gradient-to-br from-yellow-500/10 to-orange-700/20 backdrop-blur-xl rounded-2xl p-8 border border-yellow-500/30 hover:border-yellow-400/50 transition-all duration-500 transform hover:scale-105 hover:-translate-y-2 hover:shadow-2xl hover:shadow-yellow-500/25">
               <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-2xl"></div>
               <div className="relative z-10">
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-600 rounded-2xl flex items-center justify-center shadow-lg shadow-yellow-500/30 group-hover:shadow-yellow-400/50 transition-all duration-300">
-                    <span className="text-3xl">❓</span>
+                    <span className="text-3xl">🧠</span>
                   </div>
                 </div>
                 <p className="text-yellow-200 text-sm font-medium mb-2">Total Kuis</p>
@@ -268,13 +231,13 @@ export default function AdminDashboard() {
                 ) : (
                   <>
                     <p className="text-4xl font-bold text-yellow-400 mb-2">{stats.totalQuizzes}</p>
-                    <p className="text-gray-400 text-sm">{stats.totalQuizzes > 0 ? 'Soal tersedia' : 'Belum ada soal'}</p>
+                    <p className="text-gray-400 text-sm">{stats.totalQuizzes > 0 ? 'Tersedia' : 'Belum ada'}</p>
                   </>
                 )}
               </div>
             </div>
 
-            {/* Total Ebook Card */}
+            {/* Total Ebooks Card */}
             <div className="group relative bg-gradient-to-br from-purple-500/10 to-pink-700/20 backdrop-blur-xl rounded-2xl p-8 border border-purple-500/30 hover:border-purple-400/50 transition-all duration-500 transform hover:scale-105 hover:-translate-y-2 hover:shadow-2xl hover:shadow-purple-500/25">
               <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-2xl"></div>
               <div className="relative z-10">
@@ -283,7 +246,7 @@ export default function AdminDashboard() {
                     <span className="text-3xl">📚</span>
                   </div>
                 </div>
-                <p className="text-purple-200 text-sm font-medium mb-2">Total E-Book</p>
+                <p className="text-purple-200 text-sm font-medium mb-2">Total Ebook</p>
                 {isLoading ? (
                   <div className="animate-pulse">
                     <div className="h-10 bg-slate-600/30 rounded w-16 mb-2"></div>
@@ -291,8 +254,8 @@ export default function AdminDashboard() {
                   </div>
                 ) : (
                   <>
-                    <p className="text-4xl font-bold text-purple-400 mb-2">{stats.totalEbooks}</p>
-                    <p className="text-gray-400 text-sm">{stats.totalEbooks > 0 ? 'E-book tersedia' : 'Belum ada e-book'}</p>
+                    <p className="text-4xl font-bold text-purple-400 mb-2">{stats.totalEbooks || 0}</p>
+                    <p className="text-gray-400 text-sm">{(stats.totalEbooks || 0) > 0 ? 'Tersedia' : 'Belum ada'}</p>
                   </>
                 )}
               </div>
@@ -349,8 +312,8 @@ export default function AdminDashboard() {
                         <span className="text-3xl">📝</span>
                       </div>
                       <div>
-                        <h3 className="text-xl font-bold text-white mb-2">Buat Quiz</h3>
-                        <p className="text-green-200">Tambah quiz baru</p>
+                        <h3 className="text-xl font-bold text-white mb-2">Kelola Kuis</h3>
+                        <p className="text-green-200">Tambah & edit kuis</p>
                       </div>
                     </div>
                   </div>
@@ -388,63 +351,51 @@ export default function AdminDashboard() {
               </div>
 
               {/* Futuristic Recent Activities */}
-              <div className="relative bg-gradient-to-br from-slate-800/80 to-slate-900/80 backdrop-blur-xl rounded-2xl p-8 border border-cyan-500/30 shadow-xl shadow-cyan-500/10">
-                <div className="flex items-center space-x-3 mb-6">
-                  <div className="w-10 h-10 bg-gradient-to-r from-cyan-400 to-purple-500 rounded-lg flex items-center justify-center">
-                    <span className="text-xl">🌟</span>
-                  </div>
-                  <h3 className="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">Aktivitas Terbaru</h3>
-                </div>
-                
+              <div className="relative bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/30">
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent mb-6">🌟 Aktivitas Terbaru</h3>
                 {isLoading ? (
-                  <div className="space-y-4">
-                    {[1, 2, 3].map((i) => (
-                      <div key={`activity-loading-${i}`} className="animate-pulse flex items-center space-x-4 p-4 bg-slate-700/30 rounded-xl border border-slate-600/30">
-                        <div className="w-12 h-12 bg-slate-600/50 rounded-xl"></div>
-                        <div className="flex-1 space-y-2">
-                          <div className="h-4 bg-slate-600/50 rounded w-3/4"></div>
-                          <div className="h-3 bg-slate-700/50 rounded w-1/2"></div>
-                        </div>
+                  <div className="space-y-6">
+                    <div key="activity-loading-1" className="animate-pulse flex items-center space-x-6 p-4 bg-slate-700/20 rounded-xl border border-slate-600/30">
+                      <div className="w-12 h-12 bg-slate-600/50 rounded-xl"></div>
+                      <div className="flex-1 space-y-3">
+                        <div className="h-4 bg-slate-600/50 rounded w-3/4"></div>
+                        <div className="h-3 bg-slate-700/50 rounded w-1/2"></div>
                       </div>
-                    ))}
+                    </div>
+                    <div key="activity-loading-2" className="animate-pulse flex items-center space-x-6 p-4 bg-slate-700/20 rounded-xl border border-slate-600/30">
+                      <div className="w-12 h-12 bg-slate-600/50 rounded-xl"></div>
+                      <div className="flex-1 space-y-3">
+                        <div className="h-4 bg-slate-600/50 rounded w-2/3"></div>
+                        <div className="h-3 bg-slate-700/50 rounded w-1/3"></div>
+                      </div>
+                    </div>
                   </div>
                 ) : error ? (
                   <div className="text-center py-8">
                     <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <span className="text-3xl">⚠️</span>
+                      <span className="text-2xl">⚠️</span>
                     </div>
-                    <p className="text-red-400 mb-4 font-medium">{error}</p>
+                    <p className="text-red-400 mb-4">{error}</p>
                     <button 
                       onClick={fetchAdminData}
-                      className="px-6 py-3 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl hover:from-blue-600 hover:to-cyan-600 transition-all duration-300 shadow-lg shadow-blue-500/25 font-medium"
+                      className="px-6 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-lg hover:from-blue-600 hover:to-cyan-600 transition-all duration-300 shadow-lg shadow-blue-500/25"
                     >
-                      🔄 Coba lagi
+                      Coba lagi
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-4">
-                    {activities.length > 0 ? (
-                      activities.map((activity, index) => (
-                        <div key={index} className="group flex items-center space-x-4 p-4 bg-gradient-to-r from-slate-700/40 to-slate-800/40 rounded-xl border border-slate-600/50 hover:border-cyan-500/50 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-500/10">
-                          <div className="w-12 h-12 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 rounded-xl flex items-center justify-center group-hover:from-cyan-500/30 group-hover:to-purple-500/30 transition-all duration-300">
-                            <span className="text-2xl">{activity.icon}</span>
-                          </div>
-                          <div className="flex-1">
-                            <p className="font-semibold text-white mb-1 group-hover:text-cyan-300 transition-colors duration-300">{activity.title}</p>
-                            <p className="text-gray-300 text-sm group-hover:text-gray-200 transition-colors duration-300">{activity.description}</p>
-                          </div>
-                          <div className="w-2 h-2 bg-cyan-400 rounded-full opacity-50 group-hover:opacity-100 animate-pulse"></div>
+                  <div className="space-y-6">
+                    {activities.map((activity, index) => (
+                      <div key={index} className="flex items-center space-x-6 p-4 bg-slate-800/60 backdrop-blur-sm rounded-xl border border-slate-600/50 hover:border-slate-500/70 transition-all duration-300 hover:bg-slate-700/40">
+                        <div className="w-12 h-12 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                          <span className="text-2xl">{activity.icon}</span>
                         </div>
-                      ))
-                    ) : (
-                      <div className="text-center py-12">
-                        <div className="w-20 h-20 bg-gradient-to-br from-slate-600/30 to-slate-700/30 rounded-full flex items-center justify-center mx-auto mb-6">
-                          <span className="text-4xl">💤</span>
+                        <div className="flex-1">
+                          <p className="font-semibold text-cyan-100 mb-1 text-lg">{activity.title}</p>
+                          <p className="text-slate-300 text-sm leading-relaxed">{activity.description}</p>
                         </div>
-                        <p className="text-gray-400 text-lg font-medium mb-2">Belum ada aktivitas terbaru</p>
-                        <p className="text-gray-500 text-sm">Sistem siap menerima pengguna baru</p>
                       </div>
-                    )}
+                    ))}
                   </div>
                 )}
               </div>
@@ -487,9 +438,9 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Futuristic Pending Tasks */}
+              {/* Futuristic Active Users */}
               <div className="relative bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/30">
-                <h3 className="text-xl font-bold bg-gradient-to-r from-orange-400 to-red-400 bg-clip-text text-transparent mb-6">🔔 Tugas Pending</h3>
+                <h3 className="text-xl font-bold bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent mb-6">� User yang Sedang Aktif</h3>
                 {isLoading ? (
                   <div className="space-y-4">
                     <div key="loading-1" className="animate-pulse p-4 bg-slate-700/20 rounded-xl border border-slate-600/30">
@@ -503,46 +454,36 @@ export default function AdminDashboard() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {stats.totalCourses === 0 && (
-                      <div className="p-4 bg-gradient-to-r from-blue-500/20 to-cyan-500/20 rounded-xl border border-blue-500/30">
-                        <div className="flex items-center space-x-3">
-                          <span className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></span>
-                          <div>
-                            <p className="text-sm font-medium text-white">Belum ada kursus</p>
-                            <p className="text-xs text-blue-300">Siap untuk dibuat</p>
+                    {stats.activeUsers > 0 ? (
+                      <>
+                        <div className="p-4 bg-gradient-to-r from-green-500/20 to-emerald-500/20 rounded-xl border border-green-500/30">
+                          <div className="flex items-center space-x-3">
+                            <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                            <div>
+                              <p className="text-sm font-medium text-white">{stats.activeUsers} pengguna aktif</p>
+                              <p className="text-xs text-green-300">Sedang mengikuti kursus</p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    )}
-                    {stats.totalQuizzes === 0 && (
-                      <div className="p-4 bg-gradient-to-r from-yellow-500/20 to-orange-500/20 rounded-xl border border-yellow-500/30">
-                        <div className="flex items-center space-x-3">
-                          <span className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></span>
-                          <div>
-                            <p className="text-sm font-medium text-white">Belum ada quiz</p>
-                            <p className="text-xs text-yellow-300">Perlu ditambahkan</p>
+                        {stats.totalUsers > stats.activeUsers && (
+                          <div className="p-4 bg-gradient-to-r from-blue-500/20 to-cyan-500/20 rounded-xl border border-blue-500/30">
+                            <div className="flex items-center space-x-3">
+                              <span className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></span>
+                              <div>
+                                <p className="text-sm font-medium text-white">{stats.totalUsers - stats.activeUsers} pengguna terdaftar</p>
+                                <p className="text-xs text-blue-300">Belum memulai kursus</p>
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                    )}
-                    {stats.totalEbooks === 0 && (
-                      <div className="p-4 bg-gradient-to-r from-purple-500/20 to-pink-500/20 rounded-xl border border-purple-500/30">
-                        <div className="flex items-center space-x-3">
-                          <span className="w-2 h-2 bg-purple-400 rounded-full animate-pulse"></span>
-                          <div>
-                            <p className="text-sm font-medium text-white">Belum ada e-book</p>
-                            <p className="text-xs text-purple-300">Siap untuk upload</p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                    {stats.totalCourses > 0 && stats.totalQuizzes > 0 && stats.totalEbooks >= 0 && (
+                        )}
+                      </>
+                    ) : (
                       <div className="text-center py-8">
-                        <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                          <span className="text-3xl">✅</span>
+                        <div className="w-16 h-16 bg-yellow-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                          <span className="text-3xl">😴</span>
                         </div>
-                        <p className="text-green-400 text-lg font-medium mb-2">Semua tugas selesai</p>
-                        <p className="text-gray-400 text-sm">Sistem berjalan lancar</p>
+                        <p className="text-yellow-400 text-lg font-medium mb-2">Belum ada user aktif</p>
+                        <p className="text-gray-400 text-sm">Promote kursus untuk menarik minat</p>
                       </div>
                     )}
                   </div>
@@ -555,5 +496,3 @@ export default function AdminDashboard() {
     </>
   );
 }
-
-

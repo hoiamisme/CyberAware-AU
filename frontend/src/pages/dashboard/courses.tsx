@@ -73,8 +73,8 @@ const MyCourses: React.FC = () => {
       
       // Transform real data to CourseProgress format  
       const courseProgressData: CourseProgress[] = enrollments.map((enrollment: any) => {
-        const totalChapters = 3; // Since our course has 3 chapters
-        const completedChapters = Math.floor((enrollment.progressPct || 0) / 100 * totalChapters);
+        const totalChapters = 3
+        const completedChapters = Math.floor((enrollment.progressPct || 0) / 100 * totalChapters)
         
         return {
           id: enrollment.id,
@@ -114,13 +114,12 @@ const MyCourses: React.FC = () => {
         completed,
         inProgress,
         averageProgress,
-        totalStudyTime: 0 // Set to 0 since we don't track this yet
+        totalStudyTime: 0
       })
 
     } catch (error) {
       console.error('Error fetching my courses:', error)
       setError('Failed to load your courses')
-      // Set empty data on error
       setEnrollments([])
       setStats({
         totalEnrolled: 0,

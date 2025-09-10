@@ -19,15 +19,8 @@ function CreateQuiz() {
   const { user, isAuthenticated } = useAuth();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return <div>Loading...</div>;
-  }
   
+  // Move all useState calls before any conditional returns
   const [quizData, setQuizData] = useState({
     title: '',
     description: '',
@@ -52,6 +45,14 @@ function CreateQuiz() {
       points: 1
     }
   ]);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return <div>Loading...</div>;
+  }
 
   const handleQuizDataChange = (field: string, value: any) => {
     setQuizData(prev => ({

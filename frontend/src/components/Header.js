@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useAuth } from '../contexts/AuthContext';
 
 const Header = ({ showNavigation = true }) => {
@@ -12,9 +13,11 @@ const Header = ({ showNavigation = true }) => {
           <div className="flex items-center justify-between">
             <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-all duration-200">
               <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center p-1 shadow-lg">
-                <img 
+                <Image 
                   src="/logo-tni-au.jpg" 
                   alt="Logo TNI AU" 
+                  width={48}
+                  height={48}
                   className="w-full h-full object-cover rounded-full"
                 />
               </div>
@@ -35,9 +38,11 @@ const Header = ({ showNavigation = true }) => {
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-all duration-200">
             <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center p-1 shadow-lg">
-              <img 
+              <Image 
                 src="/logo-tni-au.jpg" 
                 alt="Logo TNI AU" 
+                width={48}
+                height={48}
                 className="w-full h-full object-cover rounded-full"
               />
             </div>

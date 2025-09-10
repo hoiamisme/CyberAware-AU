@@ -26,14 +26,15 @@ export default function PasswordStrength({ password, onStrengthChange }: Passwor
 
     const isValid = Object.values(requirements).every(req => req)
     
-    React.useEffect(() => {
-      onStrengthChange(strength, isValid)
-    }, [strength, isValid])
-
     return { strength, requirements, isValid }
   }
 
   const { strength, requirements, isValid } = checkPasswordStrength(password)
+
+  // Use useEffect at component level
+  React.useEffect(() => {
+    onStrengthChange(strength, isValid)
+  }, [strength, isValid, onStrengthChange])
 
   const getStrengthColor = (strength: number) => {
     if (strength <= 2) return 'bg-red-500'

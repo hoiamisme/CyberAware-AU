@@ -4,10 +4,10 @@ import { MainHeader } from '@/components';
 import { useAuth } from '@/contexts/AuthContext';
 import { getToken } from '@/utils/tokenUtils';
 
-interface SyllabusWeek {
-  week: number;
+interface Chapter {
   title: string;
-  topics: string[];
+  content: string;
+  order: number;
 }
 
 interface Resource {
@@ -19,13 +19,9 @@ interface Resource {
 interface NewCourse {
   title: string;
   description: string;
-  category: string;
   level: string;
   duration: string;
-  instructor: string;
-  prerequisites: string;
-  objectives: string[];
-  syllabus: SyllabusWeek[];
+  chapters: Chapter[];
   resources: Resource[];
 }
 
@@ -37,14 +33,10 @@ export default function CreateCourse() {
   const [courseData, setCourseData] = useState<NewCourse>({
     title: '',
     description: '',
-    category: 'Cyber Security',
     level: 'Dasar',
     duration: '',
-    instructor: '',
-    prerequisites: '',
-    objectives: [''],
-    syllabus: [
-      { week: 1, title: '', topics: [''] }
+    chapters: [
+      { title: '', content: '', order: 1 }
     ],
     resources: [
       { type: 'video', title: '', url: '' }
@@ -69,44 +61,33 @@ export default function CreateCourse() {
     }));
   };
 
-  const updateObjective = (index: number, value: string) => {
+  const handleChapterChange = (index: number, field: keyof Chapter, value: string | number) => {
     setCourseData(prev => ({
       ...prev,
-      objectives: prev.objectives.map((obj, i) => i === index ? value : obj)
-    }));
-  };
-
-  const addObjective = () => {
-    setCourseData(prev => ({
-      ...prev,
-      objectives: [...prev.objectives, '']
-    }));
-  };
-
-  const removeObjective = (index: number) => {
-    setCourseData(prev => ({
-      ...prev,
-      objectives: prev.objectives.filter((_, i) => i !== index)
-    }));
-  };
-
-  const updateSyllabus = (index: number, field: string, value: any) => {
-    setCourseData(prev => ({
-      ...prev,
-      syllabus: prev.syllabus.map((item, i) => 
-        i === index ? { ...item, [field]: value } : item
+      chapters: prev.chapters.map((chapter, i) => 
+        i === index ? { ...chapter, [field]: value } : chapter
       )
     }));
   };
 
-  const addSyllabus = () => {
+  const addChapter = () => {
     setCourseData(prev => ({
       ...prev,
-      syllabus: [...prev.syllabus, { 
-        week: prev.syllabus.length + 1, 
+      chapters: [...prev.chapters, { 
         title: '', 
-        topics: [''] 
+        content: '', 
+        order: prev.chapters.length + 1 
       }]
+    }));
+  };
+
+  const removeChapter = (index: number) => {
+    setCourseData(prev => ({
+      ...prev,
+      chapters: prev.chapters.filter((_, i) => i !== index).map((chapter, i) => ({
+        ...chapter,
+        order: i + 1
+      }))
     }));
   };
 
@@ -121,13 +102,13 @@ export default function CreateCourse() {
     e.preventDefault();
     
     // Validation
-    if (!courseData.title.trim() || !courseData.description.trim() || !courseData.instructor.trim()) {
-      alert('Judul, deskripsi, dan instruktur harus diisi!');
+    if (!courseData.title.trim() || !courseData.description.trim() || !courseData.duration.trim()) {
+      alert('Judul, deskripsi, dan durasi harus diisi!');
       return;
     }
 
-    if (courseData.objectives.length === 0 || courseData.objectives.every(obj => !obj.trim())) {
-      alert('Minimal harus ada 1 tujuan pembelajaran!');
+    if (courseData.chapters.length === 0 || courseData.chapters.every(chapter => !chapter.title.trim() || !chapter.content.trim())) {
+      alert('Minimal harus ada 1 chapter dengan judul dan konten!');
       return;
     }
 
@@ -138,21 +119,23 @@ export default function CreateCourse() {
         return;
       }
 
+      // Prepare data untuk dikirim ke API
+      const submissionData = {
+        ...courseData,
+        instructor: 'Admin', // Default instructor
+        category: 'Cyber Security', // Default category
+        status,
+        chapters: courseData.chapters.filter(chapter => chapter.title.trim() && chapter.content.trim()),
+        resources: courseData.resources.filter(resource => resource.title.trim() && resource.url.trim())
+      };
+
       const response = await fetch('/api/admin/courses', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({
-          ...courseData,
-          status,
-          objectives: courseData.objectives.filter(obj => obj.trim()),
-          syllabus: courseData.syllabus.map(week => ({
-            ...week,
-            topics: week.topics.filter(topic => topic.trim())
-          }))
-        })
+        body: JSON.stringify(submissionData)
       });
 
       if (response.ok) {
@@ -248,23 +231,6 @@ export default function CreateCourse() {
                     
                     <div className="space-y-2">
                       <label className="block text-blue-300 text-sm font-semibold mb-3">
-                        Kategori *
-                      </label>
-                      <select
-                        value={courseData.category}
-                        onChange={(e) => handleInputChange('category', e.target.value)}
-                        className="w-full px-6 py-4 bg-slate-800/50 border border-blue-500/30 rounded-xl text-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all duration-300"
-                        required
-                      >
-                        <option value="Cyber Security">🛡️ Cyber Security</option>
-                        <option value="Digital Literacy">💻 Digital Literacy</option>
-                        <option value="Technology">⚙️ Technology</option>
-                        <option value="Defense">🛡️ Defense</option>
-                      </select>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <label className="block text-blue-300 text-sm font-semibold mb-3">
                         Level *
                       </label>
                       <select
@@ -279,7 +245,7 @@ export default function CreateCourse() {
                       </select>
                     </div>
                     
-                    <div className="space-y-2">
+                    <div className="md:col-span-2 space-y-2">
                       <label className="block text-blue-300 text-sm font-semibold mb-3">
                         Durasi *
                       </label>
@@ -289,20 +255,6 @@ export default function CreateCourse() {
                         onChange={(e) => handleInputChange('duration', e.target.value)}
                         className="w-full px-6 py-4 bg-slate-800/50 border border-blue-500/30 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all duration-300"
                         placeholder="Contoh: 4 minggu"
-                        required
-                      />
-                    </div>
-                    
-                    <div className="md:col-span-2 space-y-2">
-                      <label className="block text-blue-300 text-sm font-semibold mb-3">
-                        Instruktur *
-                      </label>
-                      <input
-                        type="text"
-                        value={courseData.instructor}
-                        onChange={(e) => handleInputChange('instructor', e.target.value)}
-                        className="w-full px-6 py-4 bg-slate-800/50 border border-blue-500/30 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all duration-300"
-                        placeholder="Nama instruktur"
                         required
                       />
                     </div>
@@ -323,168 +275,80 @@ export default function CreateCourse() {
                   </div>
                 </div>
 
-                {/* Futuristic Learning Objectives */}
+                {/* Futuristic Chapters Section */}
                 <div className="relative bg-slate-800/40 backdrop-blur-xl rounded-3xl p-8 border border-slate-700/50 shadow-2xl">
-                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-green-500 via-emerald-500 to-green-500 rounded-t-3xl"></div>
-                  
-                  <div className="flex items-center mb-8">
-                    <div className="w-12 h-12 bg-gradient-to-r from-green-500 to-emerald-500 rounded-xl flex items-center justify-center mr-4">
-                      <span className="text-2xl">🎯</span>
-                    </div>
-                    <h2 className="text-2xl font-bold bg-gradient-to-r from-white to-green-200 bg-clip-text text-transparent">
-                      Tujuan Pembelajaran
-                    </h2>
-                  </div>
-                  
-                  <div className="space-y-4">
-                    {courseData.objectives.map((objective, index) => (
-                      <div key={index} className="flex items-center space-x-4 bg-slate-900/40 rounded-xl p-4 border border-green-500/20">
-                        <div className="w-8 h-8 bg-gradient-to-r from-green-500 to-emerald-500 rounded-lg flex items-center justify-center text-white font-bold text-sm">
-                          {index + 1}
-                        </div>
-                        <input
-                          type="text"
-                          value={objective}
-                          onChange={(e) => updateObjective(index, e.target.value)}
-                          className="flex-1 px-4 py-3 bg-slate-800/50 border border-green-500/30 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/20 transition-all duration-300"
-                          placeholder="Masukkan tujuan pembelajaran yang spesifik..."
-                        />
-                        {index > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => removeObjective(index)}
-                            className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all duration-200"
-                          >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  
-                  <button
-                    type="button"
-                    onClick={addObjective}
-                    className="mt-6 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl font-semibold transition-all duration-300 hover:shadow-lg hover:shadow-green-500/25 hover:scale-105"
-                  >
-                    + Tambah Tujuan
-                  </button>
-                </div>
-
-                {/* Futuristic Prerequisites */}
-                <div className="relative bg-slate-800/40 backdrop-blur-xl rounded-3xl p-8 border border-slate-700/50 shadow-2xl">
-                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-500 via-yellow-500 to-orange-500 rounded-t-3xl"></div>
-                  
-                  <div className="flex items-center mb-8">
-                    <div className="w-12 h-12 bg-gradient-to-r from-orange-500 to-yellow-500 rounded-xl flex items-center justify-center mr-4">
-                      <span className="text-2xl">🔑</span>
-                    </div>
-                    <h2 className="text-2xl font-bold bg-gradient-to-r from-white to-orange-200 bg-clip-text text-transparent">
-                      Persyaratan
-                    </h2>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <label className="block text-orange-300 text-sm font-semibold mb-3">
-                      Jelaskan persyaratan untuk mengikuti kursus ini
-                    </label>
-                    <textarea
-                      value={courseData.prerequisites}
-                      onChange={(e) => handleInputChange('prerequisites', e.target.value)}
-                      rows={4}
-                      className="w-full px-6 py-4 bg-slate-800/50 border border-orange-500/30 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-all duration-300 resize-none"
-                      placeholder="Contoh: Pengetahuan dasar komputer, pengalaman minimal 1 tahun di bidang IT..."
-                    />
-                  </div>
-                </div>
-
-                {/* Futuristic Syllabus */}
-                <div className="relative bg-slate-800/40 backdrop-blur-xl rounded-3xl p-8 border border-slate-700/50 shadow-2xl">
-                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-500 rounded-t-3xl"></div>
+                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 via-pink-500 to-purple-500 rounded-t-3xl"></div>
                   
                   <div className="flex items-center justify-between mb-8">
                     <div className="flex items-center">
-                      <div className="w-12 h-12 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center mr-4">
-                        <span className="text-2xl">📋</span>
+                      <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mr-4">
+                        <span className="text-2xl">📖</span>
                       </div>
-                      <h2 className="text-2xl font-bold bg-gradient-to-r from-white to-indigo-200 bg-clip-text text-transparent">
-                        Silabus
+                      <h2 className="text-2xl font-bold bg-gradient-to-r from-white to-purple-200 bg-clip-text text-transparent">
+                        Chapter Pembelajaran
                       </h2>
                     </div>
                     <button
                       type="button"
-                      onClick={addSyllabus}
-                      className="px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-500 text-white rounded-xl font-semibold transition-all duration-300 hover:shadow-lg hover:shadow-indigo-500/25 hover:scale-105"
+                      onClick={addChapter}
+                      className="group relative px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold transition-all duration-300 hover:shadow-lg hover:shadow-purple-500/25 hover:scale-105"
                     >
-                      + Tambah Minggu
+                      <span className="flex items-center">
+                        <span className="mr-2">+</span>
+                        Tambah Chapter
+                      </span>
                     </button>
                   </div>
                   
                   <div className="space-y-6">
-                    {courseData.syllabus.map((week, index) => (
-                      <div key={index} className="relative bg-slate-900/60 backdrop-blur-sm rounded-2xl p-6 border border-indigo-500/20 group hover:border-indigo-500/40 transition-all duration-300">
-                        <div className="grid md:grid-cols-2 gap-6 mb-6">
+                    {courseData.chapters.map((chapter, index) => (
+                      <div key={index} className="relative bg-slate-900/60 backdrop-blur-sm rounded-2xl p-6 border border-purple-500/20 group hover:border-purple-500/40 transition-all duration-300">
+                        <div className="flex items-center justify-between mb-6">
+                          <h3 className="text-lg font-semibold text-purple-300">
+                            Chapter {chapter.order}
+                          </h3>
+                          {courseData.chapters.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeChapter(index)}
+                              className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all duration-200"
+                              title="Hapus chapter"
+                            >
+                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                              </svg>
+                            </button>
+                          )}
+                        </div>
+                        
+                        <div className="space-y-6">
                           <div className="space-y-2">
-                            <label className="block text-indigo-300 text-sm font-semibold">
-                              Minggu {week.week}
+                            <label className="block text-purple-300 text-sm font-semibold">
+                              Judul Chapter *
                             </label>
                             <input
                               type="text"
-                              value={week.title}
-                              onChange={(e) => updateSyllabus(index, 'title', e.target.value)}
-                              className="w-full px-4 py-3 bg-slate-800/50 border border-indigo-500/30 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all duration-300"
-                              placeholder="Judul materi minggu ini"
+                              value={chapter.title}
+                              onChange={(e) => handleChapterChange(index, 'title', e.target.value)}
+                              className="w-full px-4 py-3 bg-slate-800/50 border border-purple-500/30 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-300"
+                              placeholder="Masukkan judul chapter"
+                              required
                             />
                           </div>
-                        </div>
-                        
-                        <div className="space-y-4">
-                          <label className="block text-indigo-300 text-sm font-semibold">
-                            Topik-topik Pembelajaran
-                          </label>
-                          {week.topics.map((topic, topicIndex) => (
-                            <div key={topicIndex} className="flex items-center space-x-3 bg-slate-800/30 rounded-xl p-3">
-                              <div className="w-6 h-6 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-lg flex items-center justify-center text-white text-xs font-bold">
-                                {topicIndex + 1}
-                              </div>
-                              <input
-                                type="text"
-                                value={topic}
-                                onChange={(e) => {
-                                  const newTopics = [...week.topics];
-                                  newTopics[topicIndex] = e.target.value;
-                                  updateSyllabus(index, 'topics', newTopics);
-                                }}
-                                className="flex-1 px-4 py-2 bg-slate-800/50 border border-indigo-500/30 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition-all duration-300"
-                                placeholder="Topik pembelajaran"
-                              />
-                              {topicIndex > 0 && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const newTopics = week.topics.filter((_, i) => i !== topicIndex);
-                                    updateSyllabus(index, 'topics', newTopics);
-                                  }}
-                                  className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all duration-200"
-                                >
-                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                  </svg>
-                                </button>
-                              )}
-                            </div>
-                          ))}
                           
-                          <button
-                            type="button"
-                            onClick={() => updateSyllabus(index, 'topics', [...week.topics, ''])}
-                            className="inline-flex items-center px-4 py-2 text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 rounded-lg transition-all duration-200 text-sm font-medium"
-                          >
-                            <span className="mr-2">+</span>
-                            Tambah Topik
-                          </button>
+                          <div className="space-y-2">
+                            <label className="block text-purple-300 text-sm font-semibold">
+                              Konten Chapter *
+                            </label>
+                            <textarea
+                              value={chapter.content}
+                              onChange={(e) => handleChapterChange(index, 'content', e.target.value)}
+                              rows={6}
+                              className="w-full px-4 py-3 bg-slate-800/50 border border-purple-500/30 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-300 resize-none"
+                              placeholder="Tulis materi pembelajaran untuk chapter ini..."
+                              required
+                            />
+                          </div>
                         </div>
                       </div>
                     ))}

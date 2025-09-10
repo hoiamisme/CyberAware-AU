@@ -89,7 +89,7 @@ export const EnrollmentProvider: React.FC<EnrollmentProviderProps> = ({ children
     } else {
       setEnrollments([])
     }
-  }, [isAuthenticated, user?.id, refreshEnrollments])
+  }, [isAuthenticated, user?.id, user, refreshEnrollments])
 
   const enrollToCourse = async (courseId: number): Promise<boolean> => {
     if (!isAuthenticated || !user) return false

@@ -72,7 +72,7 @@ export default function Beranda() {
             <div className="bg-blue-800 bg-opacity-50 rounded-xl p-6 max-w-2xl mx-auto">
               <h2 className="text-3xl font-bold text-yellow-300 mb-4">CYBER-AWARE TNI AU</h2>
               <p className="text-xl text-blue-200 mb-4">Learning Management System</p>
-              <p className="text-lg text-white font-semibold">"Swa Bhuwana Paksa"</p>
+              <p className="text-lg text-white font-semibold">&quot;Swa Bhuwana Paksa&quot;</p>
               <p className="text-blue-200 mt-2">Melindungi Kedaulatan Digital Indonesia</p>
             </div>
           </div>

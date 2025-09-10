@@ -33,7 +33,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const [
       totalUsers,
       totalCourses,
-      totalEnrollments,
+      totalQuizzes,
+      totalEbooks,
       activeUsers,
       completedEnrollments,
       pendingUsers
@@ -44,8 +45,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Total courses count
       prisma.course.count(),
       
-      // Total enrollments count (for quiz count approximation)
-      prisma.enrollment.count(),
+      // Total quizzes count (real count from Quiz table)
+      prisma.quiz.count(),
+      
+      // Total ebooks count
+      prisma.ebook.count(),
       
       // Active users (users who have enrollments)
       prisma.user.count({
@@ -74,7 +78,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const stats = {
       totalUsers,
       totalCourses,
-      totalQuizzes: totalEnrollments, // Approximation
+      totalQuizzes,
+      totalEbooks,
       activeUsers,
       completedCourses: completedEnrollments,
       pendingApprovals: pendingUsers > 0 ? Math.min(pendingUsers, 8) : 0, // Limit to reasonable number
