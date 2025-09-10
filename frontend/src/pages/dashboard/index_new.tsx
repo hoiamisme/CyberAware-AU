@@ -2,9 +2,10 @@
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
-import Header from '../../components/Header'
+import Header from '../../components/MainHeader'
 import { useAuth } from '../../contexts/AuthContext'
 import { useEnrollment } from '../../contexts/EnrollmentContext'
+import { getToken } from '../../lib/api'
 
 interface Activity {
   id: number
@@ -51,7 +52,7 @@ interface RecommendedEbook {
 }
 
 export default function Dashboard() {
-  const { user, isAuthenticated, token } = useAuth()
+  const { user, isAuthenticated } = useAuth()
   const { enrollments } = useEnrollment()
   const router = useRouter()
   
@@ -99,7 +100,8 @@ export default function Dashboard() {
     setStats({
       totalCourses: enrollments.length,
       completedCourses: completed,
-      totalProgress
+      totalProgress,
+      totalEbooks: 0 // Will be updated by loadDashboardInsights
     })
     
     // Set recent activities
@@ -121,9 +123,10 @@ export default function Dashboard() {
     
     // Load new dashboard features
     loadDashboardInsights()
-  }, [isAuthenticated, enrollments])
+  }, [isAuthenticated, enrollments, router])
 
   const loadDashboardInsights = async () => {
+    const token = getToken()
     if (!token) return
 
     try {
@@ -195,7 +198,7 @@ export default function Dashboard() {
               Dashboard Pembelajaran Cyber-Aware TNI AU
             </p>
             <p className="text-yellow-300 text-sm mt-2 italic">
-              "Swa Bhuwana Paksa" - Melindungi Angkasa Indonesia
+              &ldquo;Swa Bhuwana Paksa&rdquo; - Melindungi Angkasa Indonesia
             </p>
             {user?.unit && (
               <p className="text-blue-200 text-sm mt-1">
@@ -475,7 +478,7 @@ export default function Dashboard() {
                   </div>
                 </Link>
 
-                <Link href="/simple-profile" className="group">
+                <Link href="/profile" className="group">
                   <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-200 hover:bg-yellow-100 transition-all duration-300 group-hover:shadow-md">
                     <div className="text-2xl mb-2">👤</div>
                     <h3 className="font-semibold text-yellow-800 group-hover:text-yellow-900">

@@ -1,17 +1,20 @@
 // src/pages/course-management/index.tsx - Admin Course Management
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import Header from '../../components/Header'
-import { useAuth } from '../../contexts/AuthContext'
+import AdminHeader from '../../components/AdminHeader'
+import AdminSidebar from '../../components/AdminSidebar'
+import { getValidToken } from '../../utils/tokenUtils'
 
 interface Course {
   id: number
   title: string
   description: string
-  level: string
+  difficulty: string
   duration: string
+  category: string
+  status: string
+  isActive: boolean
   createdAt: string
-  updatedAt: string
   _count: {
     chapters: number
     quizzes: number
@@ -19,334 +22,171 @@ interface Course {
   }
 }
 
-interface NewCourse {
-  title: string
-  description: string
-  level: string
-  duration: string
-}
-
 export default function CourseManagement() {
-  const { user, isAuthenticated } = useAuth()
   const router = useRouter()
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [showForm, setShowForm] = useState(false)
-  const [editingCourse, setEditingCourse] = useState<Course | null>(null)
-  const [formData, setFormData] = useState<NewCourse>({
-    title: '',
-    description: '',
-    level: 'Pemula',
-    duration: '2 jam'
-  })
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/auth/ac7f2f8b9d6e1c4a8e3b2f7d9c5a1e4b')
-      return
-    }
-    
-    if (user?.role !== 'admin') {
-      router.push('/')
+    const token = getValidToken()
+    if (!token) {
+      router.push('/login')
       return
     }
     
     fetchCourses()
-  }, [isAuthenticated, user])
+  }, [router])
 
   const fetchCourses = async () => {
     try {
       setLoading(true)
+      const token = getValidToken()
+      if (!token) {
+        setError('Token tidak ditemukan')
+        return
+      }
+
       const response = await fetch('/api/admin/courses', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`
         }
       })
-      
-      if (response.ok) {
-        const data = await response.json()
-        setCourses(data)
-      } else {
-        setError('Gagal memuat data kursus')
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch courses')
       }
-    } catch (error) {
-      setError('Terjadi kesalahan saat memuat data')
+
+      const data = await response.json()
+      setCourses(data.courses || [])
+    } catch (err) {
+      console.error('Error fetching courses:', err)
+      setError('Gagal mengambil data kursus')
     } finally {
       setLoading(false)
     }
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
-    try {
-      const url = editingCourse ? `/api/admin/courses/${editingCourse.id}` : '/api/admin/courses'
-      const method = editingCourse ? 'PUT' : 'POST'
-      
-      const response = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify(formData)
-      })
-      
-      if (response.ok) {
-        await fetchCourses() // Refresh data
-        setShowForm(false)
-        setEditingCourse(null)
-        setFormData({
-          title: '',
-          description: '',
-          level: 'Pemula',
-          duration: '2 jam'
-        })
-        alert(editingCourse ? 'Kursus berhasil diperbarui!' : 'Kursus berhasil ditambahkan!')
-      } else {
-        const errorData = await response.json()
-        alert(errorData.error || 'Gagal menyimpan kursus')
-      }
-    } catch (error) {
-      alert('Terjadi kesalahan saat menyimpan kursus')
-    }
-  }
-
-  const handleEdit = (course: Course) => {
-    setEditingCourse(course)
-    setFormData({
-      title: course.title,
-      description: course.description,
-      level: course.level,
-      duration: course.duration
-    })
-    setShowForm(true)
-  }
-
-  const handleDelete = async (courseId: number, courseTitle: string) => {
-    if (!confirm(`Apakah Anda yakin ingin menghapus kursus "${courseTitle}"?`)) {
+  const deleteCourse = async (id: number) => {
+    if (!confirm('Apakah Anda yakin ingin menghapus kursus ini?')) {
       return
     }
-    
+
     try {
-      const response = await fetch(`/api/admin/courses/${courseId}`, {
+      const token = getValidToken()
+      if (!token) {
+        console.error('No valid token for delete operation')
+        alert('Token tidak valid')
+        return
+      }
+
+      const response = await fetch(`/api/admin/courses/${id}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`
         }
       })
-      
-      if (response.ok) {
-        await fetchCourses() // Refresh data
-        alert('Kursus berhasil dihapus!')
-      } else {
-        const errorData = await response.json()
-        alert(errorData.error || 'Gagal menghapus kursus')
+
+      if (!response.ok) {
+        throw new Error('Failed to delete course')
       }
+
+      alert('Kursus berhasil dihapus')
+      fetchCourses() // Refresh the list
     } catch (error) {
-      alert('Terjadi kesalahan saat menghapus kursus')
+      console.error('Error deleting course:', error)
+      alert('Gagal menghapus kursus')
     }
   }
 
-  const resetForm = () => {
-    setFormData({
-      title: '',
-      description: '',
-      level: 'Pemula',
-      duration: '2 jam'
-    })
-    setEditingCourse(null)
-    setShowForm(false)
+  const toggleCourseStatus = async (id: number, currentStatus: boolean) => {
+    try {
+      const token = getValidToken()
+      if (!token) {
+        console.error('No valid token for status toggle')
+        alert('Token tidak valid')
+        return
+      }
+
+      const response = await fetch(`/api/admin/courses/${id}/toggle`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ isActive: !currentStatus })
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to toggle course status')
+      }
+
+      alert(`Kursus berhasil ${!currentStatus ? 'diaktifkan' : 'dinonaktifkan'}`)
+      fetchCourses() // Refresh the list
+    } catch (error) {
+      console.error('Error toggling course status:', error)
+      alert('Gagal mengubah status kursus')
+    }
   }
 
-  if (!isAuthenticated || user?.role !== 'admin') {
-    return null
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <AdminHeader />
+        <div className="flex">
+          <AdminSidebar />
+          <main className="flex-1 p-8">
+            <div className="text-center">Loading...</div>
+          </main>
+        </div>
+      </div>
+    )
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Header />
-      
-      <div className="container mx-auto px-4 py-8">
-        {/* Header Section */}
-        <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-800 mb-2">
-                📚 Manajemen Kursus
-              </h1>
-              <p className="text-gray-600">
-                Kelola semua kursus cybersecurity TNI AU - Data Real-time dengan Database
-              </p>
-            </div>
-            <div className="flex space-x-3">
+      <AdminHeader />
+      <div className="flex">
+        <AdminSidebar />
+        <main className="flex-1 p-8">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex justify-between items-center mb-8">
+              <h1 className="text-3xl font-bold text-gray-900">Manajemen Kursus</h1>
               <button
-                onClick={() => fetchCourses()}
-                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                onClick={() => router.push('/admin/add-course')}
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
               >
-                🔄 Refresh Data
-              </button>
-              <button
-                onClick={() => setShowForm(!showForm)}
-                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors"
-              >
-                {showForm ? '❌ Batal' : '➕ Tambah Kursus'}
+                Tambah Kursus Baru
               </button>
             </div>
-          </div>
-          
-          {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <div className="text-2xl font-bold text-blue-600">{courses.length}</div>
-              <div className="text-sm text-blue-800">Total Kursus</div>
-            </div>
-            <div className="bg-green-50 p-4 rounded-lg">
-              <div className="text-2xl font-bold text-green-600">
-                {courses.reduce((sum, course) => sum + course._count.enrollments, 0)}
-              </div>
-              <div className="text-sm text-green-800">Total Pendaftaran</div>
-            </div>
-            <div className="bg-orange-50 p-4 rounded-lg">
-              <div className="text-2xl font-bold text-orange-600">
-                {courses.reduce((sum, course) => sum + course._count.chapters, 0)}
-              </div>
-              <div className="text-sm text-orange-800">Total Bab</div>
-            </div>
-          </div>
-        </div>
 
-        {/* Form Section */}
-        {showForm && (
-          <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-            <h2 className="text-xl font-semibold text-gray-800 mb-4">
-              {editingCourse ? '✏️ Edit Kursus' : '➕ Tambah Kursus Baru'}
-            </h2>
-            
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Judul Kursus *
-                </label>
-                <input
-                  type="text"
-                  value={formData.title}
-                  onChange={(e) => setFormData({...formData, title: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Masukkan judul kursus"
-                  required
-                />
+            {error && (
+              <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                {error}
               </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Deskripsi *
-                </label>
-                <textarea
-                  value={formData.description}
-                  onChange={(e) => setFormData({...formData, description: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Masukkan deskripsi kursus"
-                  rows={3}
-                  required
-                />
-              </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Level *
-                  </label>
-                  <select
-                    value={formData.level}
-                    onChange={(e) => setFormData({...formData, level: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    required
-                  >
-                    <option value="Pemula">Pemula</option>
-                    <option value="Menengah">Menengah</option>
-                    <option value="Lanjutan">Lanjutan</option>
-                    <option value="Expert">Expert</option>
-                  </select>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Durasi *
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.duration}
-                    onChange={(e) => setFormData({...formData, duration: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="Contoh: 2 jam, 1 minggu"
-                    required
-                  />
-                </div>
-              </div>
-              
-              <div className="flex space-x-3 pt-4">
-                <button
-                  type="submit"
-                  className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors"
-                >
-                  {editingCourse ? '💾 Update' : '➕ Tambah'} Kursus
-                </button>
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors"
-                >
-                  ❌ Batal
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
+            )}
 
-        {/* Course List */}
-        {loading ? (
-          <div className="flex justify-center items-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          </div>
-        ) : error ? (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg">
-            {error}
-          </div>
-        ) : courses.length === 0 ? (
-          <div className="bg-white rounded-lg shadow-md p-8 text-center">
-            <div className="text-6xl mb-4">📚</div>
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">
-              Belum Ada Kursus
-            </h3>
-            <p className="text-gray-500 mb-4">
-              Mulai buat kursus pertama untuk sistem LMS TNI AU
-            </p>
-            <button
-              onClick={() => setShowForm(true)}
-              className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              ➕ Buat Kursus Pertama
-            </button>
-          </div>
-        ) : (
-          <div className="bg-white rounded-lg shadow-md overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full">
+            <div className="bg-white shadow-md rounded-lg overflow-hidden">
+              <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Kursus
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Level & Durasi
+                      Kategori
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Statistik
+                      Tingkat
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Tanggal
+                      Konten
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Peserta
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Status
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Aksi
@@ -355,53 +195,59 @@ export default function CourseManagement() {
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
                   {courses.map((course) => (
-                    <tr key={course.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4">
-                        <div>
-                          <div className="text-sm font-medium text-gray-900">
-                            {course.title}
-                          </div>
-                          <div className="text-sm text-gray-500 line-clamp-2">
-                            {course.description}
-                          </div>
+                    <tr key={course.id}>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-gray-900">{course.title}</div>
+                        <div className="text-sm text-gray-500 truncate max-w-xs">
+                          {course.description}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="text-sm text-gray-900">
-                          📊 {course.level}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          ⏱️ {course.duration}
-                        </div>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {course.category}
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="text-sm text-gray-900">
-                          📝 {course._count.chapters} bab
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          👥 {course._count.enrollments} peserta
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          🧪 {course._count.quizzes} quiz
-                        </div>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                          course.difficulty === 'beginner' ? 'bg-green-100 text-green-800' :
+                          course.difficulty === 'intermediate' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-red-100 text-red-800'
+                        }`}>
+                          {course.difficulty}
+                        </span>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-500">
-                        <div>Dibuat: {new Date(course.createdAt).toLocaleDateString('id-ID')}</div>
-                        <div>Update: {new Date(course.updatedAt).toLocaleDateString('id-ID')}</div>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {course._count.chapters} bab, {course._count.quizzes} kuis
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {course._count.enrollments} peserta
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                          course.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                        }`}>
+                          {course.isActive ? 'Aktif' : 'Nonaktif'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex space-x-2">
                           <button
-                            onClick={() => handleEdit(course)}
-                            className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700 transition-colors"
+                            onClick={() => router.push(`/admin/courses/${course.id}/edit`)}
+                            className="text-indigo-600 hover:text-indigo-900"
                           >
-                            ✏️ Edit
+                            Edit
                           </button>
                           <button
-                            onClick={() => handleDelete(course.id, course.title)}
-                            className="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700 transition-colors"
+                            onClick={() => toggleCourseStatus(course.id, course.isActive)}
+                            className={`${
+                              course.isActive ? 'text-red-600 hover:text-red-900' : 'text-green-600 hover:text-green-900'
+                            }`}
                           >
-                            🗑️ Hapus
+                            {course.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                          </button>
+                          <button
+                            onClick={() => deleteCourse(course.id)}
+                            className="text-red-600 hover:text-red-900"
+                          >
+                            Hapus
                           </button>
                         </div>
                       </td>
@@ -409,9 +255,15 @@ export default function CourseManagement() {
                   ))}
                 </tbody>
               </table>
+              
+              {courses.length === 0 && !loading && (
+                <div className="text-center py-8 text-gray-500">
+                  Belum ada kursus tersedia
+                </div>
+              )}
             </div>
           </div>
-        )}
+        </main>
       </div>
     </div>
   )

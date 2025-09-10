@@ -1,9 +1,7 @@
 // src/pages/api/auth/profile.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
 import jwt from 'jsonwebtoken'
-import { PrismaClient } from '@prisma/client'
-
-const prisma = new PrismaClient()
+import { prisma } from '../../../lib/prisma'
 
 export default async function handler(
   req: NextApiRequest,
@@ -60,7 +58,5 @@ export default async function handler(
   } catch (error) {
     console.error('Profile error:', error)
     res.status(401).json({ message: 'Token tidak valid' })
-  } finally {
-    await prisma.$disconnect()
   }
 }

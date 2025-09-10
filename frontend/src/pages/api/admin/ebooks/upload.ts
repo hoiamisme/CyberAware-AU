@@ -1,6 +1,7 @@
 // src/pages/api/admin/ebooks/upload.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { prisma } from '../../../../lib/prisma'
+import { withAuth } from '../../../../lib/auth'
 import formidable from 'formidable'
 import fs from 'fs'
 import path from 'path'
@@ -11,13 +12,21 @@ export const config = {
   }
 }
 
-export default async function handler(
+export default withAuth(async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
   if (req.method !== 'POST') {
     return res.status(405).json({ message: 'Method not allowed' })
   }
+
+  // Check if user is admin
+  const user = (req as any).user
+  if (!user || user.role !== 'admin') {
+    return res.status(403).json({ message: 'Access denied. Admin only.' })
+  }
+
+  console.log('User from auth:', user) // Debug log
 
   try {
     const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'ebooks')
@@ -44,8 +53,8 @@ export default async function handler(
     const category = Array.isArray(fields.category) ? fields.category[0] : fields.category
     const uploadedBy = Array.isArray(fields.uploadedBy) ? fields.uploadedBy[0] : fields.uploadedBy
 
-    if (!title || !files.file || !uploadedBy) {
-      return res.status(400).json({ message: 'Title, file, dan uploadedBy harus diisi' })
+    if (!title || !files.file) {
+      return res.status(400).json({ message: 'Title dan file harus diisi' })
     }
 
     const file = Array.isArray(files.file) ? files.file[0] : files.file
@@ -66,6 +75,8 @@ export default async function handler(
     fs.renameSync(file.filepath, newFilePath)
 
     // Save to database
+    console.log('Creating ebook with uploadedBy:', user.id) // Debug log
+    
     const ebook = await prisma.ebook.create({
       data: {
         title: title || '',
@@ -75,7 +86,7 @@ export default async function handler(
         fileName: newFileName,
         filePath: `/uploads/ebooks/${newFileName}`,
         fileSize: file.size || 0,
-        uploadedBy: parseInt(uploadedBy as string),
+        uploadedBy: user.id || 1, // Fallback to admin user ID if undefined
         isPublished: true
       },
       include: {
@@ -93,4 +104,4 @@ export default async function handler(
     console.error('Upload error:', error)
     res.status(500).json({ message: 'Gagal upload file' })
   }
-}
+})

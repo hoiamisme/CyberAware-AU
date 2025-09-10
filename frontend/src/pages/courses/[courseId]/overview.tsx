@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import Header from '../../../components/Header';
+import Header from '../../../components/MainHeader';
 import { useAuth } from '../../../contexts/AuthContext';
+import { getValidToken } from '../../../utils/tokenUtils';
 
 interface Course {
   id: number;
@@ -45,18 +46,7 @@ export default function CourseOverview() {
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/login');
-      return;
-    }
-    if (courseId) {
-      fetchCourse();
-      checkEnrollment();
-    }
-  }, [courseId, isAuthenticated]);
-
-  const fetchCourse = async () => {
+  const fetchCourse = useCallback(async () => {
     try {
       const response = await fetch(`/api/courses/${courseId}`);
       if (response.ok) {
@@ -68,11 +58,16 @@ export default function CourseOverview() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [courseId]);
 
-  const checkEnrollment = async () => {
+  const checkEnrollment = useCallback(async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getValidToken();
+      if (!token) {
+        console.error('No valid token for enrollment check');
+        return;
+      }
+
       const response = await fetch('/api/enrollments/me', {
         headers: {
           'Authorization': `Bearer ${token}`
@@ -87,14 +82,32 @@ export default function CourseOverview() {
     } catch (error) {
       console.error('Error checking enrollment:', error);
     }
-  };
+  }, [courseId]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push('/login');
+      return;
+    }
+    if (courseId) {
+      fetchCourse();
+      checkEnrollment();
+    }
+  }, [courseId, isAuthenticated, fetchCourse, checkEnrollment, router]);
 
   const handleEnroll = async () => {
     if (!course || enrolling) return;
     
     setEnrolling(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getValidToken();
+      if (!token) {
+        console.error('No valid token for enrollment');
+        alert('Token tidak valid');
+        setEnrolling(false);
+        return;
+      }
+
       const response = await fetch('/api/enrollments', {
         method: 'POST',
         headers: {

@@ -1,76 +1,77 @@
 // src/pages/api/enrollments/me.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
-import jwt from 'jsonwebtoken'
-import { PrismaClient } from '@prisma/client'
+import { prisma, connectPrisma } from '../../../lib/prisma'
+import { withAuth, AuthenticatedRequest } from '../../../lib/auth'
 
-const prisma = new PrismaClient()
-
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     return res.status(405).json({ message: 'Method not allowed' })
   }
 
+  return withAuth(getMyEnrollments)(req, res)
+}
+
+async function getMyEnrollments(req: AuthenticatedRequest, res: NextApiResponse) {
   try {
-    // Get token from header
-    const authHeader = req.headers.authorization
-    if (!authHeader) {
-      return res.status(401).json({ message: 'Token tidak ditemukan' })
-    }
-
-    const token = authHeader.replace('Bearer ', '')
+    // Ensure database connection
+    await connectPrisma()
     
-    let userId: number
-
-    // Handle demo tokens
-    if (token === 'demo-admin-token-12345') {
-      userId = 1 // Admin user ID
-    } else if (token === 'demo-user-token-12345') {
-      userId = 2 // Demo user ID
-    } else {
-      try {
-        // Verify real JWT token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'cyberaware-secret-key-2025') as any
-        userId = decoded.userId
-      } catch (jwtError) {
-        console.error('JWT verification failed:', jwtError)
-        return res.status(401).json({ message: 'Token tidak valid' })
-      }
-    }
+    const userId = req.user!.userId
     
-    // Get user enrollments
+    console.log('Fetching enrollments for user:', userId)
+    
     const enrollments = await prisma.enrollment.findMany({
-      where: { userId: userId },
+      where: {
+        userId: userId
+      },
       include: {
         course: {
           select: {
             id: true,
             title: true,
             description: true,
-            createdAt: true,
-            updatedAt: true
+            level: true,
+            duration: true,
+            chapters: {
+              select: {
+                id: true,
+                title: true,
+                order: true
+              },
+              orderBy: {
+                order: 'asc'
+              }
+            },
+            quizzes: {
+              select: {
+                id: true,
+                question: true
+              }
+            }
           }
         }
       },
-      orderBy: { enrolledAt: 'desc' }
+      orderBy: {
+        enrolledAt: 'desc'
+      }
     })
 
-    // Transform data to match frontend expectations
-    const transformedEnrollments = enrollments.map(enrollment => ({
+    // Transform data for frontend compatibility
+    const transformedEnrollments = enrollments.map((enrollment: any) => ({
       id: enrollment.id,
-      courseId: enrollment.courseId, // Add courseId field
-      status: enrollment.status,
+      courseId: enrollment.courseId,
+      course: enrollment.course,
       progressPct: enrollment.progress,
-      course: enrollment.course
+      status: enrollment.status,
+      enrolledAt: enrollment.enrolledAt,
+      updatedAt: new Date() // Add updatedAt for consistency
     }))
 
+    console.log('Found enrollments:', transformedEnrollments.length)
+    
     res.status(200).json(transformedEnrollments)
   } catch (error) {
-    console.error('Enrollments API error:', error)
-    res.status(401).json({ message: 'Token tidak valid' })
-  } finally {
-    await prisma.$disconnect()
+    console.error('Error fetching enrollments:', error)
+    res.status(500).json({ message: 'Gagal memuat data kursus' })
   }
 }

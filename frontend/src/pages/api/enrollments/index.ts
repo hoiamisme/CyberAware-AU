@@ -1,34 +1,16 @@
 // src/pages/api/enrollments/index.ts
-import type { NextApiRequest, NextApiResponse } from 'next'
-import jwt from 'jsonwebtoken'
+import type { NextApiResponse } from 'next'
 import { prisma } from '../../../lib/prisma'
+import { withAuth, AuthenticatedRequest } from '../../../lib/auth'
 
-export default async function handler(
-  req: NextApiRequest,
+async function handler(
+  req: AuthenticatedRequest,
   res: NextApiResponse
 ) {
   try {
-    // Get token from header
-    const authHeader = req.headers.authorization
-    if (!authHeader) {
-      return res.status(401).json({ message: 'Token tidak ditemukan' })
-    }
-
-    const token = authHeader.replace('Bearer ', '')
-    
-    // Handle demo tokens
-    let userId: number
-    if (token === 'demo-admin-token-12345') {
-      userId = 1 // Admin user ID
-    } else if (token === 'demo-user-token-12345') {
-      userId = 2 // Demo user ID
-    } else {
-      try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'cyberaware-secret-key-2025') as any
-        userId = decoded.userId
-      } catch (jwtError) {
-        return res.status(401).json({ message: 'Token tidak valid' })
-      }
+    const userId = req.getUserId?.() || req.user?.userId
+    if (!userId) {
+      return res.status(401).json({ message: 'User ID not found' })
     }
 
     if (req.method === 'POST') {
@@ -113,15 +95,12 @@ export default async function handler(
     }
   } catch (error) {
     console.error('Enrollment API error:', error)
-    if (error instanceof jwt.JsonWebTokenError) {
-      res.status(401).json({ message: 'Token tidak valid' })
-    } else if (error instanceof Error) {
+    if (error instanceof Error) {
       res.status(500).json({ message: error.message })
     } else {
       res.status(500).json({ message: 'Internal server error' })
     }
-  } finally {
-    // Ensure Prisma connection is closed properly
-    await prisma.$disconnect()
   }
 }
+
+export default withAuth(handler)

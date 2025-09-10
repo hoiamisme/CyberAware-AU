@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import Header from '../../../components/Header';
+import Header from '../../../components/MainHeader';
 
 interface QuizOption {
   id: number;

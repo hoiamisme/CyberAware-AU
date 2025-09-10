@@ -36,8 +36,7 @@ export const SECURE_ROUTES = {
   
   // Main pages
   '/dashboard': '/portal/d7f2b8e6c1a4f9d7b3e8c2a5e4b1a5c9',
-  '/courses': '/learn/c1a4f9d7b3e8c2a5e4b1a5c9d7f2b8e6',
-  '/my-courses': '/personal/b3e8c2a5e4b1a5c9d7f2b8e6c1a4f9d7',
+  '/courses': '/personal/b3e8c2a5e4b1a5c9d7f2b8e6c1a4f9d7',
   '/test-profile': '/user/a5e4b1a5c9d7f2b8e6c1a4f9d7b3e8c2',
   '/ebooks': '/library/e8c2a5e4b1a5c9d7f2b8e6c1a4f9d7b3',
   
@@ -135,7 +134,7 @@ export function validateRouteAccess(path: string, userRole?: string): boolean {
   }
   
   // Protected routes butuh login
-  const protectedRoutes = ['/dashboard', '/portal', '/my-courses', '/personal', '/test-profile', '/user']
+  const protectedRoutes = ['/dashboard', '/portal', '/courses', '/personal', '/test-profile', '/user']
   if (protectedRoutes.some(route => path.startsWith(route))) {
     return !!userRole // any logged in user
   }

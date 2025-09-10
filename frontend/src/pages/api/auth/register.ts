@@ -1,9 +1,7 @@
 // src/pages/api/auth/register.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
 import bcrypt from 'bcryptjs'
-import { PrismaClient } from '@prisma/client'
-
-const prisma = new PrismaClient()
+import { prisma } from '../../../lib/prisma'
 
 export default async function handler(
   req: NextApiRequest,
@@ -54,7 +52,5 @@ export default async function handler(
   } catch (error) {
     console.error('Register error:', error)
     res.status(500).json({ message: 'Internal server error' })
-  } finally {
-    await prisma.$disconnect()
   }
 }

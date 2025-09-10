@@ -1,7 +1,7 @@
 // src/pages/multi-login-test.tsx - Test Multiple Sessions
 import React, { useState } from 'react'
 import { useRouter } from 'next/router'
-import Header from '../components/Header'
+import Header from '../components/MainHeader'
 import { useAuth } from '../contexts/AuthContext'
 
 export default function MultiLoginTest() {

@@ -2,9 +2,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import { PrismaClient } from '@prisma/client'
-
-const prisma = new PrismaClient()
+import { prisma } from '../../../lib/prisma'
 
 export default async function handler(
   req: NextApiRequest,
@@ -41,7 +39,7 @@ export default async function handler(
     const userAgent = req.headers['user-agent'] || 'Unknown'
     const ipAddress = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'Unknown'
     
-    // Generate JWT token dengan session info
+    // Generate JWT token dengan session info dan expiry 7 hari untuk development
     const token = jwt.sign(
       { 
         userId: user.id, 
@@ -52,7 +50,7 @@ export default async function handler(
         loginTime: new Date().toISOString()
       },
       process.env.JWT_SECRET || 'cyberaware-secret-key-2025',
-      { expiresIn: '24h' }
+      { expiresIn: '7d' } // 7 hari untuk development
     )
 
     // Return user data without password
@@ -72,7 +70,5 @@ export default async function handler(
   } catch (error) {
     console.error('Login error:', error)
     res.status(500).json({ message: 'Internal server error' })
-  } finally {
-    await prisma.$disconnect()
   }
 }

@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
-import Header from '../../components/Header'
+import Header from '../../components/MainHeader'
 import { useAuth } from '../../contexts/AuthContext'
 import { SECURITY_CONFIG } from '../../lib/security'
 
@@ -37,7 +37,7 @@ export default function DigitalLibrary() {
       return
     }
     fetchEbooks()
-  }, [isAuthenticated])
+  }, [isAuthenticated, router])
 
   const fetchEbooks = async () => {
     try {

@@ -1,9 +1,10 @@
 // src/pages/user-dashboard/profile.tsx - Secure profile page
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import Header from '../../components/Header'
+import Header from '../../components/MainHeader'
 import { useAuth } from '../../contexts/AuthContext'
 import { SECURITY_CONFIG } from '../../lib/security'
+import { getValidToken } from '../../utils/tokenUtils'
 
 interface UserProfile {
   id: number
@@ -50,13 +51,21 @@ export default function ProfileDashboard() {
       return
     }
     fetchProfile()
-  }, [isAuthenticated])
+  }, [isAuthenticated, router])
 
   const fetchProfile = async () => {
     try {
+      const token = getValidToken()
+      if (!token) {
+        console.error('No valid token for profile fetch')
+        setError('Token tidak valid')
+        setLoading(false)
+        return
+      }
+
       const response = await fetch('/api/user/profile', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`
         }
       })
       
@@ -82,11 +91,18 @@ export default function ProfileDashboard() {
     e.preventDefault()
     
     try {
+      const token = getValidToken()
+      if (!token) {
+        console.error('No valid token for profile update')
+        alert('Token tidak valid')
+        return
+      }
+
       const response = await fetch('/api/user/profile', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(formData)
       })

@@ -1,6 +1,7 @@
 // src/pages/admin/quiz/create.tsx
-import { useState } from 'react';
-import Header from '../../../components/Header';
+import { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
+import Header from '../../../components/MainHeader';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useRouter } from 'next/router';
 
@@ -14,9 +15,18 @@ interface Question {
   points: number;
 }
 
-export default function CreateQuiz() {
+function CreateQuiz() {
   const { user, isAuthenticated } = useAuth();
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return <div>Loading...</div>;
+  }
   
   const [quizData, setQuizData] = useState({
     title: '',
@@ -450,3 +460,8 @@ export default function CreateQuiz() {
     </>
   );
 }
+
+// Export dynamic component to avoid SSR issues
+export default dynamic(() => Promise.resolve(CreateQuiz), {
+  ssr: false
+});

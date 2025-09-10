@@ -1,7 +1,7 @@
 // src/contexts/AuthContext.tsx
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
 import { useRouter } from 'next/router'
-import { getToken, removeToken } from '../lib/api'
+import { getValidToken, setToken, clearAllTokens, isValidTokenFormat, cleanupInvalidTokens } from '../utils/tokenUtils'
 
 interface User {
   id: number
@@ -19,6 +19,7 @@ interface AuthContextType {
   login: (userData: User, token: string) => void
   logout: () => void
   checkAuth: () => Promise<void>
+  refreshUser: () => Promise<void>
   cleanCorruptedTokens: () => boolean
 }
 
@@ -44,45 +45,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const isAuthenticated = !!user
 
   const login = (userData: User, token: string) => {
-    localStorage.setItem('cyber_token', token)
+    setToken(token)
     localStorage.setItem('user', JSON.stringify(userData))
     setUser(userData)
   }
 
-  const logout = () => {
-    removeToken()
-    localStorage.removeItem('user')
+  const logout = useCallback(() => {
+    clearAllTokens()
     setUser(null)
     router.push('/login')
-  }
-
-  // Validate token format
-  const isValidTokenFormat = (token: string | null): boolean => {
-    if (!token) return false
-    
-    // Allow demo tokens
-    const isDemoToken = token === 'demo-admin-token-12345' || token === 'demo-user-token-12345'
-    if (isDemoToken) return true
-    
-    // Regular JWT should have 3 parts
-    const parts = token.split('.')
-    return parts.length === 3
-  }
+  }, [router])
 
   // Clean corrupted tokens
   const cleanCorruptedTokens = () => {
-    const token = getToken()
-    if (token && !isValidTokenFormat(token)) {
-      console.log('Removing corrupted token')
-      removeToken()
-      localStorage.removeItem('user')
-      setUser(null)
-      return true
-    }
-    return false
+    return cleanupInvalidTokens()
   }
 
-  const checkAuth = async () => {
+  const checkAuth = useCallback(async () => {
     setIsLoading(true)
     
     // First check if token format is valid
@@ -92,7 +71,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
     
     try {
-      const token = getToken()
+      const token = getValidToken()
       const storedUser = localStorage.getItem('user')
       
       if (token && storedUser) {
@@ -133,11 +112,38 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } finally {
       setIsLoading(false)
     }
+  }, [logout])
+
+  const refreshUser = async () => {
+    try {
+      const token = getValidToken()
+      if (token) {
+        console.log('Refreshing user data from database...')
+        const response = await fetch('/api/user/profile', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        })
+        
+        if (response.ok) {
+          const userData = await response.json()
+          console.log('Fresh user data from database:', userData)
+          setUser(userData)
+          // Update localStorage with fresh data
+          localStorage.setItem('user', JSON.stringify(userData))
+          console.log('User data updated in context and localStorage')
+        } else {
+          console.error('Failed to refresh user data:', response.status)
+        }
+      }
+    } catch (error) {
+      console.error('Refresh user failed:', error)
+    }
   }
 
   useEffect(() => {
     checkAuth()
-  }, [])
+  }, [checkAuth])
 
   const value: AuthContextType = {
     user,
@@ -146,6 +152,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     login,
     logout,
     checkAuth,
+    refreshUser,
     cleanCorruptedTokens
   }
 

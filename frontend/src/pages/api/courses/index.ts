@@ -1,12 +1,15 @@
 // src/pages/api/courses/index.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { prisma } from '../../../lib/prisma'
+import { prisma, connectPrisma } from '../../../lib/prisma'
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
   try {
+    // Ensure database connection
+    await connectPrisma()
+    
     if (req.method === 'GET') {
       // Return all courses
       const courses = await prisma.course.findMany({
@@ -72,8 +75,5 @@ export default async function handler(
     } else {
       res.status(500).json({ message: 'Internal server error' })
     }
-  } finally {
-    // Ensure Prisma connection is closed properly
-    await prisma.$disconnect()
   }
 }

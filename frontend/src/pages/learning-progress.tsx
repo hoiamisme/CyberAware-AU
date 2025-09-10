@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
-import Header from '../components/Header'
+import Header from '../components/MainHeader'
 import { useAuth } from '../contexts/AuthContext'
 import { useEnrollment } from '../contexts/EnrollmentContext'
 import { getToken } from '../lib/api'
@@ -74,7 +74,7 @@ export default function LearningProgress() {
     }
     
     fetchMyEnrollments()
-  }, [isAuthenticated, fetchMyEnrollments])
+  }, [isAuthenticated, fetchMyEnrollments, router])
 
   const calculateStats = (enrollments: Enrollment[]) => {
     const total = enrollments.length
@@ -138,7 +138,7 @@ export default function LearningProgress() {
               Progress Pembelajaran {user?.rank} {user?.name}
             </p>
             <p className="text-yellow-300 text-sm mt-2 italic">
-              "Terus Belajar, Terus Berkembang"
+              &ldquo;Terus Belajar, Terus Berkembang&rdquo;
             </p>
           </div>
         </div>
@@ -312,7 +312,7 @@ export default function LearningProgress() {
                   </Link>
                   
                   <Link 
-                    href="/simple-profile"
+                    href="/profile"
                     className="bg-white bg-opacity-20 p-4 rounded-lg hover:bg-opacity-30 transition-colors text-center"
                   >
                     <div className="text-2xl mb-2">👤</div>

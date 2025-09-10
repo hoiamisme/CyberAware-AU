@@ -1,6 +1,6 @@
 // src/pages/admin/ebooks.tsx
 import { useState, useEffect } from 'react'
-import Header from '../../components/Header'
+import Header from '../../components/MainHeader'
 import { useAuth } from '../../contexts/AuthContext'
 import { useRouter } from 'next/router'
 
@@ -11,10 +11,13 @@ interface Ebook {
   author: string
   category: string
   fileName: string
+  filePath: string
   fileSize: number
   downloads: number
   isPublished: boolean
   createdAt: string
+  updatedAt: string
+  uploaderId: number
   uploader: {
     name: string
     rank: string
@@ -24,8 +27,97 @@ interface Ebook {
 export default function AdminEbooks() {
   const { user, isAuthenticated } = useAuth()
   const router = useRouter()
-  const [ebooks, setEbooks] = useState<Ebook[]>([])
-  const [isLoading, setIsLoading] = useState(false)
+  const [ebooks, setEbooks] = useState<Ebook[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Sample ebooks data
+  const sampleEbooks = [
+    {
+      id: 1,
+      title: "Cyber Security Fundamentals for TNI AU",
+      description: "Comprehensive guide covering essential cybersecurity concepts and practices for Air Force personnel",
+      author: "Dr. Cyber Expert TNI AU",
+      category: "Cyber Security",
+      fileName: "cyber-fundamentals-tniau.pdf",
+      fileSize: 15728640, // 15MB
+      downloads: 1247,
+      isPublished: true,
+      createdAt: "2025-01-15T08:00:00Z",
+      uploader: {
+        name: "Admin Cyber",
+        rank: "Kolonel"
+      }
+    },
+    {
+      id: 2,
+      title: "Advanced Digital Forensics Handbook",
+      description: "In-depth manual for digital forensics investigation techniques and tools",
+      author: "Mayor Forensics Specialist",
+      category: "Digital Forensics",
+      fileName: "advanced-forensics-handbook.pdf",
+      fileSize: 23592960, // 22.5MB
+      downloads: 856,
+      isPublished: true,
+      createdAt: "2025-02-01T10:30:00Z",
+      uploader: {
+        name: "Forensics Admin",
+        rank: "Mayor"
+      }
+    },
+    {
+      id: 3,
+      title: "Network Security Protocols",
+      description: "Technical documentation on secure network protocols implementation",
+      author: "Network Security Team",
+      category: "Network Security",
+      fileName: "network-protocols.pdf",
+      fileSize: 8388608, // 8MB
+      downloads: 423,
+      isPublished: false,
+      createdAt: "2025-02-10T14:15:00Z",
+      uploader: {
+        name: "Network Admin",
+        rank: "Kapten"
+      }
+    }
+  ];
+  
+  // Fetch ebooks data
+  const fetchEbooksData = async () => {
+    try {
+      setIsLoading(true);
+      setError('');
+      
+      const token = localStorage.getItem('cyber_token');
+      if (!token) {
+        setError('No authentication token found');
+        return;
+      }
+
+      const response = await fetch('/api/admin/ebooks', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch ebooks: ${response.status}`);
+      }
+
+      const ebooksData = await response.json();
+      setEbooks(ebooksData);
+    } catch (error) {
+      console.error('Error fetching ebooks:', error);
+      setError('Failed to load ebooks data');
+      setEbooks([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const [uploadForm, setUploadForm] = useState({
     title: '',
     description: '',
@@ -34,136 +126,18 @@ export default function AdminEbooks() {
   })
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [isUploading, setIsUploading] = useState(false)
+  const [showUploadModal, setShowUploadModal] = useState(false)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [filter, setFilter] = useState('all')
 
   // Redirect if not admin
   useEffect(() => {
     if (!isAuthenticated || user?.role !== 'admin') {
       router.push('/dashboard')
+      return;
     }
+    fetchEbooksData();
   }, [isAuthenticated, user, router])
-
-  useEffect(() => {
-    if (isAuthenticated && user?.role === 'admin') {
-      fetchEbooks()
-    }
-  }, [isAuthenticated, user])
-
-  const fetchEbooks = async () => {
-    setIsLoading(true)
-    try {
-      const response = await fetch('/api/admin/ebooks')
-      if (response.ok) {
-        const data = await response.json()
-        setEbooks(data)
-      }
-    } catch (error) {
-      console.error('Error fetching ebooks:', error)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      if (file.type !== 'application/pdf') {
-        alert('Hanya file PDF yang diperbolehkan')
-        return
-      }
-      if (file.size > 50 * 1024 * 1024) { // 50MB limit
-        alert('Ukuran file maksimal 50MB')
-        return
-      }
-      setSelectedFile(file)
-    }
-  }
-
-  const handleUpload = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
-    if (!selectedFile || !uploadForm.title) {
-      alert('Judul dan file PDF harus diisi')
-      return
-    }
-
-    setIsUploading(true)
-
-    try {
-      // Create FormData for file upload
-      const formData = new FormData()
-      formData.append('file', selectedFile)
-      formData.append('title', uploadForm.title)
-      formData.append('description', uploadForm.description)
-      formData.append('author', uploadForm.author)
-      formData.append('category', uploadForm.category)
-      formData.append('uploadedBy', user?.id?.toString() || '1')
-
-      const response = await fetch('/api/admin/ebooks/upload', {
-        method: 'POST',
-        body: formData
-      })
-
-      if (response.ok) {
-        alert('E-book berhasil diupload!')
-        setUploadForm({
-          title: '',
-          description: '',
-          author: '',
-          category: 'Cyber Security'
-        })
-        setSelectedFile(null)
-        fetchEbooks()
-      } else {
-        const error = await response.json()
-        alert(`Gagal upload: ${error.message}`)
-      }
-    } catch (error) {
-      console.error('Upload error:', error)
-      alert('Terjadi kesalahan saat upload')
-    } finally {
-      setIsUploading(false)
-    }
-  }
-
-  const togglePublish = async (ebookId: number, currentStatus: boolean) => {
-    try {
-      const response = await fetch(`/api/admin/ebooks/${ebookId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          isPublished: !currentStatus
-        })
-      })
-
-      if (response.ok) {
-        fetchEbooks()
-      }
-    } catch (error) {
-      console.error('Error toggling publish status:', error)
-    }
-  }
-
-  const deleteEbook = async (ebookId: number, fileName: string) => {
-    if (!confirm('Apakah Anda yakin ingin menghapus e-book ini?')) {
-      return
-    }
-
-    try {
-      const response = await fetch(`/api/admin/ebooks/${ebookId}`, {
-        method: 'DELETE'
-      })
-
-      if (response.ok) {
-        alert('E-book berhasil dihapus')
-        fetchEbooks()
-      }
-    } catch (error) {
-      console.error('Error deleting ebook:', error)
-      alert('Gagal menghapus e-book')
-    }
-  }
 
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 Bytes'
@@ -173,213 +147,429 @@ export default function AdminEbooks() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
   }
 
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    })
+  }
+
+  const filteredEbooks = ebooks.filter(ebook => {
+    const matchesSearch = ebook.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         ebook.author.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         ebook.category.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesFilter = filter === 'all' || 
+                         (filter === 'published' && ebook.isPublished) ||
+                         (filter === 'draft' && !ebook.isPublished)
+    return matchesSearch && matchesFilter
+  })
+
+  const handleTogglePublish = (id: number) => {
+    setEbooks(ebooks.map(ebook => 
+      ebook.id === id ? { ...ebook, isPublished: !ebook.isPublished } : ebook
+    ))
+  }
+
+  const handleDelete = (id: number) => {
+    if (confirm('Are you sure you want to delete this e-book?')) {
+      setEbooks(ebooks.filter(ebook => ebook.id !== id))
+    }
+  }
+
+  const handleUpload = async () => {
+    if (!selectedFile || !uploadForm.title) {
+      alert('Silakan pilih file dan isi judul e-book')
+      return
+    }
+    
+    setIsUploading(true)
+    
+    try {
+      const formData = new FormData()
+      formData.append('file', selectedFile)
+      formData.append('title', uploadForm.title)
+      formData.append('description', uploadForm.description)
+      formData.append('author', uploadForm.author)
+      formData.append('category', uploadForm.category)
+      formData.append('uploadedBy', user?.id?.toString() || '1')
+      
+      const token = localStorage.getItem('cyber_token')
+      const response = await fetch('/api/admin/ebooks/upload', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      })
+      
+      if (response.ok) {
+        const result = await response.json()
+        // Refresh ebooks list
+        fetchEbooksData()
+        
+        // Reset form and close modal
+        setUploadForm({ title: '', description: '', author: '', category: 'Cyber Security' })
+        setSelectedFile(null)
+        setShowUploadModal(false)
+        alert('E-book berhasil diupload!')
+      } else {
+        const error = await response.json()
+        alert(`Error uploading e-book: ${error.message || 'Unknown error'}`)
+      }
+    } catch (error) {
+      console.error('Upload error:', error)
+      alert('Terjadi kesalahan saat upload e-book')
+    } finally {
+      setIsUploading(false)
+    }
+  }
+
   if (!isAuthenticated || user?.role !== 'admin') {
     return null
   }
 
   return (
-    <>
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-blue-900 relative overflow-hidden">
+      {/* Animated Background */}
+      <div className="absolute inset-0 opacity-20 -z-10">
+        <div className="absolute top-32 left-20 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse"></div>
+        <div className="absolute top-60 right-10 w-96 h-96 bg-cyan-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse animation-delay-2000"></div>
+        <div className="absolute -bottom-48 left-60 w-96 h-96 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse animation-delay-4000"></div>
+      </div>
+      
       <Header />
       
-      {/* Admin Header */}
-      <section className="bg-gradient-to-r from-green-600 via-teal-700 to-blue-800 text-white py-8">
+      {/* Futuristic Page Header */}
+      <section className="relative pt-24 pb-12">
         <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">Kelola E-Book</h1>
-              <p className="text-green-200">Upload dan kelola koleksi e-book perpustakaan digital</p>
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 mb-6 shadow-2xl shadow-purple-500/50 animate-pulse">
+              <span className="text-3xl">📚</span>
             </div>
-            <div className="text-green-200">
-              <p className="text-sm">Total E-Book: <span className="text-white font-semibold">{ebooks.length}</span></p>
+            <h1 className="text-6xl font-extrabold mb-4 bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400 bg-clip-text text-transparent animate-pulse">
+              E-BOOK MANAGEMENT
+            </h1>
+            <p className="text-xl text-purple-300 font-light tracking-wide">
+              Digital Library System • TNI AU Knowledge Base
+            </p>
+            <div className="w-32 h-1 bg-gradient-to-r from-purple-500 to-cyan-500 mx-auto mt-4 rounded-full"></div>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Grid */}
+      <section className="py-8 relative z-10">
+        <div className="container mx-auto px-4">
+          <div className="grid md:grid-cols-4 gap-6 mb-8">
+            <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-purple-500/30 hover:border-purple-400 transition-all duration-300 hover:shadow-2xl hover:shadow-purple-500/20">
+              <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <div className="relative z-10 text-center">
+                <div className="text-4xl mb-2">📖</div>
+                <p className="text-4xl font-bold text-purple-400 mb-1 animate-pulse">{ebooks.length}</p>
+                <p className="text-purple-300 text-sm uppercase tracking-wider">Total E-Books</p>
+              </div>
+            </div>
+            
+            <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-green-500/30 hover:border-green-400 transition-all duration-300 hover:shadow-2xl hover:shadow-green-500/20">
+              <div className="absolute inset-0 bg-gradient-to-br from-green-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <div className="relative z-10 text-center">
+                <div className="text-4xl mb-2">🌟</div>
+                <p className="text-4xl font-bold text-green-400 mb-1 animate-pulse">{ebooks.filter(e => e.isPublished).length}</p>
+                <p className="text-green-300 text-sm uppercase tracking-wider">Published</p>
+              </div>
+            </div>
+            
+            <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-yellow-500/30 hover:border-yellow-400 transition-all duration-300 hover:shadow-2xl hover:shadow-yellow-500/20">
+              <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <div className="relative z-10 text-center">
+                <div className="text-4xl mb-2">📝</div>
+                <p className="text-4xl font-bold text-yellow-400 mb-1 animate-pulse">{ebooks.filter(e => !e.isPublished).length}</p>
+                <p className="text-yellow-300 text-sm uppercase tracking-wider">Draft</p>
+              </div>
+            </div>
+            
+            <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-cyan-500/30 hover:border-cyan-400 transition-all duration-300 hover:shadow-2xl hover:shadow-cyan-500/20">
+              <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <div className="relative z-10 text-center">
+                <div className="text-4xl mb-2">⬇️</div>
+                <p className="text-4xl font-bold text-cyan-400 mb-1 animate-pulse">{ebooks.reduce((sum, e) => sum + e.downloads, 0)}</p>
+                <p className="text-cyan-300 text-sm uppercase tracking-wider">Downloads</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Search and Filters */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-6 lg:space-y-0 lg:space-x-6 mb-8">
+            <div className="flex-1 max-w-2xl">
+              <div className="relative group">
+                <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl blur opacity-30 group-hover:opacity-50 transition-opacity duration-300"></div>
+                <input
+                  type="text"
+                  placeholder="🔍 Search e-books, authors, categories..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="relative w-full px-6 py-4 bg-gray-800/50 backdrop-blur-md border border-purple-500/30 rounded-2xl text-white placeholder-purple-300 focus:outline-none focus:border-purple-400 focus:shadow-2xl focus:shadow-purple-500/20 transition-all duration-300"
+                />
+              </div>
+            </div>
+            <div className="flex space-x-4">
+              <div className="relative group">
+                <div className="absolute inset-0 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-xl blur opacity-30 group-hover:opacity-50 transition-opacity duration-300"></div>
+                <select
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                  className="relative px-6 py-4 bg-gray-800/50 backdrop-blur-md border border-cyan-500/30 rounded-xl text-white focus:outline-none focus:border-cyan-400 focus:shadow-2xl focus:shadow-cyan-500/20 transition-all duration-300"
+                >
+                  <option value="all" className="bg-gray-800">🎯 All Status</option>
+                  <option value="published" className="bg-gray-800">🌟 Published</option>
+                  <option value="draft" className="bg-gray-800">📝 Draft</option>
+                </select>
+              </div>
+              <button
+                onClick={() => setShowUploadModal(true)}
+                className="group relative px-6 py-4 bg-gradient-to-r from-green-500 to-green-600 rounded-xl font-bold text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-green-500/50 border border-green-400/30"
+              >
+                <div className="absolute inset-0 bg-gradient-to-r from-green-600 to-green-700 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <span className="relative z-10 flex items-center">
+                  <span className="mr-2 text-xl">📤</span>
+                  UPLOAD NEW
+                </span>
+              </button>
             </div>
           </div>
         </div>
       </section>
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid lg:grid-cols-3 gap-8">
-          
-          {/* Upload Form */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-xl shadow-lg p-6 sticky top-4">
-              <h2 className="text-xl font-bold mb-6 text-gray-800">📤 Upload E-Book Baru</h2>
-              
-              <form onSubmit={handleUpload} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Judul E-Book *
-                  </label>
-                  <input
-                    type="text"
-                    value={uploadForm.title}
-                    onChange={(e) => setUploadForm({...uploadForm, title: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                    placeholder="Masukkan judul e-book"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Deskripsi
-                  </label>
-                  <textarea
-                    value={uploadForm.description}
-                    onChange={(e) => setUploadForm({...uploadForm, description: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                    rows={3}
-                    placeholder="Deskripsi singkat tentang e-book"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Penulis
-                  </label>
-                  <input
-                    type="text"
-                    value={uploadForm.author}
-                    onChange={(e) => setUploadForm({...uploadForm, author: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                    placeholder="Nama penulis"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Kategori
-                  </label>
-                  <select
-                    value={uploadForm.category}
-                    onChange={(e) => setUploadForm({...uploadForm, category: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                  >
-                    <option value="Cyber Security">Cyber Security</option>
-                    <option value="Network Security">Network Security</option>
-                    <option value="Information Security">Information Security</option>
-                    <option value="Digital Forensics">Digital Forensics</option>
-                    <option value="Ethical Hacking">Ethical Hacking</option>
-                    <option value="Risk Management">Risk Management</option>
-                    <option value="Compliance">Compliance</option>
-                    <option value="General">General</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    File PDF *
-                  </label>
-                  <input
-                    type="file"
-                    accept=".pdf"
-                    onChange={handleFileSelect}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                    required
-                  />
-                  <p className="text-xs text-gray-500 mt-1">
-                    Maksimal 50MB, format PDF only
-                  </p>
-                  {selectedFile && (
-                    <div className="mt-2 p-2 bg-green-50 rounded border">
-                      <p className="text-sm text-green-700">
-                        📄 {selectedFile.name} ({formatFileSize(selectedFile.size)})
-                      </p>
+      {/* E-books Grid */}
+      <section className="py-8 relative z-10">
+        <div className="container mx-auto px-4">
+          <div className="grid lg:grid-cols-2 xl:grid-cols-3 gap-8">
+            {filteredEbooks.map((ebook, index) => (
+              <div 
+                key={ebook.id} 
+                className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md rounded-2xl border border-gray-600/30 hover:border-purple-400/50 transition-all duration-300 overflow-hidden hover:shadow-2xl hover:shadow-purple-500/20"
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                {/* Status Indicator */}
+                <div className={`h-1 ${
+                  ebook.isPublished ? 'bg-gradient-to-r from-green-400 to-cyan-400' :
+                  'bg-gradient-to-r from-yellow-400 to-orange-400'
+                } shadow-lg`}></div>
+                
+                {/* Hover Glow Effect */}
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-pink-500/10 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                
+                <div className="relative z-10 p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex-1">
+                      <span className={`inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full border ${
+                        ebook.isPublished ? 'bg-green-500/20 text-green-400 border-green-500/30' :
+                        'bg-yellow-500/20 text-yellow-400 border-yellow-500/30'
+                      }`}>
+                        {ebook.isPublished ? '🌟 PUBLISHED' : '📝 DRAFT'}
+                      </span>
                     </div>
-                  )}
+                    <div className="text-right">
+                      <div className="text-cyan-400 text-sm font-semibold">{formatFileSize(ebook.fileSize)}</div>
+                      <div className="text-purple-400 text-xs">⬇️ {ebook.downloads}</div>
+                    </div>
+                  </div>
+                  
+                  <h3 className="text-xl font-bold text-white mb-3 group-hover:text-purple-300 transition-colors duration-300 line-clamp-2">
+                    {ebook.title}
+                  </h3>
+                  <p className="text-gray-300 text-sm mb-4 leading-relaxed line-clamp-3">
+                    {ebook.description}
+                  </p>
+                  
+                  <div className="space-y-2 mb-6">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-purple-400">✍️ Author:</span>
+                      <span className="font-medium text-white">{ebook.author}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-purple-400">📂 Category:</span>
+                      <span className="font-medium text-white">{ebook.category}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-purple-400">📅 Created:</span>
+                      <span className="font-medium text-white">{formatDate(ebook.createdAt)}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-purple-400">👤 Uploader:</span>
+                      <span className="font-medium text-white">{ebook.uploader.rank} {ebook.uploader.name}</span>
+                    </div>
+                  </div>
+                  
+                  <div className="flex space-x-3">
+                    <button
+                      onClick={() => handleTogglePublish(ebook.id)}
+                      className={`flex-1 group relative py-3 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg ${
+                        ebook.isPublished 
+                          ? 'bg-gradient-to-r from-yellow-500 to-orange-500 text-white hover:shadow-yellow-500/30' 
+                          : 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:shadow-green-500/30'
+                      }`}
+                    >
+                      <span className="relative z-10">
+                        {ebook.isPublished ? '📝 Unpublish' : '🌟 Publish'}
+                      </span>
+                    </button>
+                    <button
+                      className="group relative bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/30"
+                    >
+                      <span className="relative z-10">⬇️</span>
+                    </button>
+                    <button
+                      onClick={() => handleDelete(ebook.id)}
+                      className="group relative bg-gradient-to-r from-red-500 to-red-600 text-white px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-red-500/30"
+                    >
+                      <span className="relative z-10">🗑️</span>
+                    </button>
+                  </div>
                 </div>
-
-                <button
-                  type="submit"
-                  disabled={isUploading || !selectedFile || !uploadForm.title}
-                  className={`w-full py-3 rounded-lg font-semibold transition-all ${
-                    isUploading || !selectedFile || !uploadForm.title
-                      ? 'bg-gray-400 text-gray-700 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-green-600 to-teal-600 text-white hover:from-green-700 hover:to-teal-700'
-                  }`}
-                >
-                  {isUploading ? '⏳ Uploading...' : '📤 Upload E-Book'}
-                </button>
-              </form>
-            </div>
+              </div>
+            ))}
           </div>
 
-          {/* E-Books List */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-xl shadow-lg p-6">
-              <h2 className="text-xl font-bold mb-6 text-gray-800">📚 Daftar E-Book</h2>
-              
-              {isLoading ? (
-                <div className="text-center py-8">
-                  <div className="w-8 h-8 border-4 border-green-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                  <p className="text-gray-600">Memuat data...</p>
+          {filteredEbooks.length === 0 && (
+            <div className="text-center py-20">
+              <div className="relative mx-auto w-32 h-32 mb-8">
+                <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full animate-pulse opacity-30"></div>
+                <div className="relative z-10 flex items-center justify-center w-full h-full">
+                  <span className="text-6xl">📚</span>
                 </div>
-              ) : ebooks.length === 0 ? (
-                <div className="text-center py-8">
-                  <div className="text-6xl mb-4">📚</div>
-                  <h3 className="text-lg font-semibold text-gray-800 mb-2">Belum Ada E-Book</h3>
-                  <p className="text-gray-600">Upload e-book pertama Anda menggunakan form di samping</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {ebooks.map((ebook) => (
-                    <div
-                      key={ebook.id}
-                      className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
-                    >
-                      <div className="flex justify-between items-start mb-3">
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-gray-800 mb-1">{ebook.title}</h3>
-                          <p className="text-sm text-gray-600 mb-2">{ebook.description}</p>
-                          <div className="flex items-center space-x-4 text-xs text-gray-500">
-                            <span>👤 {ebook.author || 'Unknown'}</span>
-                            <span>📂 {ebook.category}</span>
-                            <span>📄 {formatFileSize(ebook.fileSize)}</span>
-                            <span>⬇️ {ebook.downloads} downloads</span>
-                          </div>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <span className={`px-2 py-1 rounded text-xs font-medium ${
-                            ebook.isPublished 
-                              ? 'bg-green-100 text-green-600' 
-                              : 'bg-yellow-100 text-yellow-600'
-                          }`}>
-                            {ebook.isPublished ? 'Published' : 'Draft'}
-                          </span>
-                        </div>
-                      </div>
-                      
-                      <div className="flex justify-between items-center">
-                        <div className="text-xs text-gray-500">
-                          Upload: {new Date(ebook.createdAt).toLocaleDateString('id-ID')} 
-                          oleh {ebook.uploader.rank} {ebook.uploader.name}
-                        </div>
-                        <div className="flex space-x-2">
-                          <button
-                            onClick={() => togglePublish(ebook.id, ebook.isPublished)}
-                            className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
-                              ebook.isPublished
-                                ? 'bg-yellow-500 text-white hover:bg-yellow-600'
-                                : 'bg-green-500 text-white hover:bg-green-600'
-                            }`}
-                          >
-                            {ebook.isPublished ? 'Unpublish' : 'Publish'}
-                          </button>
-                          <button
-                            onClick={() => deleteEbook(ebook.id, ebook.fileName)}
-                            className="px-3 py-1 bg-red-500 text-white rounded text-sm font-medium hover:bg-red-600 transition-colors"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              </div>
+              <h3 className="text-2xl font-bold text-white mb-3">No E-Books Found</h3>
+              <p className="text-purple-300 mb-6">Try adjusting your search filters or keywords</p>
+              <button 
+                onClick={() => {setSearchTerm(''); setFilter('all')}}
+                className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-purple-500/30"
+              >
+                🔄 Reset Filters
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Upload Modal */}
+      {showUploadModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-gray-900 rounded-2xl p-8 max-w-md w-full border border-purple-500/30 shadow-2xl">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-2xl font-bold text-white">📤 Upload E-Book</h3>
+              <button
+                onClick={() => setShowUploadModal(false)}
+                className="text-gray-400 hover:text-white transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {/* File Input */}
+              <div>
+                <label className="block text-purple-300 text-sm font-semibold mb-2">
+                  📄 File PDF
+                </label>
+                <input
+                  type="file"
+                  accept=".pdf"
+                  onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                  className="w-full px-4 py-3 bg-gray-800 border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
+                />
+                {selectedFile && (
+                  <p className="text-green-400 text-sm mt-1">
+                    ✅ {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                  </p>
+                )}
+              </div>
+
+              {/* Title */}
+              <div>
+                <label className="block text-purple-300 text-sm font-semibold mb-2">
+                  📚 Judul E-Book *
+                </label>
+                <input
+                  type="text"
+                  value={uploadForm.title}
+                  onChange={(e) => setUploadForm({...uploadForm, title: e.target.value})}
+                  className="w-full px-4 py-3 bg-gray-800 border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
+                  placeholder="Masukkan judul e-book"
+                />
+              </div>
+
+              {/* Author */}
+              <div>
+                <label className="block text-purple-300 text-sm font-semibold mb-2">
+                  👤 Penulis
+                </label>
+                <input
+                  type="text"
+                  value={uploadForm.author}
+                  onChange={(e) => setUploadForm({...uploadForm, author: e.target.value})}
+                  className="w-full px-4 py-3 bg-gray-800 border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
+                  placeholder="Nama penulis"
+                />
+              </div>
+
+              {/* Category */}
+              <div>
+                <label className="block text-purple-300 text-sm font-semibold mb-2">
+                  🏷️ Kategori
+                </label>
+                <select
+                  value={uploadForm.category}
+                  onChange={(e) => setUploadForm({...uploadForm, category: e.target.value})}
+                  className="w-full px-4 py-3 bg-gray-800 border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
+                >
+                  <option value="Cyber Security">Cyber Security</option>
+                  <option value="Networking">Networking</option>
+                  <option value="Programming">Programming</option>
+                  <option value="Data Science">Data Science</option>
+                  <option value="AI & Machine Learning">AI & Machine Learning</option>
+                  <option value="General IT">General IT</option>
+                </select>
+              </div>
+
+              {/* Description */}
+              <div>
+                <label className="block text-purple-300 text-sm font-semibold mb-2">
+                  📝 Deskripsi
+                </label>
+                <textarea
+                  value={uploadForm.description}
+                  onChange={(e) => setUploadForm({...uploadForm, description: e.target.value})}
+                  className="w-full px-4 py-3 bg-gray-800 border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors h-20 resize-none"
+                  placeholder="Deskripsi singkat tentang e-book"
+                />
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3 mt-8">
+              <button
+                onClick={() => setShowUploadModal(false)}
+                className="flex-1 px-6 py-3 bg-gray-700 text-white rounded-xl font-semibold hover:bg-gray-600 transition-colors"
+              >
+                Batal
+              </button>
+              <button
+                onClick={handleUpload}
+                disabled={!selectedFile || !uploadForm.title || isUploading}
+                className={`flex-1 px-6 py-3 rounded-xl font-semibold transition-all duration-300 ${
+                  !selectedFile || !uploadForm.title || isUploading
+                    ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
+                    : 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:scale-105 hover:shadow-lg hover:shadow-green-500/30'
+                }`}
+              >
+                {isUploading ? '⏳ Uploading...' : '📤 Upload'}
+              </button>
             </div>
           </div>
         </div>
-      </div>
-    </>
+      )}
+    </div>
   )
 }

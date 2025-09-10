@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/router'
-import Header from '../components/Header'
+import Header from '../components/MainHeader'
 import { useAuth } from '../contexts/AuthContext'
 import { getToken } from '../lib/api'
 
@@ -355,7 +356,7 @@ export default function TestProfile() {
                   <div className="relative">
                     <div className="w-24 h-24 bg-white bg-opacity-20 rounded-full flex items-center justify-center overflow-hidden">
                       {extendedUser?.photoUrl ? (
-                        <img src={extendedUser.photoUrl} alt="Profile" className="w-full h-full object-cover" />
+                        <Image src={extendedUser.photoUrl} alt="Profile" className="w-full h-full object-cover" width={96} height={96} />
                       ) : (
                         <span className="text-3xl">👤</span>
                       )}
@@ -630,7 +631,7 @@ export default function TestProfile() {
               <div className="mb-6">
                 <p className="text-sm font-medium text-gray-700 mb-2">Preview:</p>
                 <div className="w-32 h-32 mx-auto bg-gray-100 rounded-full overflow-hidden">
-                  <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" />
+                  <Image src={photoPreview} alt="Preview" className="w-full h-full object-cover" width={128} height={128} />
                 </div>
               </div>
             )}

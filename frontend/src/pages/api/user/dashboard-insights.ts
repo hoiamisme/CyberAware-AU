@@ -1,9 +1,7 @@
 // src/pages/api/user/dashboard-insights.ts
 import { NextApiRequest, NextApiResponse } from 'next';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../../../lib/prisma';
 import jwt from 'jsonwebtoken';
-
-const prisma = new PrismaClient();
 
 const DAILY_TIPS = [
   "Gunakan password yang kuat dengan kombinasi huruf besar, kecil, angka, dan simbol. Minimal 12 karakter untuk keamanan optimal.",
@@ -123,7 +121,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       lastLogin: user.updatedAt,
       averageStudyTime: Math.floor(Math.random() * 90) + 30, // Simulate 30-120 minutes
       totalCourses: user.enrollments.length,
-      completedCourses: user.enrollments.filter(e => e.progress === 100).length
+      completedCourses: user.enrollments.filter((e: any) => e.progress === 100).length
     };
 
     // Get all courses for recommendations
@@ -138,11 +136,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     });
 
     // Get enrolled course IDs
-    const enrolledCourseIds = user.enrollments.map(e => e.courseId);
+    const enrolledCourseIds = user.enrollments.map((e: any) => e.courseId);
 
     // Filter out enrolled courses for recommendations
     const recommendedCourses = allCourses
-      .filter(course => !enrolledCourseIds.includes(course.id))
+      .filter((course: any) => !enrolledCourseIds.includes(course.id))
       .slice(0, 3); // Limit to 3 recommendations
 
     // Get e-books for recommendations
@@ -176,7 +174,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     console.error('Dashboard insights error:', error);
     res.status(500).json({ message: 'Internal server error' });
-  } finally {
-    await prisma.$disconnect();
   }
 }

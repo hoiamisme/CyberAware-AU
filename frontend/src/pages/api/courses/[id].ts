@@ -33,17 +33,20 @@ export default async function handler(
       // Transform data untuk frontend compatibility
       const transformedCourse = {
         ...course,
-        lessons: course.chapters.map(chapter => ({
+        lessons: course.chapters.map((chapter: any) => ({
           id: chapter.id,
           title: chapter.title,
           content: chapter.content,
           videoUrl: chapter.videoUrl,
           order: chapter.order
         })),
-        quiz: course.quizzes.map(quiz => ({
+        quiz: course.quizzes.map((quiz: any) => ({
           id: quiz.id,
           question: quiz.question,
-          options: quiz.options.map(opt => opt.text),
+          options: quiz.options.map((opt: any) => ({
+            text: opt.text,
+            order: opt.order
+          })),
           answer: quiz.answer
         }))
       }

@@ -1,11 +1,11 @@
 // src/pages/api/admin/courses/[id].ts - Update & Delete Course API
 import { NextApiRequest, NextApiResponse } from 'next'
 import { PrismaClient } from '@prisma/client'
-import jwt from 'jsonwebtoken'
+import { withAuth } from '../../../../lib/auth'
 
 const prisma = new PrismaClient()
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   // Security headers
   res.setHeader('X-Frame-Options', 'DENY')
   res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -17,49 +17,77 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ error: 'ID kursus tidak valid' })
   }
 
-  if (req.method === 'PUT') {
+  // Check if user is admin
+  const user = (req as any).user
+  if (!user || user.role !== 'admin') {
+    return res.status(403).json({ error: 'Access denied. Admin only.' })
+  }
+
+  if (req.method === 'GET') {
+    return getCourse(req, res, courseId)
+  } else if (req.method === 'PUT') {
     return updateCourse(req, res, courseId)
   } else if (req.method === 'DELETE') {
     return deleteCourse(req, res, courseId)
   } else {
-    res.setHeader('Allow', ['PUT', 'DELETE'])
+    res.setHeader('Allow', ['GET', 'PUT', 'DELETE'])
     return res.status(405).json({ error: 'Method not allowed' })
   }
 }
 
+export default withAuth(handler)
+
 // Verify admin authentication
 async function verifyAdmin(req: NextApiRequest): Promise<{ userId: number } | null> {
-  try {
-    const token = req.headers.authorization?.replace('Bearer ', '')
-    
-    if (!token) {
-      return null
-    }
+  // This function is now deprecated, use withAuth middleware instead
+  const user = (req as any).user
+  return user ? { userId: user.id } : null
+}
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'cyberaware-secret-key-2025') as any
-    
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      select: { id: true, role: true }
+// GET /api/admin/courses/[id] - Get single course with details
+async function getCourse(req: NextApiRequest, res: NextApiResponse, courseId: number) {
+  try {
+    console.log(`🔍 Fetching course with ID: ${courseId}`)
+
+    const course = await prisma.course.findUnique({
+      where: { id: courseId },
+      include: {
+        chapters: {
+          orderBy: { order: 'asc' }
+        },
+        quizzes: {
+          include: {
+            options: true
+          }
+        },
+        _count: {
+          select: {
+            chapters: true,
+            quizzes: true,
+            enrollments: true,
+            certificates: true
+          }
+        }
+      }
     })
 
-    if (!user || user.role !== 'admin') {
-      return null
+    console.log(`📚 Course found:`, course ? `${course.title} (ID: ${course.id})` : 'Not found')
+
+    if (!course) {
+      return res.status(404).json({ error: 'Kursus tidak ditemukan' })
     }
 
-    return { userId: user.id }
+    res.status(200).json(course)
   } catch (error) {
-    return null
+    console.error('Error fetching course:', error)
+    res.status(500).json({ error: 'Gagal memuat kursus' })
   }
 }
 
 // PUT /api/admin/courses/[id] - Update course
 async function updateCourse(req: NextApiRequest, res: NextApiResponse, courseId: number) {
   try {
-    const admin = await verifyAdmin(req)
-    if (!admin) {
-      return res.status(401).json({ error: 'Unauthorized - Admin access required' })
-    }
+    console.log(`✏️ Updating course with ID: ${courseId}`)
 
     // Check if course exists
     const existingCourse = await prisma.course.findUnique({
@@ -87,7 +115,7 @@ async function updateCourse(req: NextApiRequest, res: NextApiResponse, courseId:
       return res.status(400).json({ error: 'Deskripsi minimal 10 karakter' })
     }
 
-    const validLevels = ['Pemula', 'Menengah', 'Lanjutan', 'Expert']
+    const validLevels = ['Beginner', 'Intermediate', 'Advanced', 'Expert', 'Pemula', 'Menengah', 'Lanjutan']
     if (!validLevels.includes(level)) {
       return res.status(400).json({ error: 'Level tidak valid' })
     }
@@ -116,6 +144,14 @@ async function updateCourse(req: NextApiRequest, res: NextApiResponse, courseId:
         updatedAt: new Date()
       },
       include: {
+        chapters: {
+          orderBy: { order: 'asc' }
+        },
+        quizzes: {
+          include: {
+            options: true
+          }
+        },
         _count: {
           select: {
             chapters: true,
@@ -138,10 +174,7 @@ async function updateCourse(req: NextApiRequest, res: NextApiResponse, courseId:
 // DELETE /api/admin/courses/[id] - Delete course
 async function deleteCourse(req: NextApiRequest, res: NextApiResponse, courseId: number) {
   try {
-    const admin = await verifyAdmin(req)
-    if (!admin) {
-      return res.status(401).json({ error: 'Unauthorized - Admin access required' })
-    }
+    console.log(`🗑️ Deleting course with ID: ${courseId}`)
 
     // Check if course exists
     const existingCourse = await prisma.course.findUnique({
@@ -170,9 +203,9 @@ async function deleteCourse(req: NextApiRequest, res: NextApiResponse, courseId:
     }
 
     // Delete in proper order to avoid foreign key constraints
-    await prisma.$transaction(async (tx) => {
-      // Delete quiz questions first
-      await tx.quizQuestion.deleteMany({
+    await prisma.$transaction(async (tx: any) => {
+      // Delete quiz options first
+      await tx.quizOption.deleteMany({
         where: {
           quiz: {
             courseId: courseId

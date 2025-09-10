@@ -2,12 +2,28 @@
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
-import Header from '../components/Header'
+import MainHeader from '../components/MainHeader'
 import { useAuth } from '../contexts/AuthContext'
+import { apiFetch } from '../lib/api'
 
 export default function Profile() {
-  const { user, isAuthenticated, isLoading: authLoading, logout } = useAuth()
+  const { user, isAuthenticated, isLoading: authLoading, logout, refreshUser } = useAuth()
   const router = useRouter()
+  const [isEditing, setIsEditing] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [showPasswordForm, setShowPasswordForm] = useState(false)
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  })
+  const [editData, setEditData] = useState({
+    name: '',
+    rank: '',
+    unit: ''
+  })
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -30,12 +46,27 @@ export default function Profile() {
   const handleSave = async () => {
     try {
       setIsLoading(true)
-      // TODO: Implementasi update profile API
-      // await apiFetch('/auth/profile', { method: 'PUT', body: JSON.stringify(editData) })
+      setError('')
+      setSuccess('')
+      
+      if (!editData.name.trim()) {
+        throw new Error('Nama harus diisi')
+      }
+
+      const response = await apiFetch('/user/profile', {
+        method: 'PUT',
+        body: JSON.stringify(editData)
+      })
+
+      setSuccess('Profil berhasil diperbarui!')
       setIsEditing(false)
-      // Setelah implementasi API, panggil refresh user data
-    } catch (error) {
-      setError('Gagal memperbarui profil')
+      
+      if (refreshUser) {
+        await refreshUser()
+      }
+      
+    } catch (error: any) {
+      setError(error.message || 'Gagal memperbarui profil')
     } finally {
       setIsLoading(false)
     }
@@ -50,17 +81,58 @@ export default function Profile() {
     })
   }
 
+  const handleChangePassword = async () => {
+    try {
+      setIsLoading(true)
+      setError('')
+      setSuccess('')
+      
+      if (!passwordData.currentPassword || !passwordData.newPassword || !passwordData.confirmPassword) {
+        throw new Error('Semua field password harus diisi')
+      }
+      
+      if (passwordData.newPassword !== passwordData.confirmPassword) {
+        throw new Error('Password baru dan konfirmasi password tidak sama')
+      }
+      
+      if (passwordData.newPassword.length < 6) {
+        throw new Error('Password baru minimal 6 karakter')
+      }
+
+      const response = await apiFetch('/user/change-password', {
+        method: 'PUT',
+        body: JSON.stringify({
+          currentPassword: passwordData.currentPassword,
+          newPassword: passwordData.newPassword
+        })
+      })
+
+      setSuccess('Password berhasil diubah!')
+      setShowPasswordForm(false)
+      setPasswordData({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      })
+      
+    } catch (error: any) {
+      setError(error.message || 'Gagal mengubah password')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   if (authLoading) {
     return (
-      <>
-        <Header />
-        <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-b from-indigo-900 via-purple-800 to-blue-900">
+        <MainHeader />
+        <div className="pt-20 flex items-center justify-center min-h-screen">
           <div className="text-center">
-            <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-xl text-gray-600">Memuat profil...</p>
+            <div className="w-20 h-20 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin mx-auto mb-6"></div>
+            <p className="text-xl text-white font-medium">Memuat profil...</p>
           </div>
         </div>
-      </>
+      </div>
     )
   }
 
@@ -69,240 +141,256 @@ export default function Profile() {
   }
 
   return (
-    <>
-      <Header />
+    <div className="min-h-screen bg-gradient-to-b from-indigo-900 via-purple-800 to-blue-900">
+      <MainHeader />
       
+      {/* Animated Background Elements */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-32 h-32 bg-yellow-400/20 rounded-full animate-pulse"></div>
+        <div className="absolute top-40 right-20 w-24 h-24 bg-purple-300/20 rounded-full animate-bounce"></div>
+        <div className="absolute bottom-32 left-1/4 w-28 h-28 bg-indigo-400/20 rounded-full animate-ping"></div>
+        <div className="absolute top-60 left-1/2 w-20 h-20 bg-yellow-300/20 rounded-full animate-pulse"></div>
+      </div>
+
       {/* Page Header */}
-      <section className="relative bg-gradient-to-r from-purple-900 via-blue-900 to-indigo-900 text-white py-20 overflow-hidden">
-        {/* Animated background elements */}
-        <div className="absolute inset-0">
-          <div className="absolute top-10 left-10 w-32 h-32 bg-yellow-400 rounded-full opacity-10 animate-pulse"></div>
-          <div className="absolute top-32 right-20 w-24 h-24 bg-blue-400 rounded-full opacity-20 animate-bounce"></div>
-          <div className="absolute bottom-20 left-1/4 w-20 h-20 bg-purple-400 rounded-full opacity-15 animate-ping"></div>
-        </div>
-        
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="text-center animate-fade-in-up">
-            <h1 className="text-5xl font-bold mb-6 bg-gradient-to-r from-yellow-400 to-yellow-200 bg-clip-text text-transparent">
+      <div className="pt-24 pb-16 relative z-10">
+        <div className="container mx-auto px-4">
+          <div className="text-center">
+            <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-yellow-400 via-yellow-300 to-purple-300 bg-clip-text text-transparent animate-fade-in-up">
               👤 Profil Saya
             </h1>
-            <p className="text-xl text-blue-200 max-w-2xl mx-auto">
-              Kelola informasi akun dan preferensi pembelajaran Anda
+            <p className="text-xl text-purple-200 max-w-3xl mx-auto leading-relaxed">
+              Kelola informasi akun dan preferensi pembelajaran Anda di platform LMS TNI AU
             </p>
           </div>
         </div>
-      </section>
+      </div>
 
       {/* Profile Content */}
-      <section className="py-16 bg-gradient-to-b from-gray-50 to-white min-h-screen">
-        <div className="container mx-auto px-4">
-          {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-8 max-w-2xl mx-auto">
-              <p className="text-red-600 text-center">{error}</p>
-            </div>
-          )}
+      <div className="container mx-auto px-4 pb-20 relative z-10">
+        {error && (
+          <div className="bg-red-500/20 backdrop-blur-md border border-red-400/50 rounded-xl p-4 mb-8 max-w-4xl mx-auto">
+            <p className="text-red-200 text-center font-medium">{error}</p>
+          </div>
+        )}
 
-          <div className="max-w-4xl mx-auto">
-            <div className="grid lg:grid-cols-3 gap-8">
-              
-              {/* Profile Card */}
-              <div className="lg:col-span-2">
-                <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-                  {/* Profile Header */}
-                  <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-8 text-white">
-                    <div className="flex items-center space-x-6">
-                      <div className="w-24 h-24 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
-                        <span className="text-3xl">👤</span>
-                      </div>
-                      <div>
-                        <h2 className="text-3xl font-bold mb-2">{user.name}</h2>
-                        <p className="text-blue-200 text-lg">{user.email}</p>
-                        <div className="flex items-center mt-2 text-blue-200">
-                          <span className="text-sm">📅 Member TNI AU</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+        {success && (
+          <div className="bg-green-500/20 backdrop-blur-md border border-green-400/50 rounded-xl p-4 mb-8 max-w-4xl mx-auto">
+            <p className="text-green-200 text-center font-medium">{success}</p>
+          </div>
+        )}
 
-                  {/* Profile Details */}
-                  <div className="p-8">
-                    <div className="flex justify-between items-center mb-6">
-                      <h3 className="text-2xl font-bold text-gray-800">Informasi Personal</h3>
-                      {!isEditing ? (
-                        <button
-                          onClick={handleEdit}
-                          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-300"
-                        >
-                          ✏️ Edit
-                        </button>
-                      ) : (
-                        <div className="space-x-3">
-                          <button
-                            onClick={handleSave}
-                            disabled={isLoading}
-                            className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors duration-300 disabled:opacity-50"
-                          >
-                            {isLoading ? '⏳ Menyimpan...' : '✅ Simpan'}
-                          </button>
-                          <button
-                            onClick={handleCancel}
-                            disabled={isLoading}
-                            className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors duration-300 disabled:opacity-50"
-                          >
-                            ❌ Batal
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-6">
-                      {/* Nama */}
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap</label>
-                        {isEditing ? (
-                          <input
-                            type="text"
-                            value={editData.name}
-                            onChange={(e) => setEditData({ ...editData, name: e.target.value })}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                          />
-                        ) : (
-                          <div className="w-full px-4 py-3 bg-gray-50 rounded-lg text-gray-800">
-                            {user.name || 'Belum diisi'}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Email */}
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-                        <div className="w-full px-4 py-3 bg-gray-100 rounded-lg text-gray-600">
-                          {user.email}
-                          <span className="text-xs text-gray-500 block mt-1">Email tidak dapat diubah</span>
-                        </div>
-                      </div>
-
-                      {/* Pangkat */}
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Pangkat</label>
-                        {isEditing ? (
-                          <select
-                            value={editData.rank}
-                            onChange={(e) => setEditData({ ...editData, rank: e.target.value })}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                          >
-                            <option value="">Pilih Pangkat</option>
-                            <option value="Prajurit Satu">Prajurit Satu</option>
-                            <option value="Prajurit Dua">Prajurit Dua</option>
-                            <option value="Kopral">Kopral</option>
-                            <option value="Sersan">Sersan</option>
-                            <option value="Letnan Dua">Letnan Dua</option>
-                            <option value="Letnan Satu">Letnan Satu</option>
-                            <option value="Kapten">Kapten</option>
-                            <option value="Mayor">Mayor</option>
-                            <option value="Letnan Kolonel">Letnan Kolonel</option>
-                            <option value="Kolonel">Kolonel</option>
-                          </select>
-                        ) : (
-                          <div className="w-full px-4 py-3 bg-gray-50 rounded-lg text-gray-800">
-                            {user.rank || 'Belum diisi'}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Unit */}
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Unit/Satuan</label>
-                        {isEditing ? (
-                          <input
-                            type="text"
-                            value={editData.unit}
-                            onChange={(e) => setEditData({ ...editData, unit: e.target.value })}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            placeholder="Contoh: Squadron 14, Kodiklatau"
-                          />
-                        ) : (
-                          <div className="w-full px-4 py-3 bg-gray-50 rounded-lg text-gray-800">
-                            {user.unit || 'Belum diisi'}
-                          </div>
-                        )}
-                      </div>
-                    </div>
+        <div className="max-w-4xl mx-auto">
+          {/* Profile Card */}
+          <div className="bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl overflow-hidden border border-white/20">
+            {/* Profile Header */}
+            <div className="bg-gradient-to-r from-blue-600/80 to-indigo-600/80 backdrop-blur-md p-8 text-white">
+              <div className="flex items-center space-x-6">
+                <div className="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center">
+                  <span className="text-3xl">👤</span>
+                </div>
+                <div>
+                  <h2 className="text-3xl font-bold mb-2">{user.name}</h2>
+                  <p className="text-blue-200 text-lg">{user.email}</p>
+                  <div className="flex items-center mt-2 text-blue-200">
+                    <span className="text-sm bg-white/20 px-3 py-1 rounded-full">📅 Member TNI AU</span>
                   </div>
                 </div>
               </div>
+            </div>
 
-              {/* Sidebar */}
-              <div className="space-y-6">
-                
-                {/* Quick Actions */}
-                <div className="bg-white rounded-2xl shadow-lg p-6">
-                  <h3 className="text-xl font-bold text-gray-800 mb-4">Aksi Cepat</h3>
-                  <div className="space-y-3">
-                    <Link href="/learning-progress">
-                      <button className="w-full bg-blue-50 text-blue-600 py-3 px-4 rounded-lg hover:bg-blue-100 transition-colors duration-300 text-left flex items-center">
-                        <span className="mr-3">📚</span>
-                        Kursus Saya
-                      </button>
-                    </Link>
-                    <Link href="/courses">
-                      <button className="w-full bg-green-50 text-green-600 py-3 px-4 rounded-lg hover:bg-green-100 transition-colors duration-300 text-left flex items-center">
-                        <span className="mr-3">🚀</span>
-                        Jelajahi Kursus
-                      </button>
-                    </Link>
-                    <button className="w-full bg-purple-50 text-purple-600 py-3 px-4 rounded-lg hover:bg-purple-100 transition-colors duration-300 text-left flex items-center">
-                      <span className="mr-3">🏆</span>
-                      Sertifikat Saya
-                    </button>
-                  </div>
-                </div>
-
-                {/* Account Settings */}
-                <div className="bg-white rounded-2xl shadow-lg p-6">
-                  <h3 className="text-xl font-bold text-gray-800 mb-4">Pengaturan Akun</h3>
-                  <div className="space-y-3">
-                    <button className="w-full bg-yellow-50 text-yellow-600 py-3 px-4 rounded-lg hover:bg-yellow-100 transition-colors duration-300 text-left flex items-center">
-                      <span className="mr-3">🔐</span>
-                      Ubah Password
-                    </button>
-                    <button className="w-full bg-gray-50 text-gray-600 py-3 px-4 rounded-lg hover:bg-gray-100 transition-colors duration-300 text-left flex items-center">
-                      <span className="mr-3">🔔</span>
-                      Notifikasi
-                    </button>
-                    <button 
-                      onClick={logout}
-                      className="w-full bg-red-50 text-red-600 py-3 px-4 rounded-lg hover:bg-red-100 transition-colors duration-300 text-left flex items-center"
+            {/* Profile Details */}
+            <div className="p-8">
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-2xl font-bold text-white">Informasi Personal</h3>
+                {!isEditing ? (
+                  <button
+                    onClick={handleEdit}
+                    className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-3 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-300 transform hover:scale-105 font-semibold"
+                  >
+                    ✏️ Edit Profil
+                  </button>
+                ) : (
+                  <div className="space-x-3">
+                    <button
+                      onClick={handleSave}
+                      disabled={isLoading}
+                      className="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-300 transform hover:scale-105 disabled:opacity-50 font-semibold"
                     >
-                      <span className="mr-3">🚪</span>
-                      Logout
+                      {isLoading ? '⏳ Menyimpan...' : '✅ Simpan'}
                     </button>
+                    <button
+                      onClick={handleCancel}
+                      disabled={isLoading}
+                      className="bg-gradient-to-r from-gray-500 to-gray-600 text-white px-6 py-3 rounded-xl hover:from-gray-600 hover:to-gray-700 transition-all duration-300 transform hover:scale-105 disabled:opacity-50 font-semibold"
+                    >
+                      ❌ Batal
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-6">
+                {/* Nama */}
+                <div>
+                  <label className="block text-sm font-medium text-purple-200 mb-2">Nama Lengkap</label>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      value={editData.name}
+                      onChange={(e) => setEditData({ ...editData, name: e.target.value })}
+                      className="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/70 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
+                    />
+                  ) : (
+                    <div className="w-full px-4 py-3 bg-white/10 rounded-xl text-white">
+                      {user.name || 'Belum diisi'}
+                    </div>
+                  )}
+                </div>
+
+                {/* Email */}
+                <div>
+                  <label className="block text-sm font-medium text-purple-200 mb-2">Email</label>
+                  <div className="w-full px-4 py-3 bg-white/10 rounded-xl text-purple-200">
+                    {user.email}
+                    <span className="text-xs text-purple-300 block mt-1">Email tidak dapat diubah</span>
                   </div>
                 </div>
 
-                {/* Stats Card */}
-                <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl shadow-lg p-6 text-white">
-                  <h3 className="text-xl font-bold mb-4">Statistik Pembelajaran</h3>
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
-                      <span>Kursus Diikuti:</span>
-                      <span className="font-bold">0</span>
+                {/* Pangkat */}
+                <div>
+                  <label className="block text-sm font-medium text-purple-200 mb-2">Pangkat</label>
+                  {isEditing ? (
+                    <select
+                      value={editData.rank}
+                      onChange={(e) => setEditData({ ...editData, rank: e.target.value })}
+                      className="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
+                    >
+                      <option value="" className="bg-purple-900 text-white">Pilih Pangkat</option>
+                      <option value="Prajurit Satu" className="bg-purple-900 text-white">Prajurit Satu</option>
+                      <option value="Prajurit Dua" className="bg-purple-900 text-white">Prajurit Dua</option>
+                      <option value="Kopral" className="bg-purple-900 text-white">Kopral</option>
+                      <option value="Sersan" className="bg-purple-900 text-white">Sersan</option>
+                      <option value="Letnan Dua" className="bg-purple-900 text-white">Letnan Dua</option>
+                      <option value="Letnan Satu" className="bg-purple-900 text-white">Letnan Satu</option>
+                      <option value="Kapten" className="bg-purple-900 text-white">Kapten</option>
+                      <option value="Mayor" className="bg-purple-900 text-white">Mayor</option>
+                      <option value="Letnan Kolonel" className="bg-purple-900 text-white">Letnan Kolonel</option>
+                      <option value="Kolonel" className="bg-purple-900 text-white">Kolonel</option>
+                    </select>
+                  ) : (
+                    <div className="w-full px-4 py-3 bg-white/10 rounded-xl text-white">
+                      {user.rank || 'Belum diisi'}
                     </div>
-                    <div className="flex justify-between">
-                      <span>Kursus Selesai:</span>
-                      <span className="font-bold">0</span>
+                  )}
+                </div>
+
+                {/* Unit */}
+                <div>
+                  <label className="block text-sm font-medium text-purple-200 mb-2">Unit/Satuan</label>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      value={editData.unit}
+                      onChange={(e) => setEditData({ ...editData, unit: e.target.value })}
+                      className="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/70 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
+                      placeholder="Contoh: Squadron 14, Kodiklatau"
+                    />
+                  ) : (
+                    <div className="w-full px-4 py-3 bg-white/10 rounded-xl text-white">
+                      {user.unit || 'Belum diisi'}
                     </div>
-                    <div className="flex justify-between">
-                      <span>Sertifikat:</span>
-                      <span className="font-bold">0</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Change Password Section */}
+              <div className="mt-8 pt-8 border-t border-white/20">
+                <div className="flex justify-between items-center mb-6">
+                  <h3 className="text-xl font-bold text-white">Keamanan Akun</h3>
+                  <button 
+                    onClick={() => setShowPasswordForm(!showPasswordForm)}
+                    className="bg-gradient-to-r from-yellow-500 to-yellow-600 text-purple-900 px-6 py-3 rounded-xl hover:from-yellow-600 hover:to-yellow-700 transition-all duration-300 transform hover:scale-105 font-semibold"
+                  >
+                    🔐 Ubah Password
+                  </button>
+                </div>
+                
+                {showPasswordForm && (
+                  <div className="bg-white/5 rounded-xl p-6 border border-white/10">
+                    <div className="grid md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-yellow-200 mb-2">
+                          Password Saat Ini
+                        </label>
+                        <input
+                          type="password"
+                          value={passwordData.currentPassword}
+                          onChange={(e) => setPasswordData({...passwordData, currentPassword: e.target.value})}
+                          className="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/70 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
+                          placeholder="Password saat ini"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-yellow-200 mb-2">
+                          Password Baru
+                        </label>
+                        <input
+                          type="password"
+                          value={passwordData.newPassword}
+                          onChange={(e) => setPasswordData({...passwordData, newPassword: e.target.value})}
+                          className="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/70 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
+                          placeholder="Password baru"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-yellow-200 mb-2">
+                          Konfirmasi Password Baru
+                        </label>
+                        <input
+                          type="password"
+                          value={passwordData.confirmPassword}
+                          onChange={(e) => setPasswordData({...passwordData, confirmPassword: e.target.value})}
+                          className="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white placeholder-white/70 focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300"
+                          placeholder="Konfirmasi password baru"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex justify-end space-x-3 mt-6">
+                      <button
+                        onClick={() => {
+                          setShowPasswordForm(false)
+                          setPasswordData({currentPassword: '', newPassword: '', confirmPassword: ''})
+                        }}
+                        className="bg-gray-500/20 text-gray-200 px-6 py-3 rounded-xl hover:bg-gray-500/30 transition-all duration-300 font-semibold"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        onClick={handleChangePassword}
+                        disabled={isLoading}
+                        className="bg-gradient-to-r from-yellow-500 to-yellow-600 text-purple-900 px-6 py-3 rounded-xl hover:from-yellow-600 hover:to-yellow-700 transition-all duration-300 disabled:opacity-50 font-semibold"
+                      >
+                        {isLoading ? 'Mengubah...' : 'Ubah Password'}
+                      </button>
                     </div>
                   </div>
-                </div>
+                )}
+              </div>
+
+              {/* Logout Section */}
+              <div className="mt-8 pt-8 border-t border-white/20 text-center">
+                <button 
+                  onClick={logout}
+                  className="bg-gradient-to-r from-red-500 to-red-600 text-white px-8 py-3 rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-300 transform hover:scale-105 font-semibold"
+                >
+                  🚪 Logout
+                </button>
               </div>
             </div>
           </div>
         </div>
-      </section>
-    </>
+      </div>
+    </div>
   )
 }

@@ -1,8 +1,8 @@
 // src/pages/courses/[courseId]/learn.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import Header from '../../../components/Header';
+import Header from '../../../components/MainHeader';
 import { useAuth } from '../../../contexts/AuthContext';
 
 interface Course {
@@ -62,18 +62,7 @@ export default function CourseLearn() {
   const [quizResults, setQuizResults] = useState<{ [key: number]: boolean }>({});
   const [showQuizResult, setShowQuizResult] = useState(false);
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/login');
-      return;
-    }
-    if (courseId) {
-      fetchCourse();
-      loadProgress();
-    }
-  }, [courseId, isAuthenticated]);
-
-  const fetchCourse = async () => {
+  const fetchCourse = useCallback(async () => {
     try {
       const response = await fetch(`/api/courses/${courseId}`);
       if (response.ok) {
@@ -88,14 +77,25 @@ export default function CourseLearn() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [courseId, progress.currentChapter]);
 
-  const loadProgress = () => {
+  const loadProgress = useCallback(() => {
     const savedProgress = localStorage.getItem(`course_progress_${courseId}`);
     if (savedProgress) {
       setProgress(JSON.parse(savedProgress));
     }
-  };
+  }, [courseId]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push('/login');
+      return;
+    }
+    if (courseId) {
+      fetchCourse();
+      loadProgress();
+    }
+  }, [courseId, isAuthenticated, fetchCourse, loadProgress, router]);
 
   const saveProgress = (newProgress: Progress) => {
     setProgress(newProgress);

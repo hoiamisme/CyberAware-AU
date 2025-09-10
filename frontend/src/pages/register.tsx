@@ -1,8 +1,8 @@
 // src/pages/register.tsx
 import React, { useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/router'
-import Header from '../components/Header'
 import Captcha from '../components/Captcha'
 import PasswordStrength from '../components/PasswordStrength'
 import { apiFetch } from '../lib/api'
@@ -121,9 +121,7 @@ export default function Register() {
 
   if (success) {
     return (
-      <>
-        <Header />
-        <section className="min-h-screen bg-gradient-to-br from-green-900 via-blue-900 to-indigo-900 flex items-center justify-center py-12 px-4">
+      <section className="min-h-screen bg-gradient-to-br from-green-900 via-blue-900 to-indigo-900 flex items-center justify-center py-12 px-4">
           <div className="max-w-md w-full">
             <div className="bg-white rounded-2xl shadow-2xl p-8 text-center">
               <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -137,15 +135,11 @@ export default function Register() {
             </div>
           </div>
         </section>
-      </>
     )
   }
 
   return (
-    <>
-      <Header showNavigation={false} />
-      
-      <section className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 py-12 px-4">
+    <section className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 py-12 px-4">
         {/* Background Animation */}
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute top-20 left-10 w-32 h-32 bg-yellow-400 rounded-full opacity-10 animate-pulse"></div>
@@ -158,15 +152,17 @@ export default function Register() {
             {/* Header */}
             <div className="text-center mb-8">
               <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-4 p-2 shadow-lg">
-                <img 
+                <Image 
                   src="/logo-tni-au.jpg" 
                   alt="Logo TNI AU" 
-                  className="w-full h-full object-cover rounded-full"
+                  width={80}
+                  height={80}
+                  className="object-cover rounded-full"
                 />
               </div>
               <h1 className="text-3xl font-bold text-gray-800 mb-2">Daftar Akun Baru</h1>
               <p className="text-gray-600">Bergabung dengan CYBER-AWARE TNI AU</p>
-              <p className="text-blue-600 text-sm mt-2 font-medium">"Swa Bhuwana Paksa"</p>
+              <p className="text-blue-600 text-sm mt-2 font-medium">&ldquo;Swa Bhuwana Paksa&rdquo;</p>
             </div>
 
             {/* Security Notice */}
@@ -352,6 +348,5 @@ export default function Register() {
           </div>
         </div>
       </section>
-    </>
   )
 }

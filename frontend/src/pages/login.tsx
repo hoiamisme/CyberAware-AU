@@ -1,8 +1,8 @@
 // src/pages/login.tsx
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/router'
-import Header from '../components/Header'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
 
@@ -95,190 +95,150 @@ export default function Login() {
   }
 
   return (
-    <>
-      <Header showNavigation={false} />
-      
-      <section className="min-h-screen bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 flex items-center justify-center py-12 px-4">
-        {/* Background with modern geometric pattern */}
-        <div className="absolute inset-0 overflow-hidden">
-          {/* Diagonal lines pattern similar to the image */}
-          <div className="absolute inset-0 opacity-20">
-            <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-transparent via-cyan-400 to-transparent transform skew-y-12"></div>
-            <div className="absolute top-10 left-10 w-full h-full bg-gradient-to-br from-transparent via-blue-300 to-transparent transform -skew-y-12"></div>
-            <div className="absolute bottom-0 right-0 w-full h-full bg-gradient-to-tl from-transparent via-indigo-400 to-transparent transform skew-y-12"></div>
-          </div>
-        </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0">
+        <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-blue-500 rounded-full opacity-20 animate-pulse"></div>
+        <div className="absolute top-3/4 right-1/4 w-48 h-48 bg-yellow-400 rounded-full opacity-20 animate-pulse delay-1000"></div>
+        <div className="absolute bottom-1/4 left-1/2 w-32 h-32 bg-blue-400 rounded-full opacity-30 animate-bounce"></div>
+        <div className="absolute top-1/2 right-1/2 w-24 h-24 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-lg opacity-30 animate-spin slow"></div>
+      </div>
 
-        <div className="max-w-6xl w-full relative z-10">
-          <div className="bg-white rounded-3xl shadow-2xl overflow-hidden grid lg:grid-cols-2 min-h-[600px]">
-            
-            {/* Left Side - Welcome Section */}
-            <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 p-12 flex flex-col justify-center text-white relative overflow-hidden">
-              {/* Geometric pattern overlay */}
-              <div className="absolute inset-0 opacity-20">
-                <div className="absolute top-0 left-0 w-32 h-32 border border-cyan-400 rounded-full"></div>
-                <div className="absolute top-20 right-10 w-24 h-24 bg-gradient-to-r from-cyan-400 to-blue-400 rounded-lg transform rotate-45"></div>
-                <div className="absolute bottom-20 left-10 w-20 h-20 bg-yellow-400 rounded-full opacity-60"></div>
-                <div className="absolute bottom-10 right-20 w-16 h-16 border-2 border-yellow-400 rounded-lg transform rotate-12"></div>
+      {/* Grid Pattern */}
+      <div className="absolute inset-0 bg-grid-pattern opacity-10"></div>
+
+      {/* Main Content */}
+      <div className="relative z-10 flex items-center justify-center min-h-screen px-4 py-12">
+        <div className="w-full max-w-md">
+          {/* Logo Section */}
+          <div className="text-center mb-8">
+            <Link href="/" className="inline-block">
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-white rounded-xl shadow-2xl mb-4 hover:scale-105 transition-transform duration-300 p-1">
+                <Image 
+                  src="/logo-tni-au.jpg" 
+                  alt="Logo TNI AU" 
+                  width={80}
+                  height={80}
+                  className="object-cover rounded-lg"
+                />
               </div>
-              
-              <div className="relative z-10">
-                {/* Logo */}
-                <div className="mb-8">
-                  <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center p-2 shadow-lg">
-                    <img 
-                      src="/logo-tni-au.jpg" 
-                      alt="Logo TNI AU" 
-                      className="w-full h-full object-cover rounded-full"
-                    />
-                  </div>
-                </div>
-                
-                <h1 className="text-4xl lg:text-5xl font-bold mb-4">
-                  Selamat Datang!
-                </h1>
-                
-                <p className="text-xl text-blue-100 mb-6 leading-relaxed">
-                  Platform pembelajaran keamanan siber terdepan untuk TNI Angkatan Udara dalam melindungi kedaulatan digital Indonesia.
-                </p>
-                
-                <div className="space-y-2">
-                  <p className="text-yellow-300 text-lg font-semibold italic">
-                    "Swa Bhuwana Paksa"
-                  </p>
-                  <p className="text-blue-200 text-sm">
-                    Melindungi Angkasa Indonesia
-                  </p>
-                </div>
-                
-                {/* Features */}
-                <div className="mt-8 space-y-3">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
-                    <span className="text-blue-100">Pembelajaran Interaktif</span>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
-                    <span className="text-blue-100">Sertifikasi Resmi</span>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
-                    <span className="text-blue-100">Akses 24/7</span>
-                  </div>
-                </div>
-              </div>
+            </Link>
+            <h1 className="text-3xl font-bold text-white mb-2 font-sans bg-gradient-to-r from-blue-300 to-cyan-300 bg-clip-text text-transparent">
+              LMS CYBER-AWARE TNI AU
+            </h1>
+            <p className="text-blue-200 text-sm">
+              Sistem Pembelajaran Masa Depan
+            </p>
+          </div>
+
+          {/* Login Form */}
+          <div className="bg-white/10 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 p-8 hover:bg-white/15 transition-all duration-300">
+            <div className="text-center mb-6">
+              <h2 className="text-2xl font-bold text-white mb-2">Masuk</h2>
+              <p className="text-blue-200 text-sm">Masuk ke akun Anda untuk melanjutkan</p>
             </div>
 
-            {/* Right Side - Login Form */}
-            <div className="p-12 flex flex-col justify-center bg-gray-50">
-              <div className="max-w-md mx-auto w-full">
-                {/* Header */}
-                <div className="text-center mb-8">
-                  <h2 className="text-3xl font-bold text-gray-800 mb-2">Masuk ke Akun</h2>
-                  <p className="text-gray-600">CYBER-AWARE TNI AU</p>
-                </div>
+            {error && (
+              <div className="mb-4 p-4 bg-red-500/20 border border-red-500/30 rounded-lg backdrop-blur-sm">
+                <p className="text-red-300 text-sm text-center">{error}</p>
+              </div>
+            )}
 
-                {/* Error Message */}
-                {error && (
-                  <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6">
-                    <p className="text-red-600 text-center text-sm">{error}</p>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div>
+                <label className="block text-white text-sm font-medium mb-2">
+                  Email TNI AU
+                </label>
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-white placeholder-blue-200 backdrop-blur-sm transition-all duration-300 hover:bg-white/15"
+                  placeholder="Masukkan email TNI AU Anda"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-white text-sm font-medium mb-2">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-white placeholder-blue-200 backdrop-blur-sm transition-all duration-300 hover:bg-white/15"
+                  placeholder="••••••••••••••••"
+                  required
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <label className="flex items-center">
+                  <input
+                    id="remember-me"
+                    name="remember-me"
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="w-4 h-4 text-blue-600 bg-white/10 border-white/20 rounded focus:ring-blue-500 focus:ring-2"
+                  />
+                  <span className="ml-2 text-sm text-blue-200">Ingat saya</span>
+                </label>
+                <Link href="/forgot-password" className="text-sm text-blue-300 hover:text-blue-200 transition-colors">
+                  Lupa password?
+                </Link>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-transparent disabled:opacity-50 disabled:transform-none shadow-lg hover:shadow-xl"
+              >
+                {isLoading ? (
+                  <div className="flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                    Memproses...
                   </div>
+                ) : (
+                  'Masuk'
                 )}
+              </button>
 
-                {/* Demo Accounts Info */}
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6">
-                  <h3 className="font-semibold text-blue-800 mb-2 text-sm">🔑 Akun Demo</h3>
-                  <div className="text-xs text-blue-700 space-y-1">
-                    <p><strong>Admin:</strong> admin@tni.au.mil.id / admin123</p>
-                    <p><strong>User:</strong> demo@tni.au.mil.id / demo123</p>
-                  </div>
-                </div>
-
-                {/* Login Form */}
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Email TNI AU
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        className="w-full px-4 py-4 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-gray-700 placeholder-gray-400"
-                        placeholder="name@mail.com"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Password
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="password"
-                        name="password"
-                        value={formData.password}
-                        onChange={handleChange}
-                        className="w-full px-4 py-4 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-gray-700 placeholder-gray-400"
-                        placeholder="••••••••••••••••"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center">
-                      <input
-                        id="remember-me"
-                        name="remember-me"
-                        type="checkbox"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                      />
-                      <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-600">
-                        Remember me
-                      </label>
-                    </div>
-
-                    <div className="text-sm">
-                      <a href="#" className="text-blue-600 hover:text-blue-800">
-                        Forgot password?
-                      </a>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <button
-                      type="submit"
-                      disabled={isLoading}
-                      className="w-full bg-blue-600 text-white py-4 rounded-xl font-semibold hover:bg-blue-700 focus:ring-4 focus:ring-blue-500/20 transition-all duration-200 disabled:opacity-50 shadow-lg"
-                    >
-                      {isLoading ? 'Memproses...' : 'Login'}
-                    </button>
-                    
-                    <div className="text-center">
-                      <p className="text-gray-600 text-sm">
-                        Not a member yet?
-                      </p>
-                      <Link 
-                        href="/register" 
-                        className="inline-block w-full mt-2 bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 transition-all duration-200"
-                      >
-                        Sign up
-                      </Link>
-                    </div>
-                  </div>
-                </form>
+              <div className="text-center">
+                <p className="text-blue-200 text-sm">
+                  Belum punya akun?{' '}
+                  <Link href="/register" className="text-yellow-400 hover:text-yellow-300 font-medium transition-colors">
+                    Daftar di sini
+                  </Link>
+                </p>
               </div>
-            </div>
+            </form>
+          </div>
+
+          {/* Back to Home */}
+          <div className="text-center mt-6">
+            <Link 
+              href="/" 
+              className="inline-flex items-center text-blue-300 hover:text-blue-200 text-sm transition-colors group"
+            >
+              <svg className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+              Kembali ke Beranda
+            </Link>
           </div>
         </div>
-      </section>
-    </>
+      </div>
+
+      {/* Floating particles */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 left-1/3 w-2 h-2 bg-blue-400 rounded-full animate-ping"></div>
+        <div className="absolute top-3/4 left-2/3 w-1 h-1 bg-yellow-400 rounded-full animate-ping delay-500"></div>
+        <div className="absolute top-1/2 left-1/4 w-1.5 h-1.5 bg-cyan-400 rounded-full animate-ping delay-1000"></div>
+      </div>
+    </div>
   )
 }

@@ -1,8 +1,9 @@
 // src/pages/index.tsx
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
-import Header from '../components/Header';
+import Header from '../components/MainHeader';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function LandingPage() {
@@ -33,10 +34,12 @@ export default function LandingPage() {
           <div className="text-center mb-16">
             {/* Logo and Branding */}
             <div className="flex justify-center mb-8">
-              <img 
+              <Image 
                 src="/logo-tni-au.jpg" 
                 alt="TNI AU Logo" 
-                className="w-20 h-20 rounded-full shadow-2xl border-4 border-yellow-400"
+                width={80}
+                height={80}
+                className="rounded-full shadow-2xl border-4 border-yellow-400"
               />
             </div>
             
@@ -47,7 +50,7 @@ export default function LandingPage() {
               Learning Management System Keamanan Siber
             </p>
             <p className="text-yellow-300 text-lg font-semibold italic">
-              "Swa Bhuwana Paksa"
+              &ldquo;Swa Bhuwana Paksa&rdquo;
             </p>
           </div>
 
@@ -223,7 +226,7 @@ export default function LandingPage() {
 
           <div className="mt-12 text-center">
             <p className="text-yellow-300 text-lg font-semibold italic mb-2">
-              "Swa Bhuwana Paksa"
+              &ldquo;Swa Bhuwana Paksa&rdquo;
             </p>
             <p className="text-blue-200">
               Melindungi Angkasa Indonesia melalui Keunggulan Cyber Security
@@ -237,10 +240,12 @@ export default function LandingPage() {
         <div className="container mx-auto px-4">
           <div className="text-center">
             <div className="flex justify-center mb-4">
-              <img 
+              <Image 
                 src="/logo-tni-au.jpg" 
                 alt="TNI AU Logo" 
-                className="w-12 h-12 rounded-full"
+                width={48}
+                height={48}
+                className="rounded-full"
               />
             </div>
             <h3 className="text-xl font-bold text-yellow-400 mb-2">CYBER-AWARE TNI AU</h3>

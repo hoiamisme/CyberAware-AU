@@ -1,8 +1,9 @@
 // src/pages/digital-resources/index.tsx - Admin E-books Management
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import Header from '../../components/Header'
+import Header from '../../components/MainHeader'
 import { useAuth } from '../../contexts/AuthContext'
+import { getValidToken } from '../../utils/tokenUtils'
 
 interface Ebook {
   id: number
@@ -58,14 +59,14 @@ export default function DigitalResourcesManagement() {
     }
     
     fetchEbooks()
-  }, [isAuthenticated, user])
+  }, [isAuthenticated, user, router])
 
   const fetchEbooks = async () => {
     try {
       setLoading(true)
       const response = await fetch('/api/admin/ebooks', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getValidToken()}`
         }
       })
       
@@ -118,7 +119,7 @@ export default function DigitalResourcesManagement() {
       const response = await fetch('/api/admin/ebooks/upload', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getValidToken()}`
         },
         body: uploadFormData
       })
@@ -151,7 +152,7 @@ export default function DigitalResourcesManagement() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getValidToken()}`
         },
         body: JSON.stringify({ isPublished: !currentStatus })
       })
@@ -177,7 +178,7 @@ export default function DigitalResourcesManagement() {
       const response = await fetch(`/api/admin/ebooks/${ebookId}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getValidToken()}`
         }
       })
       
@@ -267,7 +268,7 @@ export default function DigitalResourcesManagement() {
             </div>
             <div className="bg-purple-50 p-4 rounded-lg">
               <div className="text-2xl font-bold text-purple-600">
-                {[...new Set(ebooks.map(e => e.category))].length}
+                {Array.from(new Set(ebooks.map(e => e.category))).length}
               </div>
               <div className="text-sm text-purple-800">Kategori</div>
             </div>

@@ -33,8 +33,8 @@ async function main() {
         create: [
           {
             question: 'Apa yang dimaksud dengan spear phishing?',
-            answer: '1',
-            QuizOption: {
+            answer: 1,
+            options: {
               create: [
                 { text: 'Phishing massal', order: 0 },
                 { text: 'Phishing yang menargetkan individu tertentu', order: 1 },

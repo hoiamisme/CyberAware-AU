@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import Head from 'next/head'
+import Link from 'next/link'
 
 interface User {
   id: number
@@ -269,12 +270,12 @@ export default function NoTokenProfile() {
 
           {/* Back to Dashboard */}
           <div className="mt-8 text-center">
-            <a
+            <Link
               href="/dashboard"
               className="inline-block bg-gray-600 text-white px-6 py-2 rounded hover:bg-gray-700"
             >
               Kembali ke Dashboard
-            </a>
+            </Link>
           </div>
         </div>
       </div>
