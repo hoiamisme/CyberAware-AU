@@ -56,6 +56,19 @@ export default function CourseDetail() {
   const [certificate, setCertificate] = useState<any>(null);
   const { isAuthenticated, user } = useAuth();
 
+  // Function to check if user can access a chapter
+  const canAccessChapter = (chapterIndex: number) => {
+    if (!isAuthenticated) return chapterIndex === 0; // Non-authenticated users can only see chapter 1
+    if (!isEnrolled) return chapterIndex === 0; // Non-enrolled users can only see chapter 1
+    return true; // Enrolled users can access all chapters
+  };
+
+  // Function to check if user can access quiz
+  const canAccessQuiz = () => {
+    if (!isAuthenticated || !isEnrolled) return false;
+    return true;
+  };
+
   const fetchCourse = useCallback(async (id: number) => {
     try {
       const response = await fetch(`/api/courses/${id}`);
@@ -335,10 +348,19 @@ export default function CourseDetail() {
     return (
       <>
         <Header />
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-          <div className="text-center">
-            <div className="text-6xl mb-4">📚</div>
-            <h2 className="text-2xl font-bold mb-4">Loading...</h2>
+        <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 relative overflow-hidden">
+          {/* Loading Background */}
+          <div className="absolute inset-0 opacity-30">
+            <div className="absolute top-20 left-10 w-72 h-72 bg-cyan-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse"></div>
+            <div className="absolute top-40 right-20 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse animation-delay-2000"></div>
+          </div>
+          <div className="flex items-center justify-center min-h-screen relative z-10">
+            <div className="text-center">
+              <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 mb-6 shadow-2xl shadow-cyan-500/50">
+                <div className="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
+              </div>
+              <h2 className="text-2xl font-bold mb-4 text-white">Loading Course...</h2>
+            </div>
           </div>
         </div>
       </>
@@ -350,35 +372,43 @@ export default function CourseDetail() {
   return (
     <>
       <Header />
-      <div className="min-h-screen bg-gray-50 py-8">
-        <div className="max-w-6xl mx-auto px-4">
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 relative overflow-hidden">
+        {/* Futuristic Animated Background */}
+        <div className="absolute inset-0 opacity-30 -z-10">
+          <div className="absolute top-20 left-10 w-72 h-72 bg-cyan-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse"></div>
+          <div className="absolute top-40 right-20 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse animation-delay-2000"></div>
+          <div className="absolute -bottom-32 left-40 w-72 h-72 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse animation-delay-4000"></div>
+        </div>
+        
+        <div className="max-w-6xl mx-auto px-4 py-8 relative z-10">
           {/* Course Header */}
-          <div className="bg-white rounded-xl shadow-lg p-6 mb-6">      
+          <div className="bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md rounded-2xl border border-gray-600/30 shadow-2xl p-6 mb-6">      
             <div className="flex justify-between items-start mb-4">     
               <div>
-                <h1 className="text-3xl font-bold mb-2">{course.title}</h1>
-                <p className="text-gray-600 mb-4">{course.description}</p>
-                <div className="flex gap-4">
-                  <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                    course.level === 'Pemula' ? 'bg-green-100 text-green-600' :
-                    course.level === 'Menengah' ? 'bg-yellow-100 text-yellow-600' :
-                    'bg-red-100 text-red-600'
+                <h1 className="text-3xl font-bold mb-2 text-white">{course.title}</h1>
+                <p className="text-gray-300 mb-4">{course.description}</p>
+                <div className="flex gap-4 flex-wrap">
+                  <span className={`px-3 py-1 rounded-full text-sm font-medium border ${
+                    course.level === 'Pemula' ? 'bg-green-500/20 text-green-300 border-green-500/30' :
+                    course.level === 'Menengah' ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30' :
+                    'bg-red-500/20 text-red-300 border-red-500/30'
                   }`}>
-                    Level: {course.level}
+                    {course.level === 'Pemula' ? '🟢 PEMULA' : 
+                     course.level === 'Menengah' ? '🟡 MENENGAH' : '🔴 LANJUTAN'}
                   </span>
-                  <span className="bg-blue-100 text-blue-600 px-3 py-1 rounded-full text-sm">
+                  <span className="bg-cyan-500/20 text-cyan-300 px-3 py-1 rounded-full text-sm border border-cyan-500/30">
                     ⏱️ {course.duration}
                   </span>
-                  <span className="bg-purple-100 text-purple-600 px-3 py-1 rounded-full text-sm">
-                    📚 {course.chapters?.length || 0} Bab
+                  <span className="bg-purple-500/20 text-purple-300 px-3 py-1 rounded-full text-sm border border-purple-500/30">
+                    📚 {course.chapters?.length || 0} Chapters
                   </span>
-                  <span className="bg-orange-100 text-orange-600 px-3 py-1 rounded-full text-sm">
-                    📝 {course.quizzes?.length || 0} Quiz
+                  <span className="bg-orange-500/20 text-orange-300 px-3 py-1 rounded-full text-sm border border-orange-500/30">
+                    📝 {course.quizzes?.length || 0} Quizzes
                   </span>
                 </div>
               </div>
               <Link href="/courses">
-                <button className="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">
+                <button className="bg-gradient-to-r from-gray-600 to-gray-700 text-white px-4 py-2 rounded-xl hover:from-gray-700 hover:to-gray-800 transform hover:scale-105 transition-all duration-300 shadow-lg">
                   ← Kembali
                 </button>
               </Link>
@@ -388,22 +418,25 @@ export default function CourseDetail() {
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">       
             {/* Sidebar Chapter Navigation */}
             <div className="lg:col-span-1">
-              <div className="bg-white rounded-xl shadow-lg p-4 sticky top-4">
-                <h3 className="font-bold mb-4">📚 Daftar Materi</h3>       
+              <div className="bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md rounded-2xl border border-gray-600/30 shadow-2xl p-4 sticky top-4">
+                <h3 className="font-bold mb-4 text-white flex items-center">
+                  <span className="mr-2">📚</span>
+                  Daftar Materi
+                </h3>       
                 
                 {/* Course Stats */}
-                <div className="mb-4 p-3 bg-gray-50 rounded-lg text-sm">
+                <div className="mb-4 p-3 bg-gradient-to-br from-gray-700/50 to-gray-800/50 backdrop-blur-sm rounded-lg text-sm border border-gray-600/30">
                   <div className="flex justify-between mb-1">
-                    <span>Total Bab:</span>
-                    <span className="font-bold">{course.chapters?.length || 0}</span>
+                    <span className="text-gray-300">Total Bab:</span>
+                    <span className="font-bold text-cyan-400">{course.chapters?.length || 0}</span>
                   </div>
                   <div className="flex justify-between mb-1">
-                    <span>Quiz:</span>
-                    <span className="font-bold">{course.quizzes?.length || 0} soal</span>
+                    <span className="text-gray-300">Quiz:</span>
+                    <span className="font-bold text-cyan-400">{course.quizzes?.length || 0} soal</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Durasi:</span>
-                    <span className="font-bold">{course.duration}</span>
+                    <span className="text-gray-300">Durasi:</span>
+                    <span className="font-bold text-cyan-400">{course.duration}</span>
                   </div>
                 </div>
 
@@ -411,22 +444,35 @@ export default function CourseDetail() {
                 {course.chapters && course.chapters.length > 0 ? (
                   course.chapters
                     .sort((a, b) => a.order - b.order)
-                    .map((chapter, index) => (
-                      <button
-                        key={chapter.id}
-                        className={`w-full text-left p-3 mb-2 rounded-lg transition ${
-                          activeChapter === chapter.id
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-gray-100 hover:bg-gray-200'
-                        }`}
-                        onClick={() => handleChapterChange(chapter.id)}        
-                      >
-                        <div className="font-medium">Bab {index + 1}</div>
-                        <div className="text-sm opacity-90">{chapter.title}</div>
-                      </button>
-                    ))
+                    .map((chapter, index) => {
+                      const canAccess = canAccessChapter(index);
+                      return (
+                        <button
+                          key={chapter.id}
+                          className={`w-full text-left p-3 mb-2 rounded-xl transition-all duration-300 relative border ${
+                            activeChapter === chapter.id
+                              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-cyan-400 shadow-lg shadow-cyan-500/30'
+                              : canAccess 
+                                ? 'bg-gradient-to-br from-gray-700/50 to-gray-800/50 text-gray-300 hover:from-gray-600/50 hover:to-gray-700/50 hover:text-white border-gray-600/30 hover:border-gray-500/50'
+                                : 'bg-gray-800/30 text-gray-500 cursor-not-allowed border-gray-700/30'
+                          }`}
+                          onClick={() => canAccess ? handleChapterChange(chapter.id) : null}
+                          disabled={!canAccess}
+                        >
+                          <div className="font-medium">
+                            Bab {index + 1}
+                            {!canAccess && (
+                              <span className="ml-2 text-xs bg-yellow-500/20 text-yellow-300 px-2 py-1 rounded-full border border-yellow-500/30">
+                                🔒 Daftar untuk akses
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-sm opacity-90">{chapter.title}</div>
+                        </button>
+                      );
+                    })
                 ) : (
-                  <div className="text-center text-gray-500 py-4">
+                  <div className="text-center text-gray-400 py-4">
                     <div className="text-4xl mb-2">📭</div>
                     <p>Materi belum tersedia</p>
                   </div>
@@ -434,15 +480,15 @@ export default function CourseDetail() {
 
                 {/* Progress Display for Enrolled Users */}
                 {isAuthenticated && isEnrolled && (
-                  <div className="mt-4 p-3 bg-blue-50 rounded-lg">
-                    <div className="text-sm font-medium text-blue-800 mb-2">Progress Anda:</div>
-                    <div className="w-full bg-blue-200 rounded-full h-2">
+                  <div className="mt-4 p-3 bg-gradient-to-r from-blue-500/20 to-cyan-500/20 backdrop-blur-sm rounded-lg border border-blue-500/30">
+                    <div className="text-sm font-medium text-cyan-300 mb-2">Progress Anda:</div>
+                    <div className="w-full bg-gray-700/50 rounded-full h-2 border border-gray-600/30">
                       <div 
-                        className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                        className="bg-gradient-to-r from-cyan-500 to-blue-500 h-2 rounded-full transition-all duration-300 shadow-sm shadow-cyan-500/50"
                         style={{ width: `${enrollmentProgress}%` }}
                       ></div>
                     </div>
-                    <div className="text-xs text-blue-600 mt-1 text-center">
+                    <div className="text-xs text-cyan-400 mt-1 text-center">
                       {enrollmentProgress}% selesai
                     </div>
                   </div>
@@ -451,10 +497,25 @@ export default function CourseDetail() {
                 {/* Quiz Button */}
                 {course.quizzes && course.quizzes.length > 0 && (
                   <button
-                    className="w-full bg-orange-600 text-white p-3 rounded-lg mt-4 font-bold hover:bg-orange-700"
-                    onClick={() => {setShowQuiz(true); setShowResult(false); setQuizStep(0);}}
+                    className={`w-full p-3 rounded-xl mt-4 font-bold transition-all duration-300 border ${
+                      canAccessQuiz()
+                        ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:from-orange-600 hover:to-red-700 border-orange-500/30 shadow-lg shadow-orange-500/30 transform hover:scale-105'
+                        : 'bg-gray-700/50 text-gray-400 cursor-not-allowed border-gray-600/30'
+                    }`}
+                    onClick={() => {
+                      if (canAccessQuiz()) {
+                        setShowQuiz(true); 
+                        setShowResult(false); 
+                        setQuizStep(0);
+                      }
+                    }}
+                    disabled={!canAccessQuiz()}
                   >
-                    📝 Mulai Quiz Final
+                    {canAccessQuiz() ? (
+                      <>📝 Mulai Quiz Final</>
+                    ) : (
+                      <>🔒 Daftar untuk akses quiz</>
+                    )}
                   </button>
                 )}
               </div>
@@ -462,25 +523,58 @@ export default function CourseDetail() {
 
             {/* Main Content */}
             <div className="lg:col-span-3">
+              {/* Access Notice for Non-Enrolled Users */}
+              {(!isAuthenticated || !isEnrolled) && (
+                <div className="bg-gradient-to-r from-yellow-500/20 to-orange-500/20 backdrop-blur-md border border-yellow-500/30 rounded-2xl p-6 mb-6">
+                  <div className="flex items-center mb-3">
+                    <span className="text-2xl mr-3">🔒</span>
+                    <h3 className="text-lg font-bold text-yellow-300">
+                      {!isAuthenticated ? 'Login diperlukan' : 'Akses Terbatas - Belum Terdaftar'}
+                    </h3>
+                  </div>
+                  <p className="text-yellow-200 mb-4">
+                    {!isAuthenticated 
+                      ? 'Anda hanya dapat melihat pratinjau Bab 1. Silakan login dan daftar kursus untuk akses penuh.'
+                      : 'Anda hanya dapat melihat pratinjau Bab 1. Daftar kursus ini untuk mengakses semua materi dan quiz.'
+                    }
+                  </p>
+                  {isAuthenticated && !isEnrolled && (
+                    <button
+                      onClick={handleEnroll}
+                      className="bg-gradient-to-r from-blue-500 to-cyan-600 text-white px-6 py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-cyan-700 transition-all duration-300 transform hover:scale-105 shadow-lg shadow-blue-500/30"
+                    >
+                      🎯 Daftar Kursus Sekarang
+                    </button>
+                  )}
+                  {!isAuthenticated && (
+                    <Link href="/login">
+                      <button className="bg-gradient-to-r from-blue-500 to-cyan-600 text-white px-6 py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-cyan-700 transition-all duration-300 transform hover:scale-105 shadow-lg shadow-blue-500/30">
+                        🔑 Login Sekarang
+                      </button>
+                    </Link>
+                  )}
+                </div>
+              )}
+
               {!showQuiz && !showResult && activeChapterData && (       
-                <div className="bg-white rounded-xl shadow-lg p-6">     
+                <div className="bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md rounded-2xl border border-gray-600/30 shadow-2xl p-6">     
                   <div className="flex items-center mb-4">
-                    <span className="bg-blue-100 text-blue-600 px-3 py-1 rounded-full text-sm font-medium mr-3">
+                    <span className="bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 px-3 py-1 rounded-full text-sm font-medium mr-3 border border-cyan-500/30">
                       Bab {course.chapters?.findIndex(ch => ch.id === activeChapter) + 1 || 1}
                     </span>
-                    <h2 className="text-2xl font-bold">{activeChapterData.title}</h2>
+                    <h2 className="text-2xl font-bold text-white">{activeChapterData.title}</h2>
                   </div>
                   
                   {/* Video YouTube */}
                   {activeChapterData.videoUrl && (
                     <div className="mb-6">
-                      <h3 className="font-bold mb-3 flex items-center">
+                      <h3 className="font-bold mb-3 flex items-center text-white">
                         <span className="mr-2">🎥</span>
                         Video Pembelajaran
                       </h3>
-                      <div className="relative" style={{ paddingBottom: '56.25%', height: 0 }}>
+                      <div className="relative rounded-xl overflow-hidden border border-gray-600/30" style={{ paddingBottom: '56.25%', height: 0 }}>
                         <iframe
-                          className="absolute top-0 left-0 w-full h-full rounded-lg shadow-lg"
+                          className="absolute top-0 left-0 w-full h-full"
                           src={activeChapterData.videoUrl}
                           title="Video Pembelajaran"
                           frameBorder="0"
@@ -493,13 +587,13 @@ export default function CourseDetail() {
 
                   {/* Chapter Content */}
                   <div className="mb-6">
-                    <h3 className="font-bold mb-3 flex items-center">
+                    <h3 className="font-bold mb-3 flex items-center text-white">
                       <span className="mr-2">📖</span>
                       Materi Pembelajaran
                     </h3>
-                    <div className="prose max-w-none">
+                    <div className="bg-gradient-to-br from-gray-700/30 to-gray-800/30 backdrop-blur-sm rounded-xl p-4 border border-gray-600/30">
                       <div 
-                        className="text-gray-700 leading-relaxed whitespace-pre-line"
+                        className="text-gray-300 leading-relaxed whitespace-pre-line prose prose-invert max-w-none"
                       >
                         {cleanMarkdownForDisplay(activeChapterData.content)}
                       </div>
@@ -513,12 +607,12 @@ export default function CourseDetail() {
                     
                     if (isLastChapter && course.quizzes && course.quizzes.length > 0) {
                       return (
-                        <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+                        <div className="mb-4 p-4 bg-gradient-to-r from-green-500/20 to-emerald-500/20 backdrop-blur-sm border border-green-500/30 rounded-xl">
                           <div className="flex items-center">
                             <span className="text-2xl mr-3">🎉</span>
                             <div>
-                              <h4 className="font-semibold text-green-800">Selamat! Anda telah menyelesaikan semua materi</h4>
-                              <p className="text-green-700 text-sm">Saatnya mengukur pemahaman Anda dengan mengerjakan kuis</p>
+                              <h4 className="font-semibold text-green-300">Selamat! Anda telah menyelesaikan semua materi</h4>
+                              <p className="text-green-200 text-sm">Saatnya mengukur pemahaman Anda dengan mengerjakan kuis</p>
                             </div>
                           </div>
                         </div>
@@ -530,7 +624,7 @@ export default function CourseDetail() {
                   {/* Navigation Buttons */}
                   <div className="flex justify-between items-center mb-6">
                     <button
-                      className="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 disabled:opacity-50"
+                      className="bg-gradient-to-r from-gray-600 to-gray-700 text-white px-4 py-2 rounded-xl hover:from-gray-700 hover:to-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 transform hover:scale-105 shadow-lg"
                       disabled={course.chapters?.findIndex(ch => ch.id === activeChapter) === 0}
                       onClick={() => {
                         const currentIndex = course.chapters?.findIndex(ch => ch.id === activeChapter) || 0;
@@ -542,7 +636,7 @@ export default function CourseDetail() {
                       ← Bab Sebelumnya
                     </button>
                     
-                    <span className="text-gray-600">
+                    <span className="text-gray-300 px-4 py-2 bg-gray-800/30 rounded-xl border border-gray-600/30">
                       {course.chapters?.findIndex(ch => ch.id === activeChapter) + 1 || 1} dari {course.chapters?.length || 0}
                     </span>
                     
@@ -553,7 +647,7 @@ export default function CourseDetail() {
                       if (isLastChapter && course.quizzes && course.quizzes.length > 0) {
                         return (
                           <button
-                            className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 font-semibold"
+                            className="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-2 rounded-xl hover:from-green-600 hover:to-emerald-700 font-semibold transition-all duration-300 transform hover:scale-105 shadow-lg shadow-green-500/30"
                             onClick={() => {
                               setShowQuiz(true);
                               setShowResult(false);
@@ -569,7 +663,7 @@ export default function CourseDetail() {
                       } else {
                         return (
                           <button
-                            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                            className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-4 py-2 rounded-xl hover:from-cyan-600 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 transform hover:scale-105 shadow-lg shadow-cyan-500/30"
                             disabled={isLastChapter}
                             onClick={() => {
                               if (currentIndex < (course.chapters?.length || 0) - 1 && course.chapters) {
@@ -587,12 +681,12 @@ export default function CourseDetail() {
 
                   {/* User Notes */}
                   <div className="mt-6">
-                    <label className="block font-bold mb-2 flex items-center">
+                    <label className="block font-bold mb-2 flex items-center text-white">
                       <span className="mr-2">📝</span>
                       Catatan Anda:
                     </label>
                     <textarea
-                      className="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full bg-gradient-to-br from-gray-700/50 to-gray-800/50 backdrop-blur-sm border border-gray-600/30 rounded-xl p-3 text-gray-300 placeholder-gray-400 focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 transition-all duration-300"
                       rows={4}
                       value={userNotes[activeChapterData.id] || ''}     
                       onChange={e => setUserNotes({ ...userNotes, [activeChapterData.id]: e.target.value })}
@@ -604,29 +698,29 @@ export default function CourseDetail() {
 
               {/* Quiz Section */}
               {showQuiz && !showResult && course.quizzes && course.quizzes.length > 0 && (
-                <div className="bg-white rounded-xl shadow-lg p-6">     
+                <div className="bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md rounded-2xl border border-gray-600/30 shadow-2xl p-6">     
                   <div className="mb-4">
                     <div className="flex justify-between items-center mb-2">
-                      <h2 className="text-2xl font-bold">📝 Quiz Final - {course.title}</h2>
-                      <div className={`text-lg font-bold ${timer <= 10 ? 'text-red-600' : 'text-blue-600'}`}>
+                      <h2 className="text-2xl font-bold text-white">📝 Quiz Final - {course.title}</h2>
+                      <div className={`text-lg font-bold px-4 py-2 rounded-xl border ${timer <= 10 ? 'text-red-300 bg-red-500/20 border-red-500/30' : 'text-cyan-300 bg-cyan-500/20 border-cyan-500/30'}`}>
                         ⏰ {timer}s
                       </div>
                     </div>
-                    <div className="text-sm text-gray-600">
+                    <div className="text-sm text-gray-400">
                       Soal {quizStep + 1} dari {course.quizzes.length}     
                     </div>
                   </div>
 
                   <div className="mb-6">
-                    <h3 className="text-lg font-semibold mb-4">{course.quizzes[quizStep]?.question}</h3>
+                    <h3 className="text-lg font-semibold mb-4 text-white">{course.quizzes[quizStep]?.question}</h3>
                     <div className="space-y-3">
                       {course.quizzes[quizStep]?.options?.map((option, idx) => (
                         <button
                           key={idx}
-                          className={`w-full text-left p-4 rounded-lg border-2 transition ${
+                          className={`w-full text-left p-4 rounded-xl border-2 transition-all duration-300 ${
                             answers[quizStep] === idx
-                              ? 'border-blue-600 bg-blue-50'
-                              : 'border-gray-200 hover:border-blue-300' 
+                              ? 'border-cyan-500 bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-white'
+                              : 'border-gray-600/50 bg-gradient-to-br from-gray-700/30 to-gray-800/30 text-gray-300 hover:border-cyan-500/50 hover:from-gray-600/30 hover:to-gray-700/30' 
                           }`}
                           onClick={() => handleAnswer(idx)}
                         >
@@ -637,7 +731,7 @@ export default function CourseDetail() {
                   </div>
 
                   <button
-                    className="bg-indigo-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-indigo-700"
+                    className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white px-6 py-3 rounded-xl font-bold hover:from-purple-600 hover:to-indigo-700 transition-all duration-300 transform hover:scale-105 shadow-lg shadow-purple-500/30"
                     onClick={nextQuestion}
                   >
                     {quizStep < course.quizzes.length - 1 ? 'Soal Berikutnya →' : 'Selesai & Lihat Hasil'}
@@ -647,49 +741,49 @@ export default function CourseDetail() {
 
               {/* Quiz Results */}
               {showResult && course.quizzes && (
-                <div className="bg-white rounded-xl shadow-lg p-6">     
-                  <h2 className="text-2xl font-bold mb-4">🎉 Hasil Quiz</h2>
+                <div className="bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md rounded-2xl border border-gray-600/30 shadow-2xl p-6">     
+                  <h2 className="text-2xl font-bold mb-4 text-white">🎉 Hasil Quiz</h2>
                   <div className="mb-6 text-center">
-                    <div className="text-4xl font-bold mb-2 text-blue-600">
+                    <div className="text-4xl font-bold mb-2 text-cyan-400">
                       {score} / {course.quizzes.length}
                     </div>
-                    <div className="text-lg">
+                    <div className="text-lg text-white">
                       Skor: {Math.round((score / course.quizzes.length) * 100)}%
                     </div>
-                    <div className={`text-sm mt-2 ${
-                      (score / course.quizzes.length) >= 0.7 ? 'text-green-600' : 'text-red-600'
+                    <div className={`text-sm mt-2 px-4 py-2 rounded-xl border ${
+                      (score / course.quizzes.length) >= 0.7 ? 'text-green-300 bg-green-500/20 border-green-500/30' : 'text-red-300 bg-red-500/20 border-red-500/30'
                     }`}>
                       {(score / course.quizzes.length) >= 0.7 ? '✅ Lulus!' : '❌ Belum Lulus (minimal 70%)'}
                     </div>
                     
                     {/* Perfect Score Certificate Message */}
                     {score === course.quizzes.length && (
-                      <div className="mt-4 p-4 bg-gradient-to-r from-yellow-100 to-orange-100 border-2 border-yellow-300 rounded-lg">
+                      <div className="mt-4 p-4 bg-gradient-to-r from-yellow-500/20 to-orange-500/20 backdrop-blur-sm border-2 border-yellow-500/30 rounded-xl">
                         <div className="text-2xl mb-2">🏆</div>
-                        <div className="text-lg font-bold text-yellow-700 mb-1">
+                        <div className="text-lg font-bold text-yellow-300 mb-1">
                           Selamat! Nilai Sempurna!
                         </div>
-                        <div className="text-sm text-yellow-600">
+                        <div className="text-sm text-yellow-200">
                           Anda akan mendapatkan sertifikat untuk kursus ini!
                         </div>
-                        <div className="text-xs text-yellow-500 mt-1">
+                        <div className="text-xs text-yellow-300/70 mt-1">
                           Sertifikat akan muncul dalam beberapa detik...
                         </div>
                       </div>
                     )}
                   </div>
 
-                  <h3 className="font-bold mb-4">📋 Pembahasan:</h3>    
+                  <h3 className="font-bold mb-4 text-white">📋 Pembahasan:</h3>    
                   {course.quizzes.map((q, i) => (
-                    <div key={i} className="mb-4 p-4 border rounded-lg">
-                      <div className="font-semibold mb-2">{i + 1}. {q.question}</div>
+                    <div key={i} className="mb-4 p-4 bg-gradient-to-br from-gray-700/30 to-gray-800/30 backdrop-blur-sm border border-gray-600/30 rounded-xl">
+                      <div className="font-semibold mb-2 text-white">{i + 1}. {q.question}</div>
                       <div className="flex justify-between">
                         <div>
-                          <div className={answers[i] === q.answer ? 'text-green-600' : 'text-red-600'}>
+                          <div className={answers[i] === q.answer ? 'text-green-300' : 'text-red-300'}>
                             Jawaban Anda: {answers[i] !== null ? q.options[answers[i]!]?.text : '(Tidak dijawab)'}
                           </div>
                           {answers[i] !== q.answer && (
-                            <div className="text-green-600">
+                            <div className="text-green-300">
                               Jawaban Benar: {q.options[q.answer]?.text}      
                             </div>
                           )}
@@ -703,13 +797,13 @@ export default function CourseDetail() {
 
                   <div className="mt-6 flex gap-4">
                     <button
-                      className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700"
+                      className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-6 py-3 rounded-xl hover:from-cyan-600 hover:to-blue-700 transition-all duration-300 transform hover:scale-105 shadow-lg shadow-cyan-500/30"
                       onClick={() => {setShowQuiz(false); setShowResult(false); setQuizStep(0);}}
                     >
                       Kembali ke Materi
                     </button>
                     <button
-                      className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700"
+                      className="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all duration-300 transform hover:scale-105 shadow-lg shadow-green-500/30"
                       onClick={() => {
                         setShowQuiz(true);
                         setShowResult(false);
@@ -727,10 +821,10 @@ export default function CourseDetail() {
 
               {/* Empty State */}
               {!showQuiz && !showResult && !activeChapterData && (
-                <div className="bg-white rounded-xl shadow-lg p-6 text-center">
-                  <div className="text-6xl mb-4">📚</div>
-                  <h3 className="text-xl font-bold mb-2">Pilih Bab untuk Mulai Belajar</h3>
-                  <p className="text-gray-600">Silakan pilih salah satu bab dari menu di sebelah kiri untuk memulai pembelajaran.</p>
+                <div className="bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md rounded-2xl border border-gray-600/30 shadow-2xl p-6 text-center">
+                  <div className="text-6xl mb-4 animate-bounce">📚</div>
+                  <h3 className="text-xl font-bold mb-2 text-white">Pilih Bab untuk Mulai Belajar</h3>
+                  <p className="text-gray-300">Silakan pilih salah satu bab dari menu di sebelah kiri untuk memulai pembelajaran.</p>
                 </div>
               )}
             </div>

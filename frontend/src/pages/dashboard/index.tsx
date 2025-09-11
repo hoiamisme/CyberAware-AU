@@ -25,12 +25,20 @@ interface CourseDetail {
   enrolledAt: string
 }
 
-interface Infographic {
+interface RecommendedCourse {
   id: number
   title: string
   description: string
-  imageUrl: string
+  level: string
   category: string
+}
+
+interface WeeklyGoal {
+  courseId: number
+  title: string
+  targetProgress: number
+  currentProgress: number
+  daysLeft: number
 }
 
 const Dashboard: React.FC = () => {
@@ -45,7 +53,8 @@ const Dashboard: React.FC = () => {
   })
 
   const [courseDetails, setCourseDetails] = useState<CourseDetail[]>([])
-  const [infographics, setInfographics] = useState<Infographic[]>([])
+  const [recommendedCourses, setRecommendedCourses] = useState<RecommendedCourse[]>([])
+  const [weeklyGoals, setWeeklyGoals] = useState<WeeklyGoal[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
   const loadDashboardData = useCallback(async () => {
@@ -104,9 +113,48 @@ const Dashboard: React.FC = () => {
           totalProgress,
           totalEbooks
         })
+
+        // Load all available courses for recommendations
+        const allCoursesResponse = await fetch('/api/courses')
+        if (allCoursesResponse.ok) {
+          const allCourses = await allCoursesResponse.json()
+          
+          // Filter courses that user hasn't enrolled in yet
+          const enrolledCourseIds = enrollments.map((e: any) => e.courseId)
+          const notEnrolledCourses = allCourses.filter((course: any) => !enrolledCourseIds.includes(course.id))
+          
+          // Set recommended courses (limit to 3)
+          const recommendedCoursesData: RecommendedCourse[] = notEnrolledCourses.slice(0, 3).map((course: any) => ({
+            id: course.id,
+            title: course.title,
+            description: course.description,
+            level: 'Pemula',
+            category: 'Cyber Security'
+          }))
+          
+          setRecommendedCourses(recommendedCoursesData)
+        }
+
+        // Generate weekly goals based on active courses
+        const activeCourses = courseDetailsData.filter(course => course.status === 'active' && course.progress < 100)
+        const weeklyGoalsData: WeeklyGoal[] = activeCourses.slice(0, 3).map((course) => {
+          const targetProgress = Math.min(course.progress + 30, 100) // Target to complete 30% more this week
+          return {
+            courseId: course.courseId,
+            title: course.title,
+            targetProgress,
+            currentProgress: course.progress,
+            daysLeft: 7 // Always 7 days for weekly goal
+          }
+        })
+        
+        setWeeklyGoals(weeklyGoalsData)
+
       } else {
         // If no enrollments or error, set empty data
         setCourseDetails([])
+        setRecommendedCourses([])
+        setWeeklyGoals([])
         setStats({
           totalCourses: 0,
           completedCourses: 0,
@@ -115,49 +163,18 @@ const Dashboard: React.FC = () => {
         })
       }
       
-      // Load infographics
-      setInfographics([
-        {
-          id: 1,
-          title: "Panduan Keamanan Password",
-          description: "Tips membuat password yang kuat dan aman",
-          imageUrl: "/placeholder-infographic.jpg",
-          category: "Password Security"
-        },
-        {
-          id: 2,
-          title: "Mengenali Phishing Email",
-          description: "Cara mengidentifikasi dan menghindari email phishing",
-          imageUrl: "/placeholder-infographic.jpg",
-          category: "Email Security"
-        },
-        {
-          id: 3,
-          title: "Keamanan Wi-Fi Publik",
-          description: "Best practices saat menggunakan Wi-Fi publik",
-          imageUrl: "/placeholder-infographic.jpg",
-          category: "Network Security"
-        },
-        {
-          id: 4,
-          title: "Social Engineering Awareness",
-          description: "Mengenali teknik manipulasi sosial dalam cyber attack",
-          imageUrl: "/placeholder-infographic.jpg",
-          category: "Social Engineering"
-        }
-      ])
-      
     } catch (error) {
       console.error('Error loading dashboard data:', error)
       // Set empty data on error
       setCourseDetails([])
+      setRecommendedCourses([])
+      setWeeklyGoals([])
       setStats({
         totalCourses: 0,
         completedCourses: 0,
         totalProgress: 0,
         totalEbooks: 0
       })
-      setInfographics([])
     } finally {
       setIsLoading(false)
     }
@@ -363,41 +380,11 @@ const Dashboard: React.FC = () => {
                 )}
               </div>
             </div>
-
-            {/* Ancaman Cyber Terkini */}
-            <div className="bg-gray-800/60 backdrop-blur-md rounded-xl border border-gray-600/50 p-6">
-              <h3 className="text-xl font-bold text-red-400 mb-4 flex items-center">
-                <span className="mr-3 text-2xl">🚨</span>
-                Ancaman Cyber Terkini
-              </h3>
-              <div className="text-red-300">
-                <p className="text-sm">Loading threat intelligence...</p>
-                <div className="mt-3 text-xs text-red-400 flex items-center">
-                  <span className="w-2 h-2 bg-red-400 rounded-full animate-pulse mr-2"></span>
-                  Update real-time dari Cyber Command
-                </div>
-              </div>
-            </div>
           </div>
 
-          {/* Right Column - Tips, Status, dan Infografis */}
+          {/* Right Column - Status Keaktifan Pembelajaran */}
           <div className="space-y-6">
             
-            {/* Tips Keamanan Hari Ini */}
-            <div className="bg-gray-800/60 backdrop-blur-md rounded-xl border border-gray-600/50 p-6">
-              <h3 className="text-xl font-bold text-yellow-400 mb-4 flex items-center">
-                <span className="mr-3 text-2xl">💡</span>
-                Tips Keamanan Hari Ini
-              </h3>
-              <div className="text-yellow-300">
-                <p className="text-sm leading-relaxed">Loading tip...</p>
-                <div className="mt-3 text-xs text-yellow-400 flex items-center">
-                  <span className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse mr-2"></span>
-                  Tips diperbarui setiap hari • {new Date().toLocaleDateString('id-ID')}
-                </div>
-              </div>
-            </div>
-
             {/* Status Keaktifan Pembelajaran */}
             <div className="bg-gray-800/60 backdrop-blur-md rounded-xl border border-gray-600/50 p-6">
               <h3 className="text-xl font-bold text-green-400 mb-6 flex items-center">
@@ -428,38 +415,101 @@ const Dashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* Galeri Infografis */}
+            {/* Rekomendasi Kursus */}
             <div className="bg-gray-800/60 backdrop-blur-md rounded-xl border border-gray-600/50 p-6">
-              <h3 className="text-xl font-bold text-pink-400 mb-6 flex items-center">
-                <span className="text-2xl mr-3">🖼️</span>
-                Galeri Infografis Keamanan Siber
+              <h3 className="text-xl font-bold text-orange-400 mb-6 flex items-center">
+                <span className="mr-3 text-2xl">🎯</span>
+                Rekomendasi Kursus Selanjutnya
               </h3>
-              <div className="grid grid-cols-2 gap-3">
-                {infographics.slice(0, 4).map((infographic) => (
-                  <div key={infographic.id} className="group cursor-pointer">
-                    <div className="bg-gray-700/30 p-3 rounded-lg border border-gray-600/30 hover:border-pink-400/50 hover:shadow-lg hover:shadow-pink-500/20 transition-all duration-300">
-                      <div className="w-full h-24 bg-gray-600/50 rounded-lg mb-2 flex items-center justify-center group-hover:bg-pink-500/20 transition-all duration-300">
-                        <span className="text-2xl">📊</span>
+              <div className="space-y-3">
+                {recommendedCourses.length > 0 ? (
+                  recommendedCourses.map((course) => (
+                    <div key={course.id} className="bg-gray-700/30 rounded-lg p-3 border border-gray-600/30 hover:border-orange-400/50 transition-all duration-300">
+                      <h4 className="font-semibold text-white text-sm mb-1">{course.title}</h4>
+                      <p className="text-gray-300 text-xs mb-2 leading-relaxed">{course.description}</p>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                          <span className="text-xs bg-orange-500/20 text-orange-400 px-2 py-1 rounded-full border border-orange-500/30">
+                            {course.level}
+                          </span>
+                          <span className="text-xs text-gray-400">{course.category}</span>
+                        </div>
+                        <Link href={`/courses/${course.id}`}>
+                          <button className="px-3 py-1 bg-orange-500/30 text-orange-400 text-xs font-semibold rounded-full border border-orange-500/30 hover:bg-orange-500/50 hover:text-white transition-all duration-300">
+                            📖 Lihat Detail
+                          </button>
+                        </Link>
                       </div>
-                      <h4 className="font-semibold text-white text-xs mb-1 group-hover:text-pink-300 transition-colors">
-                        {infographic.title}
-                      </h4>
-                      <p className="text-xs text-gray-300 mb-2 leading-relaxed">
-                        {infographic.description}
-                      </p>
-                      <span className="text-xs bg-pink-500/20 text-pink-400 px-2 py-1 rounded-full border border-pink-500/30">
-                        {infographic.category}
-                      </span>
                     </div>
+                  ))
+                ) : (
+                  <div className="text-center py-6">
+                    <div className="text-3xl mb-3">🎉</div>
+                    <p className="text-gray-400 text-sm">Selamat! Anda telah mengikuti semua kursus yang tersedia.</p>
                   </div>
-                ))}
+                )}
               </div>
-              <div className="mt-4 text-center">
-                <Link href="/infographics">
-                  <button className="bg-gradient-to-r from-pink-500 to-purple-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:from-pink-600 hover:to-purple-600 transition-all duration-300">
-                    Lihat Semua Infografis
-                  </button>
-                </Link>
+            </div>
+
+            {/* Weekly Goals */}
+            <div className="bg-gray-800/60 backdrop-blur-md rounded-xl border border-gray-600/50 p-6">
+              <h3 className="text-xl font-bold text-purple-400 mb-6 flex items-center">
+                <span className="mr-3 text-2xl">🗓️</span>
+                Target Minggu Ini
+              </h3>
+              <div className="space-y-3">
+                {weeklyGoals.length > 0 ? (
+                  weeklyGoals.map((goal) => (
+                    <div key={goal.courseId} className="bg-gray-700/30 rounded-lg p-3 border border-gray-600/30 hover:border-purple-400/50 transition-all duration-300">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-semibold text-white text-sm">{goal.title}</h4>
+                        <span className="text-xs bg-purple-500/20 text-purple-400 px-2 py-1 rounded-full border border-purple-500/30">
+                          {goal.daysLeft} hari
+                        </span>
+                      </div>
+                      
+                      <div className="mb-2">
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-gray-300 text-xs">Progress Target:</span>
+                          <span className="text-purple-400 font-bold text-sm">{goal.currentProgress}% → {goal.targetProgress}%</span>
+                        </div>
+                        <div className="w-full bg-gray-600/50 rounded-full h-2 mb-1">
+                          <div 
+                            className="h-2 rounded-full bg-purple-500 transition-all duration-500"
+                            style={{ width: `${goal.currentProgress}%` }}
+                          ></div>
+                        </div>
+                        <div className="w-full bg-gray-600/50 rounded-full h-1">
+                          <div 
+                            className="h-1 rounded-full bg-purple-300/50 transition-all duration-500"
+                            style={{ width: `${goal.targetProgress}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-gray-400">
+                          Butuh {goal.targetProgress - goal.currentProgress}% lagi
+                        </span>
+                        <Link href={`/courses/${goal.courseId}`}>
+                          <button className="px-3 py-1 bg-purple-500/30 text-purple-400 text-xs font-semibold rounded-full border border-purple-500/30 hover:bg-purple-500/50 hover:text-white transition-all duration-300">
+                            🚀 Lanjutkan
+                          </button>
+                        </Link>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-6">
+                    <div className="text-3xl mb-3">📋</div>
+                    <p className="text-gray-400 text-sm mb-3">Belum ada target minggu ini.</p>
+                    <Link href="/courses">
+                      <button className="bg-purple-500 text-white px-3 py-2 rounded-lg text-xs hover:bg-purple-600 transition-colors">
+                        Mulai Kursus Baru
+                      </button>
+                    </Link>
+                  </div>
+                )}
               </div>
             </div>
           </div>

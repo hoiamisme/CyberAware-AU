@@ -46,6 +46,13 @@ export default function CourseOverview() {
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
 
+  // Function to check if user can access chapter content
+  const canAccessChapter = (chapterIndex: number) => {
+    if (!isAuthenticated) return chapterIndex === 0; // Non-authenticated users can only see chapter 1
+    if (!isEnrolled) return chapterIndex === 0; // Non-enrolled users can only see chapter 1
+    return true; // Enrolled users can access all chapters
+  };
+
   const fetchCourse = useCallback(async () => {
     try {
       const response = await fetch(`/api/courses/${courseId}`);
@@ -238,24 +245,54 @@ export default function CourseOverview() {
                 
                 {course.chapters && course.chapters.length > 0 ? (
                   <div className="space-y-4">
-                    {course.chapters.map((chapter, index) => (
-                      <div key={chapter.id} className="border border-gray-200 rounded-lg p-4">
-                        <div className="flex items-start space-x-3">
-                          <div className="w-8 h-8 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center font-semibold text-sm">
-                            {index + 1}
-                          </div>
-                          <div className="flex-1">
-                            <h3 className="font-semibold text-gray-800 mb-2">{chapter.title}</h3>
-                            <p className="text-gray-600 text-sm line-clamp-2">{chapter.content.substring(0, 100)}...</p>
-                            {chapter.videoUrl && (
-                              <div className="mt-2 text-blue-600 text-sm">
-                                🎥 Termasuk video pembelajaran
+                    {course.chapters.map((chapter, index) => {
+                      const canAccess = canAccessChapter(index);
+                      return (
+                        <div 
+                          key={chapter.id} 
+                          className={`border rounded-lg p-4 ${
+                            canAccess ? 'border-gray-200' : 'border-gray-100 bg-gray-50'
+                          }`}
+                        >
+                          <div className="flex items-start space-x-3">
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-sm ${
+                              canAccess 
+                                ? 'bg-blue-100 text-blue-600' 
+                                : 'bg-gray-100 text-gray-400'
+                            }`}>
+                              {canAccess ? (index + 1) : '🔒'}
+                            </div>
+                            <div className="flex-1">
+                              <div className="flex items-center justify-between mb-2">
+                                <h3 className={`font-semibold ${
+                                  canAccess ? 'text-gray-800' : 'text-gray-400'
+                                }`}>
+                                  {chapter.title}
+                                </h3>
+                                {!canAccess && (
+                                  <span className="text-xs bg-yellow-100 text-yellow-600 px-2 py-1 rounded-full">
+                                    Daftar untuk akses
+                                  </span>
+                                )}
                               </div>
-                            )}
+                              <p className={`text-sm line-clamp-2 ${
+                                canAccess ? 'text-gray-600' : 'text-gray-400'
+                              }`}>
+                                {canAccess 
+                                  ? chapter.content.substring(0, 100) + '...'
+                                  : 'Konten tersedia setelah mendaftar kursus...'
+                                }
+                              </p>
+                              {chapter.videoUrl && canAccess && (
+                                <div className="mt-2 text-blue-600 text-sm">
+                                  🎥 Termasuk video pembelajaran
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="text-center py-8 text-gray-500">
