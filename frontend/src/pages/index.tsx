@@ -1,3 +1,4 @@
+/* eslint-disable react/no-unescaped-entities */
 // src/pages/index.tsx
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
@@ -8,40 +9,16 @@ export default function LandingPage() {
   const { isAuthenticated, user } = useAuth();
   const router = useRouter();
 
-  // Clear any demo tokens on landing page load
+  // Auto-redirect jika sudah login
   useEffect(() => {
-    const token = localStorage.getItem('cyber_token');
-    const user = localStorage.getItem('user');
-    
-    // Clear any demo tokens or invalid states
-    if (token && (token === 'demo-admin-token-12345' || token === 'demo-user-token-12345')) {
-      console.log('Clearing demo tokens from localStorage');
-      localStorage.clear();
-      window.location.reload();
-      return;
-    }
-    
-    // Also clear if user data contains demo user info
-    if (user) {
-      try {
-        const userData = JSON.parse(user);
-        if (userData.name && userData.name.includes('Demo User')) {
-          console.log('Clearing demo user data from localStorage');
-          localStorage.clear();
-          window.location.reload();
-          return;
-        }
-      } catch (e) {
-        // Invalid user data, clear it
-        localStorage.clear();
-        window.location.reload();
-        return;
+    if (isAuthenticated) {
+      if (user?.role === 'admin') {
+        router.push('/admin/dashboard');
+      } else {
+        router.push('/dashboard');
       }
     }
-  }, []);
-
-  // Note: Removed auto-redirect to allow users to stay on landing page
-  // Users can manually navigate to dashboard via buttons/links
+  }, [isAuthenticated, user, router]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
@@ -88,34 +65,13 @@ export default function LandingPage() {
               /* Message untuk user yang sudah login */
               <div className="animate-slide-up delay-500">
                 <p className="text-2xl md:text-3xl text-blue-200 mb-4 font-medium">
-                  🚀 Selamat datang kembali, {user?.name || 'User'}!
+                  🚀 Dashboard Pembelajaran Siber Anda
                 </p>
                 <p className="text-yellow-300 text-xl font-bold tracking-wide mb-6">
-                  &ldquo;Swa Bhuwana Paksa - Lanjutkan perjalanan pembelajaran Anda!&rdquo;
+                                    <p className="text-yellow-300 text-xl font-bold tracking-wide mb-6">
+                    &ldquo;Swa Bhuwana Paksa - Lanjutkan perjalanan pembelajaran Anda!&rdquo;
+                  </p>
                 </p>
-                
-                <div className="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-6">
-                  <Link 
-                    href={user?.role === 'admin' ? "/admin/dashboard" : "/dashboard"} 
-                    className="relative group overflow-hidden bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-slate-900 px-8 py-4 rounded-2xl font-bold text-lg transition-all duration-300 transform hover:scale-105 shadow-xl shadow-yellow-500/25 hover:shadow-yellow-500/50"
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 -skew-x-12 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-1000"></div>
-                    <span className="relative flex items-center gap-3">
-                      📊 <span>Buka Dashboard</span>
-                    </span>
-                  </Link>
-                  <button
-                    onClick={() => {
-                      localStorage.clear();
-                      window.location.reload();
-                    }}
-                    className="relative group border-2 border-red-500/70 hover:border-red-400 text-red-300 hover:text-red-200 px-8 py-4 rounded-2xl font-bold text-lg transition-all duration-300 transform hover:scale-105 backdrop-blur-sm hover:bg-red-500/10"
-                  >
-                    <span className="relative flex items-center gap-3">
-                      🚪 <span>Logout</span>
-                    </span>
-                  </button>
-                </div>
               </div>
             ) : (
               /* Message untuk user yang belum login */
@@ -494,5 +450,3 @@ export default function LandingPage() {
     </div>
   );
 }
-
-

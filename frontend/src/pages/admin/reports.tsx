@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import Header from '../../components/MainHeader';
 import { useAuth } from '../../contexts/AuthContext';
 import { useRouter } from 'next/router';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 // Interfaces untuk type safety
 interface UserProgress {
@@ -74,6 +76,9 @@ export default function AdminReports() {
     userProgress: []
   });
 
+  const [userRegistrationData, setUserRegistrationData] = useState<{date: string, count: number}[]>([]);
+  const [courseCompletionData, setCourseCompletionData] = useState<{courseTitle: string, completionRate: number}[]>([]);
+
   // Fetch statistics data
   const fetchStatistics = async () => {
     try {
@@ -81,8 +86,9 @@ export default function AdminReports() {
       setError('');
       
       const token = localStorage.getItem('cyber_token');
-      if (!token) {
-        setError('No authentication token found');
+      if (!token || token === 'null' || token === 'undefined') {
+        setError('No valid authentication token found');
+        router.push('/login');
         return;
       }
 
@@ -100,11 +106,60 @@ export default function AdminReports() {
 
       const statisticsData = await response.json();
       setReportData(statisticsData);
+      
+      // Fetch additional chart data
+      await fetchChartData(token);
     } catch (error) {
       console.error('Error fetching statistics:', error);
       setError('Failed to load statistics data');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Fetch chart data for user registration and course completion
+  const fetchChartData = async (token: string) => {
+    if (!token || token === 'null' || token === 'undefined') {
+      console.error('Invalid token provided to fetchChartData');
+      return;
+    }
+
+    try {
+      // Fetch user registration data
+      const userRegResponse = await fetch('/api/admin/user-registration-stats', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (userRegResponse.ok) {
+        const userRegData = await userRegResponse.json();
+        setUserRegistrationData(userRegData);
+      } else {
+        const errorData = await userRegResponse.json();
+        console.error('Error fetching user registration stats:', errorData);
+      }
+
+      // Fetch course completion data
+      const courseCompResponse = await fetch('/api/admin/course-completion-stats', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (courseCompResponse.ok) {
+        const courseCompData = await courseCompResponse.json();
+        setCourseCompletionData(courseCompData);
+      } else {
+        const errorData = await courseCompResponse.json();
+        console.error('Error fetching course completion stats:', errorData);
+      }
+    } catch (error) {
+      console.error('Error fetching chart data:', error);
     }
   };
 
@@ -117,9 +172,202 @@ export default function AdminReports() {
     fetchStatistics();
   }, [isAuthenticated, user, router]);
 
-  const exportReport = (format: 'excel' | 'pdf') => {
-    // Implementation for export functionality
-    alert(`Mengekspor laporan dalam format ${format.toUpperCase()}...`);
+  const exportReport = async (format: 'pdf') => {
+    if (format !== 'pdf') return;
+    
+    try {
+      // Show loading state
+      const originalText = 'Export PDF';
+      const exportButton = document.querySelector('button[onclick*="exportReport"]') as HTMLButtonElement;
+      if (exportButton) {
+        exportButton.textContent = 'Generating PDF...';
+        exportButton.disabled = true;
+      }
+
+      // Create PDF instance with better settings
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      
+      // Add TNI AU Logo space (if you have logo, uncomment and adjust)
+      // pdf.addImage(logoBase64, 'PNG', 20, 10, 30, 30);
+      
+      // Add header with better styling
+      pdf.setFontSize(18);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('LAPORAN CYBERSECURITY LMS', pageWidth / 2, 25, { align: 'center' });
+      
+      pdf.setFontSize(12);
+      pdf.setFont('helvetica', 'normal');
+      pdf.text('TNI AU Cyber Division', pageWidth / 2, 35, { align: 'center' });
+      
+      // Add line separator
+      pdf.setDrawColor(0, 102, 204);
+      pdf.setLineWidth(0.5);
+      pdf.line(20, 45, pageWidth - 20, 45);
+      
+      // Add report metadata
+      const currentDate = new Date().toLocaleDateString('id-ID', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      
+      pdf.setFontSize(10);
+      pdf.text(`Tanggal Generate: ${currentDate}`, 20, 55);
+      pdf.text(`Jenis Laporan: ${reportType}`, 20, 62);
+      pdf.text(`Periode: ${dateRange}`, 20, 69);
+      
+      // Overview Section
+      pdf.setFontSize(14);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('RINGKASAN STATISTIK', 20, 85);
+      
+      pdf.setFontSize(11);
+      pdf.setFont('helvetica', 'normal');
+      let yPos = 98;
+      
+      // Create a nice table for overview stats
+      const overviewData = [
+        ['Total Pengguna', reportData.overview.totalUsers.toString()],
+        ['Total Kursus', reportData.overview.totalCourses.toString()],
+        ['Total Enrollment', reportData.overview.totalEnrollments.toString()],
+        ['Total Quiz', reportData.overview.totalQuizzes.toString()]
+      ];
+      
+      // Table header
+      pdf.setFillColor(230, 230, 230);
+      pdf.rect(20, yPos - 5, 80, 10, 'F');
+      pdf.rect(100, yPos - 5, 60, 10, 'F');
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('Kategori', 25, yPos);
+      pdf.text('Jumlah', 105, yPos);
+      yPos += 12;
+      
+      // Table data
+      pdf.setFont('helvetica', 'normal');
+      overviewData.forEach(([category, value]) => {
+        pdf.text(category, 25, yPos);
+        pdf.text(value, 105, yPos);
+        yPos += 8;
+      });
+      
+      yPos += 15;
+      
+      // Course Completion Section
+      if (chartData.courseCompletion.length > 0) {
+        pdf.setFontSize(14);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('COMPLETION RATE PER KURSUS', 20, yPos);
+        yPos += 15;
+        
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'normal');
+        
+        chartData.courseCompletion.forEach((course) => {
+          if (yPos > pageHeight - 30) {
+            pdf.addPage();
+            yPos = 20;
+          }
+          
+          const completionBar = Math.floor(course.completionRate / 5); // Scale to fit
+          pdf.text(`${course.name}:`, 25, yPos);
+          pdf.text(`${course.completionRate}%`, 25, yPos + 7);
+          
+          // Draw completion bar
+          pdf.setFillColor(76, 175, 80);
+          pdf.rect(25, yPos + 2, completionBar, 3, 'F');
+          pdf.setDrawColor(200, 200, 200);
+          pdf.rect(25, yPos + 2, 20, 3);
+          
+          yPos += 18;
+        });
+        
+        yPos += 10;
+      }
+      
+      // User Registration Section
+      if (chartData.userRegistration.length > 0) {
+        if (yPos > pageHeight - 80) {
+          pdf.addPage();
+          yPos = 20;
+        }
+        
+        pdf.setFontSize(14);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('STATISTIK PENDAFTARAN PENGGUNA', 20, yPos);
+        yPos += 15;
+        
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'normal');
+        
+        chartData.userRegistration.forEach((data) => {
+          pdf.text(`${data.month}: ${data.users} pengguna baru`, 25, yPos);
+          yPos += 8;
+        });
+      }
+      
+      // Add footer on last page
+      const totalPages = pdf.internal.pages.length - 1;
+      for (let i = 1; i <= totalPages; i++) {
+        pdf.setPage(i);
+        pdf.setFontSize(8);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text(`Halaman ${i} dari ${totalPages}`, pageWidth - 40, pageHeight - 15);
+        pdf.text('Generated by CyberAware AU - TNI AU Cyber Division', 20, pageHeight - 15);
+        pdf.text(`© ${new Date().getFullYear()} TNI AU. All rights reserved.`, 20, pageHeight - 8);
+      }
+      
+      // Generate filename and save
+      const fileName = `Laporan_CyberAware_${reportType.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+      pdf.save(fileName);
+      
+      // Show success notification
+      const notification = document.createElement('div');
+      notification.innerHTML = `
+        <div style="position: fixed; top: 20px; right: 20px; background: #10B981; color: white; padding: 16px 24px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); z-index: 1000; font-family: system-ui;">
+          ✅ PDF berhasil diunduh!<br>
+          <small>File: ${fileName}</small>
+        </div>
+      `;
+      document.body.appendChild(notification);
+      
+      setTimeout(() => {
+        document.body.removeChild(notification);
+      }, 3000);
+      
+      // Reset button
+      if (exportButton) {
+        exportButton.textContent = originalText;
+        exportButton.disabled = false;
+      }
+      
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      
+      // Error notification
+      const errorNotification = document.createElement('div');
+      errorNotification.innerHTML = `
+        <div style="position: fixed; top: 20px; right: 20px; background: #EF4444; color: white; padding: 16px 24px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); z-index: 1000; font-family: system-ui;">
+          ❌ Gagal membuat PDF<br>
+          <small>Silakan coba lagi</small>
+        </div>
+      `;
+      document.body.appendChild(errorNotification);
+      
+      setTimeout(() => {
+        document.body.removeChild(errorNotification);
+      }, 3000);
+      
+      // Reset button
+      const exportButton = document.querySelector('button[onclick*="exportReport"]') as HTMLButtonElement;
+      if (exportButton) {
+        exportButton.textContent = 'Export PDF';
+        exportButton.disabled = false;
+      }
+    }
   };
 
   if (!isAuthenticated || user?.role !== 'admin') {
@@ -184,22 +432,15 @@ export default function AdminReports() {
               Monitor performa dan aktivitas platform pembelajaran
             </p>
             
-            <div className="mt-12 flex flex-col sm:flex-row gap-4 justify-center">
-              <button
-                onClick={() => exportReport('excel')}
-                className="group relative inline-flex items-center px-6 py-3 bg-gradient-to-r from-emerald-600/20 to-emerald-700/20 backdrop-blur-sm border border-emerald-500/30 rounded-xl text-emerald-400 hover:text-white hover:border-emerald-400/50 transition-all duration-300"
-              >
-                <span className="text-xl mr-3">📊</span>
-                Export Excel
-              </button>
+            <div className="mt-12 flex justify-center">
               <button
                 onClick={() => exportReport('pdf')}
-                className="group relative inline-flex items-center px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 rounded-xl font-semibold text-white shadow-xl shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all duration-300 transform hover:scale-105 hover:-translate-y-1"
+                className="group relative inline-flex items-center px-8 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 rounded-xl font-semibold text-white shadow-xl shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all duration-300 transform hover:scale-105 hover:-translate-y-1"
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-xl blur opacity-30 group-hover:opacity-50 transition-opacity duration-300"></div>
                 <span className="relative z-10 flex items-center">
                   <span className="text-xl mr-3">📄</span>
-                  Export PDF
+                  Export PDF Report
                 </span>
               </button>
             </div>
@@ -320,17 +561,94 @@ export default function AdminReports() {
 
               {/* Charts Section */}
               <div className="grid md:grid-cols-2 gap-8">
+                {/* User Registration Chart */}
                 <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/30">
-                  <h3 className="text-xl font-semibold text-white mb-6">Pendaftaran Pengguna (30 hari)</h3>
-                  <div className="h-64 bg-gradient-to-t from-slate-700/20 to-transparent rounded-xl flex items-center justify-center">
-                    <p className="text-gray-400">Chart: User Registration Trend</p>
+                  <h3 className="text-xl font-semibold text-white mb-6 flex items-center">
+                    <span className="w-6 h-6 bg-gradient-to-r from-blue-400 to-blue-600 rounded-lg flex items-center justify-center mr-3">
+                      <span className="text-white text-sm">📈</span>
+                    </span>
+                    Pendaftaran Pengguna (30 hari)
+                  </h3>
+                  <div className="h-64 relative">
+                    {userRegistrationData.length > 0 ? (
+                      <div className="space-y-3 h-full overflow-y-auto">
+                        {userRegistrationData.slice(0, 8).map((data, index) => (
+                          <div key={index} className="flex items-center justify-between p-3 bg-slate-700/30 rounded-lg hover:bg-slate-600/30 transition-colors">
+                            <span className="text-gray-300 text-sm">{new Date(data.date).toLocaleDateString('id-ID')}</span>
+                            <div className="flex items-center space-x-3">
+                              <div className="w-24 bg-slate-600 rounded-full h-2">
+                                <div 
+                                  className="bg-gradient-to-r from-blue-400 to-blue-600 h-2 rounded-full"
+                                  style={{ width: `${Math.min((data.count / Math.max(...userRegistrationData.map(d => d.count))) * 100, 100)}%` }}
+                                ></div>
+                              </div>
+                              <span className="text-blue-400 font-semibold text-sm w-8">{data.count}</span>
+                            </div>
+                          </div>
+                        ))}
+                        <div className="text-center pt-4">
+                          <p className="text-gray-400 text-sm">
+                            Total: {userRegistrationData.reduce((sum, d) => sum + d.count, 0)} pengguna baru
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="h-full bg-gradient-to-t from-slate-700/20 to-transparent rounded-xl flex flex-col items-center justify-center">
+                        <div className="w-16 h-16 bg-slate-600/30 rounded-full flex items-center justify-center mb-4">
+                          <span className="text-2xl opacity-50">📊</span>
+                        </div>
+                        <p className="text-gray-400 mb-2">Belum ada data pendaftaran</p>
+                        <p className="text-gray-500 text-sm">Data akan muncul setelah ada pengguna baru</p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
+                {/* Course Completion Chart */}
                 <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/30">
-                  <h3 className="text-xl font-semibold text-white mb-6">Completion Rate per Kursus</h3>
-                  <div className="h-64 bg-gradient-to-t from-slate-700/20 to-transparent rounded-xl flex items-center justify-center">
-                    <p className="text-gray-400">Chart: Course Completion Rates</p>
+                  <h3 className="text-xl font-semibold text-white mb-6 flex items-center">
+                    <span className="w-6 h-6 bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-lg flex items-center justify-center mr-3">
+                      <span className="text-white text-sm">🎯</span>
+                    </span>
+                    Completion Rate per Kursus
+                  </h3>
+                  <div className="h-64 relative">
+                    {courseCompletionData.length > 0 ? (
+                      <div className="space-y-4 h-full overflow-y-auto">
+                        {courseCompletionData.map((course, index) => (
+                          <div key={index} className="p-4 bg-slate-700/30 rounded-lg hover:bg-slate-600/30 transition-colors">
+                            <div className="flex items-center justify-between mb-2">
+                              <h4 className="text-white font-medium text-sm truncate flex-1 mr-4">{course.courseTitle}</h4>
+                              <span className="text-emerald-400 font-bold text-lg">{course.completionRate}%</span>
+                            </div>
+                            <div className="w-full bg-slate-600 rounded-full h-3">
+                              <div 
+                                className={`h-3 rounded-full transition-all duration-500 ${
+                                  course.completionRate >= 80 ? 'bg-gradient-to-r from-emerald-400 to-green-500' :
+                                  course.completionRate >= 60 ? 'bg-gradient-to-r from-yellow-400 to-orange-500' :
+                                  'bg-gradient-to-r from-red-400 to-red-600'
+                                }`}
+                                style={{ width: `${course.completionRate}%` }}
+                              ></div>
+                            </div>
+                            <div className="flex justify-between text-xs text-gray-400 mt-1">
+                              <span>
+                                {course.completionRate >= 80 ? '🟢 Excellent' :
+                                 course.completionRate >= 60 ? '🟡 Good' : '🔴 Needs Improvement'}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="h-full bg-gradient-to-t from-slate-700/20 to-transparent rounded-xl flex flex-col items-center justify-center">
+                        <div className="w-16 h-16 bg-slate-600/30 rounded-full flex items-center justify-center mb-4">
+                          <span className="text-2xl opacity-50">🎯</span>
+                        </div>
+                        <p className="text-gray-400 mb-2">Belum ada data completion</p>
+                        <p className="text-gray-500 text-sm">Data akan muncul setelah ada enrollment</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

@@ -188,22 +188,40 @@ export default function AdminCourses() {
       {/* Futuristic Stats Grid */}
       <section className="py-8 relative z-10">
         <div className="container mx-auto px-4">
-          <div className="grid md:grid-cols-3 gap-8 mb-8 max-w-4xl mx-auto">
-            <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-8 rounded-2xl border border-cyan-500/30 hover:border-cyan-400 transition-all duration-300 hover:shadow-2xl hover:shadow-cyan-500/20">
+          <div className="grid md:grid-cols-4 gap-6 mb-8">
+            <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-cyan-500/30 hover:border-cyan-400 transition-all duration-300 hover:shadow-2xl hover:shadow-cyan-500/20">
               <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative z-10 text-center">
-                <div className="text-5xl mb-3">📊</div>
-                <p className="text-5xl font-bold text-cyan-400 mb-2 animate-pulse">{courses.length}</p>
-                <p className="text-cyan-300 text-base uppercase tracking-wider font-semibold">Total Courses</p>
+                <div className="text-4xl mb-2">📊</div>
+                <p className="text-4xl font-bold text-cyan-400 mb-1 animate-pulse">{courses.length}</p>
+                <p className="text-cyan-300 text-sm uppercase tracking-wider">Total Courses</p>
               </div>
             </div>
             
-            <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-8 rounded-2xl border border-yellow-500/30 hover:border-yellow-400 transition-all duration-300 hover:shadow-2xl hover:shadow-yellow-500/20">
-              <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+            <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-blue-500/30 hover:border-blue-400 transition-all duration-300 hover:shadow-2xl hover:shadow-blue-500/20">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative z-10 text-center">
                 <div className="text-4xl mb-2">�</div>
-                <p className="text-4xl font-bold text-blue-400 mb-1 animate-pulse">{courses.filter(c => c.chapters.length > 0).length}</p>
-                <p className="text-blue-300 text-sm uppercase tracking-wider">With Content</p>
+                <p className="text-4xl font-bold text-blue-400 mb-1 animate-pulse">{courses.reduce((sum, c) => sum + c._count.chapters, 0)}</p>
+                <p className="text-blue-300 text-sm uppercase tracking-wider">Total Chapters</p>
+              </div>
+            </div>
+            
+            <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-yellow-500/30 hover:border-yellow-400 transition-all duration-300 hover:shadow-2xl hover:shadow-yellow-500/20">
+              <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <div className="relative z-10 text-center">
+                <div className="text-4xl mb-2">❓</div>
+                <p className="text-4xl font-bold text-yellow-400 mb-1 animate-pulse">{courses.reduce((sum, c) => sum + c._count.quizzes, 0)}</p>
+                <p className="text-yellow-300 text-sm uppercase tracking-wider">Total Quizzes</p>
+              </div>
+            </div>
+            
+            <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-purple-500/30 hover:border-purple-400 transition-all duration-300 hover:shadow-2xl hover:shadow-purple-500/20">
+              <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <div className="relative z-10 text-center">
+                <div className="text-4xl mb-2">👥</div>
+                <p className="text-4xl font-bold text-purple-400 mb-1 animate-pulse">{courses.reduce((sum, c) => sum + c._count.enrollments, 0)}</p>
+                <p className="text-purple-300 text-sm uppercase tracking-wider">Total Enrollments</p>
               </div>
             </div>
           </div>
