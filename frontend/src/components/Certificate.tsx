@@ -32,72 +32,272 @@ const Certificate: React.FC<CertificateProps> = ({
 
   const downloadCertificate = () => {
     if (certificateRef.current) {
-      // For now, we'll create a simple download - in production, you'd generate a PDF
-      const element = certificateRef.current
-      const printWindow = window.open('', '_blank')
+      // Create certificate HTML content - Same as dashboard template
+      const certificateHTML = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <title>Sertifikat - ${courseTitle}</title>
+          <style>
+            @page {
+              size: A4 portrait;
+              margin: 0.5in;
+            }
+            body {
+              font-family: 'Times New Roman', serif;
+              margin: 0;
+              padding: 0;
+              background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 50%, #1e40af 100%);
+              color: #333;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              min-height: 100vh;
+              box-sizing: border-box;
+            }
+            .certificate {
+              background: white;
+              width: 100%;
+              max-width: 700px;
+              padding: 30px;
+              text-align: center;
+              border: 6px solid #1e40af;
+              border-radius: 15px;
+              box-shadow: 0 0 20px rgba(0,0,0,0.3);
+              position: relative;
+              min-height: 9in;
+              display: flex;
+              flex-direction: column;
+              justify-content: space-between;
+            }
+            .certificate::before {
+              content: '';
+              position: absolute;
+              top: 15px;
+              left: 15px;
+              right: 15px;
+              bottom: 15px;
+              border: 2px solid #fbbf24;
+              border-radius: 10px;
+            }
+            .header {
+              margin-bottom: 20px;
+            }
+            .logo {
+              width: 60px;
+              height: 60px;
+              margin: 0 auto 15px;
+              background: #1e40af;
+              border-radius: 50%;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              color: white;
+              font-size: 24px;
+              font-weight: bold;
+            }
+            .title {
+              font-size: 36px;
+              font-weight: bold;
+              color: #1e40af;
+              margin-bottom: 8px;
+              text-transform: uppercase;
+              letter-spacing: 2px;
+            }
+            .subtitle {
+              font-size: 14px;
+              color: #6b7280;
+              margin-bottom: 25px;
+            }
+            .content {
+              flex: 1;
+              display: flex;
+              flex-direction: column;
+              justify-content: center;
+            }
+            .recipient {
+              font-size: 18px;
+              margin-bottom: 10px;
+              color: #374151;
+            }
+            .name {
+              font-size: 28px;
+              font-weight: bold;
+              color: #1e40af;
+              margin: 15px 0;
+              text-decoration: underline;
+              text-decoration-color: #fbbf24;
+            }
+            .course-info {
+              font-size: 16px;
+              margin: 20px 0;
+              color: #374151;
+              line-height: 1.4;
+            }
+            .course-title {
+              font-weight: bold;
+              color: #1e40af;
+              font-size: 18px;
+            }
+            .completion-grid {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 10px;
+              margin: 20px 0;
+              font-size: 12px;
+              background: #f9fafb;
+              padding: 15px;
+              border-radius: 8px;
+              border-left: 4px solid #10b981;
+            }
+            .completion-item {
+              text-align: left;
+              padding: 2px 0;
+            }
+            .completion-item strong {
+              color: #1e40af;
+            }
+            .motto {
+              font-style: italic;
+              color: #fbbf24;
+              font-size: 16px;
+              margin: 15px 0;
+              font-weight: bold;
+            }
+            .footer {
+              margin-top: 20px;
+            }
+            .date {
+              font-size: 12px;
+              color: #6b7280;
+              margin-bottom: 15px;
+            }
+            .signature-section {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 20px;
+              margin-top: 15px;
+            }
+            .signature {
+              text-align: center;
+              border-top: 2px solid #374151;
+              padding-top: 8px;
+              font-size: 12px;
+            }
+            .signature-title {
+              font-weight: bold;
+              color: #1e40af;
+            }
+            .watermark {
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%) rotate(-45deg);
+              font-size: 80px;
+              color: rgba(30, 64, 175, 0.03);
+              font-weight: bold;
+              z-index: 1;
+              pointer-events: none;
+            }
+            @media print {
+              body {
+                background: white;
+              }
+              .certificate {
+                box-shadow: none;
+                border: 3px solid #1e40af;
+                min-height: auto;
+                height: auto;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="certificate">
+            <div class="watermark">TNI AU</div>
+            
+            <div class="header">
+              <div class="logo">🛡️</div>
+              <div class="title">SERTIFIKAT</div>
+              <div class="subtitle">Tentara Nasional Indonesia Angkatan Udara</div>
+            </div>
+            
+            <div class="content">
+              <div class="recipient">Dengan ini menyatakan bahwa</div>
+              
+              <div class="name">${user?.rank || 'Kolonel'} ${user?.name || 'User Demo TNI AU'}</div>
+              
+              <div class="course-info">
+                telah berhasil menyelesaikan kursus<br>
+                <span class="course-title">"${courseTitle}"</span><br>
+                dalam program Cyber-Aware TNI AU
+              </div>
+              
+              <div class="completion-grid">
+                <div class="completion-item"><strong>✅ Status:</strong> Lulus dengan nilai sempurna</div>
+                <div class="completion-item"><strong>📅 Tanggal Selesai:</strong> ${formatDate(completedDate)}</div>
+                <div class="completion-item"><strong>🎯 Progress:</strong> 100% (Completed)</div>
+                <div class="completion-item"><strong>🏛️ Unit:</strong> ${user?.unit || 'Skadron 1 Lanud Halim'}</div>
+                <div class="completion-item"><strong>📋 Kategori:</strong> Cyber Security</div>
+                <div class="completion-item"><strong>📊 Level:</strong> Pemula</div>
+              </div>
+              
+              <div class="motto">"Swa Bhuwana Paksa"</div>
+            </div>
+            
+            <div class="footer">
+              <div class="date">
+                Diterbitkan pada ${new Date().toLocaleDateString('id-ID')}<br>
+                <small>ID Sertifikat: TNI-AU-${courseId}-${Date.now()}</small>
+              </div>
+              
+              <div class="signature-section">
+                <div class="signature">
+                  <div class="signature-title">Kepala Bagian Pendidikan</div>
+                  <div>TNI AU</div>
+                </div>
+                <div class="signature">
+                  <div class="signature-title">Komandan</div>
+                  <div>Cyber-Aware TNI AU</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </body>
+        </html>
+      `;
+
+      // Create a new window/tab for printing
+      const printWindow = window.open('', '_blank');
       if (printWindow) {
-        printWindow.document.write(`
-          <html>
-            <head>
-              <title>Sertifikat - ${courseTitle}</title>
-              <style>
-                body { 
-                  margin: 0; 
-                  padding: 20px; 
-                  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-                  background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
-                  color: white;
-                  min-height: 100vh;
-                }
-                .certificate-container {
-                  max-width: 800px;
-                  margin: 0 auto;
-                  background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%);
-                  border: 3px solid #fbbf24;
-                  border-radius: 20px;
-                  padding: 40px;
-                  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
-                  position: relative;
-                  overflow: hidden;
-                }
-                .certificate-container::before {
-                  content: '';
-                  position: absolute;
-                  top: -50%;
-                  left: -50%;
-                  width: 200%;
-                  height: 200%;
-                  background: repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg, rgba(59, 130, 246, 0.1) 2deg, transparent 4deg);
-                  animation: rotate 20s linear infinite;
-                }
-                @keyframes rotate { to { transform: rotate(360deg); } }
-                .certificate-content { position: relative; z-index: 10; }
-                .header { text-align: center; margin-bottom: 40px; }
-                .logo { font-size: 48px; margin-bottom: 20px; }
-                .title { font-size: 36px; font-weight: bold; color: #fbbf24; margin-bottom: 10px; }
-                .subtitle { font-size: 20px; color: #cbd5e1; }
-                .main-content { text-align: center; margin: 40px 0; }
-                .recipient { font-size: 24px; margin: 20px 0; color: #e2e8f0; }
-                .course-title { font-size: 28px; font-weight: bold; color: #3b82f6; margin: 30px 0; text-transform: uppercase; }
-                .description { font-size: 16px; color: #cbd5e1; margin: 20px 0; line-height: 1.6; }
-                .footer { display: flex; justify-content: space-between; margin-top: 60px; padding-top: 30px; border-top: 2px solid #fbbf24; }
-                .signature { text-align: center; flex: 1; }
-                .signature-line { border-top: 2px solid #cbd5e1; margin-top: 40px; padding-top: 10px; font-size: 14px; color: #94a3b8; }
-                .cert-id { position: absolute; bottom: 20px; right: 20px; font-size: 12px; color: #64748b; }
-                @media print {
-                  body { background: white !important; color: black !important; }
-                  .certificate-container { border-color: #000 !important; }
-                  .title, .course-title { color: #000 !important; }
-                }
-              </style>
-            </head>
-            <body>
-              ${element.innerHTML}
-            </body>
-          </html>
-        `)
-        printWindow.document.close()
-        printWindow.print()
+        printWindow.document.write(certificateHTML);
+        printWindow.document.close();
+        
+        // Wait for content to load then print
+        printWindow.onload = () => {
+          setTimeout(() => {
+            printWindow.print();
+            // Show success message
+            setTimeout(() => {
+              alert('🎉 Sertifikat berhasil dibuat! Silakan simpan atau print dari dialog browser.');
+              printWindow.close();
+            }, 1000);
+          }, 500);
+        };
+      } else {
+        // Fallback: download as HTML file
+        const blob = new Blob([certificateHTML], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Sertifikat_${courseTitle.replace(/\s+/g, '_')}_${user?.name?.replace(/\s+/g, '_') || 'User'}.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        alert('🎉 Sertifikat berhasil diunduh sebagai file HTML! Buka file tersebut di browser dan print sebagai PDF.');
       }
     }
   }
@@ -129,91 +329,70 @@ const Certificate: React.FC<CertificateProps> = ({
         <div className="p-8">
           <div 
             ref={certificateRef}
-            className="certificate-container bg-gradient-to-br from-gray-800 via-blue-800 to-purple-800 border-4 border-yellow-400 rounded-2xl p-12 relative overflow-hidden"
+            className="bg-white border-2 border-blue-800 rounded-lg p-6 relative max-w-2xl mx-auto"
           >
-            {/* Animated Background */}
-            <div className="absolute inset-0 opacity-10">
-              <div className="absolute top-10 left-10 w-32 h-32 bg-blue-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse"></div>
-              <div className="absolute top-20 right-10 w-32 h-32 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse animation-delay-2000"></div>
-              <div className="absolute bottom-10 left-20 w-32 h-32 bg-cyan-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse animation-delay-4000"></div>
+            {/* Header */}
+            <div className="text-center mb-6">
+              <div className="w-12 h-12 bg-blue-800 rounded-full flex items-center justify-center mx-auto mb-3">
+                <span className="text-white text-xl">🛡️</span>
+              </div>
+              <h1 className="text-2xl font-bold text-blue-800 uppercase tracking-wider">SERTIFIKAT</h1>
+              <p className="text-xs text-gray-600 mt-1">Tentara Nasional Indonesia Angkatan Udara</p>
             </div>
 
-            <div className="certificate-content relative z-10">
-              {/* Header */}
-              <div className="header text-center mb-12">
-                <div className="logo text-6xl mb-6">🛡️</div>
-                <h1 className="title text-4xl font-bold bg-gradient-to-r from-yellow-400 via-yellow-300 to-yellow-200 bg-clip-text text-transparent mb-4">
-                  SERTIFIKAT KELULUSAN
-                </h1>
-                <div className="subtitle text-xl text-blue-300">
-                  CYBER SECURITY CERTIFICATION
-                </div>
-                <div className="text-lg text-gray-400 mt-2">
-                  TNI Angkatan Udara - Cyber Aware Program
-                </div>
+            {/* Content */}
+            <div className="text-center space-y-4">
+              <p className="text-sm text-gray-700">Dengan ini menyatakan bahwa</p>
+              
+              <div className="text-xl font-bold text-blue-800 underline decoration-yellow-500 decoration-2">
+                {user?.rank || 'Kolonel'} {user?.name || 'User Demo TNI AU'}
+              </div>
+              
+              <div className="text-sm text-gray-700 leading-relaxed">
+                telah berhasil menyelesaikan kursus<br />
+                <span className="font-bold text-blue-800 text-base">"{courseTitle}"</span><br />
+                dalam program Cyber-Aware TNI AU
               </div>
 
-              {/* Main Content */}
-              <div className="main-content text-center">
-                <div className="text-xl text-gray-300 mb-6">
-                  Dengan ini menyatakan bahwa
-                </div>
-                
-                <div className="recipient text-3xl font-bold text-white mb-8 p-4 bg-gradient-to-r from-blue-600/30 to-purple-600/30 rounded-xl border border-blue-500/30">
-                  {user?.rank || 'Letnan'} {user?.name || 'Demo User TNI AU'}
-                </div>
-
-                <div className="text-xl text-gray-300 mb-6">
-                  telah berhasil menyelesaikan kursus
-                </div>
-
-                <div className="course-title text-3xl font-bold bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-500 bg-clip-text text-transparent mb-8 p-4 bg-gradient-to-r from-gray-700/50 to-gray-800/50 rounded-xl border border-cyan-500/30">
-                  {courseTitle}
-                </div>
-
-                <div className="description text-lg text-gray-300 leading-relaxed max-w-2xl mx-auto">
-                  Peserta telah menunjukkan kompetensi dan dedikasi dalam mempelajari materi keamanan siber sesuai dengan standar kurikulum TNI AU. Sertifikat ini diberikan sebagai pengakuan atas pencapaian dan komitmen dalam meningkatkan kemampuan cyber security.
-                </div>
-
-                <div className="mt-8 text-lg text-yellow-400 font-semibold">
-                  Tanggal Kelulusan: {formatDate(completedDate)}
-                </div>
+              {/* Completion Info Grid */}
+              <div className="grid grid-cols-2 gap-2 bg-gray-50 p-3 rounded-lg border-l-4 border-green-500 text-xs">
+                <div className="text-left"><strong className="text-blue-800">✅ Status:</strong> Lulus dengan nilai sempurna</div>
+                <div className="text-left"><strong className="text-blue-800">📅 Tanggal Selesai:</strong> {formatDate(completedDate)}</div>
+                <div className="text-left"><strong className="text-blue-800">🎯 Progress:</strong> 100% (Completed)</div>
+                <div className="text-left"><strong className="text-blue-800">🏛️ Unit:</strong> {user?.unit || 'Skadron 1 Lanud Halim'}</div>
+                <div className="text-left"><strong className="text-blue-800">📋 Kategori:</strong> Cyber Security</div>
+                <div className="text-left"><strong className="text-blue-800">📊 Level:</strong> Pemula</div>
               </div>
 
-              {/* Footer */}
-              <div className="footer flex justify-between items-end mt-16 pt-8 border-t-2 border-yellow-400/50">
-                <div className="signature text-center flex-1">
-                  <div className="text-lg font-semibold text-white mb-12">Kepala Program Cyber Aware</div>
-                  <div className="signature-line border-t-2 border-gray-400 pt-3 text-sm text-gray-400">
-                    TNI AU Cyber Command
-                  </div>
+              <div className="text-yellow-500 font-bold italic text-sm mt-4">
+                "Swa Bhuwana Paksa"
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="mt-6 text-center">
+              <div className="text-xs text-gray-500 mb-3">
+                Diterbitkan pada {new Date().toLocaleDateString('id-ID')}<br />
+                <small>ID Sertifikat: TNI-AU-{courseId}-{Date.now()}</small>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4 mt-4">
+                <div className="text-center border-t-2 border-gray-900 pt-2 text-xs">
+                  <div className="font-bold text-blue-800">Kepala Bagian Pendidikan</div>
+                  <div>TNI AU</div>
                 </div>
-                
-                <div className="text-center mx-8">
-                  <div className="w-24 h-24 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center text-2xl font-bold text-blue-900 mb-4">
-                    TNI AU
-                  </div>
-                  <div className="text-sm text-gray-400">Sertifikat Resmi</div>
-                </div>
-                
-                <div className="signature text-center flex-1">
-                  <div className="text-lg font-semibold text-white mb-12">Instruktur Kursus</div>
-                  <div className="signature-line border-t-2 border-gray-400 pt-3 text-sm text-gray-400">
-                    Tim Instruktur Cyber Security
-                  </div>
+                <div className="text-center border-t-2 border-gray-900 pt-2 text-xs">
+                  <div className="font-bold text-blue-800">Komandan</div>
+                  <div>Cyber-Aware TNI AU</div>
                 </div>
               </div>
+            </div>
 
-              {/* Certificate ID */}
-              <div className="cert-id absolute bottom-6 right-6 text-xs text-gray-500 font-mono">
-                ID: {generateCertificateId()}
+            {/* Watermark */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="text-6xl text-blue-800 opacity-5 transform rotate-45 font-bold">
+                TNI AU
               </div>
-
-              {/* Decorative Elements */}
-              <div className="absolute top-6 left-6 w-12 h-12 border-l-4 border-t-4 border-yellow-400 rounded-tl-lg"></div>
-              <div className="absolute top-6 right-6 w-12 h-12 border-r-4 border-t-4 border-yellow-400 rounded-tr-lg"></div>
-              <div className="absolute bottom-6 left-6 w-12 h-12 border-l-4 border-b-4 border-yellow-400 rounded-bl-lg"></div>
-              <div className="absolute bottom-6 right-6 w-12 h-12 border-r-4 border-b-4 border-yellow-400 rounded-br-lg"></div>
             </div>
           </div>
         </div>

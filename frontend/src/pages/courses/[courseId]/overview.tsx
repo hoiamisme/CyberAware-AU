@@ -257,11 +257,10 @@ export default function CourseOverview() {
                 </button>
               </Link>
             </div>
+            </div>
           </div>
         </div>
-      </section>
-
-      {/* Course Content Overview */}
+      </section>      {/* Course Content Overview */}
       <section className="py-16 bg-gray-50">
         <div className="container mx-auto px-4">
           <div className="max-w-6xl mx-auto">
@@ -386,6 +385,6 @@ export default function CourseOverview() {
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

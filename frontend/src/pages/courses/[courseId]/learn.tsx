@@ -317,10 +317,10 @@ return (
               {/* ...other sidebar content... */}
             </div>
           </div>
-          {/* ...main content area... */}
-        <div className="lg:col-span-3">
-          {/* Main Content: Quiz or Quiz Result */}
-          {!showQuizResult ? (
+          {/* Main Content Area */}
+          <div className="lg:col-span-3">
+            {/* Main Content: Quiz or Quiz Result */}
+            {!showQuizResult ? (
             <div className="space-y-6">
               {currentQuiz && (
                 <div className="p-6 border border-gray-200 rounded-lg">
@@ -426,8 +426,7 @@ return (
         </div>
       </div>
     </div>
-      </div>
-    </div>
+  </div>
   </div>
 );
 }

@@ -54,6 +54,7 @@ export default function CourseDetail() {
   const [enrollmentId, setEnrollmentId] = useState<number | null>(null);
   const [showCertificate, setShowCertificate] = useState(false);
   const [certificate, setCertificate] = useState<any>(null);
+  const [showEnrollmentPopup, setShowEnrollmentPopup] = useState(false);
   const { isAuthenticated, user } = useAuth();
 
   // Function to check if user can access a chapter
@@ -244,6 +245,33 @@ export default function CourseDetail() {
       }
     } catch (error) {
       console.error('Error updating progress:', error);
+    }
+  };
+
+  const handleNextChapter = () => {
+    // Check if user is enrolled
+    if (!isAuthenticated || !isEnrolled) {
+      setShowEnrollmentPopup(true);
+      return;
+    }
+
+    // If enrolled, proceed with normal navigation
+    const currentIndex = course?.chapters?.findIndex(ch => ch.id === activeChapter) || 0;
+    if (currentIndex < (course?.chapters?.length || 0) - 1 && course?.chapters) {
+      const nextChapter = course.chapters[currentIndex + 1];
+      handleChapterChange(nextChapter.id);
+    }
+  };
+
+  const handleEnrollNow = () => {
+    setShowEnrollmentPopup(false);
+    // Redirect to enrollment or registration page
+    if (!isAuthenticated) {
+      router.push('/login');
+    } else {
+      // If authenticated but not enrolled, show enrollment option
+      // You can implement enrollment logic here
+      alert('Fitur pendaftaran akan segera tersedia!');
     }
   };
 
@@ -693,19 +721,24 @@ export default function CourseDetail() {
                           </button>
                         );
                       } else {
+                        const isBlocked = !isAuthenticated || !isEnrolled;
                         return (
                           <button
-                            className="flex items-center gap-3 bg-gradient-to-r from-blue-500 to-cyan-600 text-white px-6 py-4 rounded-xl hover:from-blue-600 hover:to-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed font-bold transform hover:scale-105 transition-all duration-300 shadow-xl"
-                            disabled={isLastChapter}
-                            onClick={() => {
-                              if (currentIndex < (course.chapters?.length || 0) - 1 && course.chapters) {
-                                const nextChapter = course.chapters[currentIndex + 1];
-                                handleChapterChange(nextChapter.id);
-                              }
-                            }}
+                            className={`flex items-center gap-3 px-6 py-4 rounded-xl font-bold transform transition-all duration-300 shadow-xl ${
+                              isBlocked 
+                                ? 'bg-gradient-to-r from-gray-500 to-gray-600 text-gray-300 hover:from-gray-600 hover:to-gray-700 cursor-pointer' 
+                                : isLastChapter
+                                  ? 'bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:from-blue-600 hover:to-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed'
+                                  : 'bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:from-blue-600 hover:to-cyan-700 hover:scale-105'
+                            }`}
+                            disabled={!isBlocked && isLastChapter}
+                            onClick={handleNextChapter}
                           >
-                            <span>Next Chapter</span>
-                            <span className="text-xl">➡️</span>
+                            {isBlocked && (
+                              <span className="text-xl">🔒</span>
+                            )}
+                            <span>{isBlocked ? 'Daftar Kursus' : 'Next Chapter'}</span>
+                            <span className="text-xl">{isBlocked ? '📚' : '➡️'}</span>
                           </button>
                         );
                       }
@@ -873,6 +906,37 @@ export default function CourseDetail() {
           courseId={course.id}
           onClose={() => setShowCertificate(false)}
         />
+      )}
+
+      {/* Enrollment Popup Modal */}
+      {showEnrollmentPopup && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-8 max-w-md w-full border border-cyan-500/30 shadow-2xl animate-in zoom-in duration-300">
+            <div className="text-center">
+              <div className="text-6xl mb-4">🔒</div>
+              <h3 className="text-2xl font-bold text-white mb-3">Kursus Terkunci</h3>
+              <p className="text-gray-300 mb-6 leading-relaxed">
+                Untuk mengakses bab selanjutnya, Anda perlu mendaftar kursus ini terlebih dahulu.
+              </p>
+              
+              <div className="flex flex-col gap-3">
+                <button
+                  onClick={handleEnrollNow}
+                  className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white py-3 px-6 rounded-xl font-bold hover:from-cyan-600 hover:to-blue-700 transform hover:scale-105 transition-all duration-300 shadow-lg"
+                >
+                  {!isAuthenticated ? 'Login & Daftar Kursus' : 'Daftar Kursus Sekarang'}
+                </button>
+                
+                <button
+                  onClick={() => setShowEnrollmentPopup(false)}
+                  className="w-full bg-gradient-to-r from-gray-600 to-gray-700 text-gray-200 py-3 px-6 rounded-xl font-bold hover:from-gray-500 hover:to-gray-600 transition-all duration-300"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );
