@@ -5,6 +5,7 @@
 ### 🔧 **Masalah JWT Expired yang Diperbaiki:**
 
 1. **JWT Token Expired Error** ❌ → ✅ **FIXED**
+
    ```
    JWT verification failed: TokenExpiredError: jwt expired
    expiredAt: 2025-09-09T03:35:47.000Z
@@ -19,6 +20,7 @@
 ### 🚀 **Solusi yang Diimplementasikan:**
 
 #### 1. **Enhanced Token Utilities (`src/utils/tokenUtils.ts`)**
+
 ```typescript
 // Detailed error handling untuk JWT errors
 export interface TokenValidationResult {
@@ -31,49 +33,54 @@ export interface TokenValidationResult {
 ```
 
 #### 2. **Improved Authentication Middleware (`src/lib/auth.ts`)**
+
 ```typescript
 // Enhanced error responses dengan specific error codes
-return res.status(statusCode).json({ 
+return res.status(statusCode).json({
   error: result.error, // TOKEN_EXPIRED, INVALID_TOKEN, etc.
   message: result.message,
-  code: 'AUTH_002', // Specific auth error codes
-  expiredAt: result.expiredAt
+  code: "AUTH_002", // Specific auth error codes
+  expiredAt: result.expiredAt,
 });
 ```
 
 #### 3. **Auto-Refresh API System (`src/lib/api.ts`)**
+
 ```typescript
 // Automatic token refresh on expiry
-if (parsedError.error === 'TOKEN_EXPIRED' && token) {
-  console.log('Token expired, attempting refresh...');
+if (parsedError.error === "TOKEN_EXPIRED" && token) {
+  console.log("Token expired, attempting refresh...");
   const newToken = await refreshToken();
-  
+
   if (newToken) {
     // Retry original request with new token
     return retryWithNewToken();
   } else {
     // Graceful redirect to login
     clearAllTokens();
-    window.location.href = '/login';
+    window.location.href = "/login";
   }
 }
 ```
 
 #### 4. **New Refresh Token Endpoint (`/api/auth/refresh-token`)**
+
 ```typescript
 // Generate new token dengan 7 hari expiry untuk development
-const newToken = jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+const newToken = jwt.sign(payload, JWT_SECRET, { expiresIn: "7d" });
 ```
 
 ### 🔐 **Security Improvements:**
 
 1. **Specific Error Handling:**
+
    - `TOKEN_EXPIRED` → Auto-refresh attempt
    - `INVALID_TOKEN` → Clear tokens, redirect to login
    - `TOKEN_NOT_ACTIVE` → Token belum bisa digunakan
    - `JWT_ERROR` → General token verification error
 
 2. **Enhanced Token Management:**
+
    - Extended expiry time untuk development (7 hari)
    - Auto-cleanup invalid tokens
    - Multiple storage location support
@@ -89,12 +96,12 @@ const newToken = jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
 ### 📊 **Build Results:**
 
 ```bash
-✓ Linting and checking validity of types    
+✓ Linting and checking validity of types
 ✓ Creating an optimized production build
 ✓ Compiled successfully
 ✓ Collecting page data
 ✓ Generating static pages (47/47)
-✓ Collecting build traces    
+✓ Collecting build traces
 ✓ Finalizing page optimization
 
 Route (pages): 47 pages successfully built

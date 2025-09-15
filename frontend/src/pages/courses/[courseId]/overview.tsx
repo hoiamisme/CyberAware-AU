@@ -74,13 +74,12 @@ export default function CourseOverview() {
         console.error('No valid token for enrollment check');
         return;
       }
-
-      const response = await fetch('/api/enrollments/me', {
+      const response = await fetch(`/api/enrollments/me`, {
         headers: {
-          'Authorization': `Bearer ${token}`
-        }
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
       });
-      
       if (response.ok) {
         const enrollments = await response.json();
         const enrolled = enrollments.some((e: any) => e.courseId === parseInt(courseId as string));
@@ -142,63 +141,92 @@ export default function CourseOverview() {
 
   if (loading) {
     return (
-      <>
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-30 -z-10">
+          <div className="absolute top-20 left-10 w-72 h-72 bg-cyan-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse"></div>
+          <div className="absolute top-40 right-20 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse animation-delay-2000"></div>
+        </div>
         <Header />
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-          <div className="text-center">
-            <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-xl text-gray-600">Memuat kursus...</p>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-2xl border border-cyan-500/30 p-12 shadow-2xl">
+            <div className="w-20 h-20 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto mb-6"></div>
+            <p className="text-2xl text-cyan-300 font-bold animate-pulse">Loading Course Overview...</p>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
   if (!course) {
     return (
-      <>
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-30 -z-10">
+          <div className="absolute top-20 left-10 w-72 h-72 bg-cyan-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse"></div>
+        </div>
         <Header />
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-gray-800 mb-4">Kursus tidak ditemukan</h2>
-            <Link href="/courses" className="text-blue-600 hover:text-blue-800">
-              ← Kembali ke daftar kursus
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-2xl border border-cyan-500/30 p-12 shadow-2xl">
+            <div className="text-8xl mb-6 opacity-70">🔍</div>
+            <h2 className="text-3xl font-bold text-white mb-6">Course Not Found</h2>
+            <Link href="/courses">
+              <button className="inline-flex items-center gap-3 bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-8 py-4 rounded-2xl font-bold hover:from-cyan-600 hover:to-blue-700 transform hover:scale-105 transition-all duration-300 shadow-xl">
+                <span className="text-xl">⬅️</span>
+                <span>Back to Courses</span>
+              </button>
             </Link>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 relative overflow-hidden">
+      {/* Futuristic Background Effects */}
+      <div className="absolute inset-0 opacity-30 -z-10">
+        <div className="absolute top-20 left-10 w-72 h-72 bg-cyan-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse"></div>
+        <div className="absolute top-40 right-20 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse animation-delay-2000"></div>
+        <div className="absolute -bottom-32 left-40 w-72 h-72 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl animate-pulse animation-delay-4000"></div>
+      </div>
+      
       <Header />
       
-      {/* Course Header */}
-      <section className="bg-gradient-to-r from-blue-900 to-indigo-900 text-white py-16">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto text-center">
-            <h1 className="text-4xl font-bold mb-4">{course.title}</h1>
-            <p className="text-xl text-blue-200 mb-6">{course.description}</p>
-            
-            <div className="flex justify-center items-center space-x-6 mb-8">
-              <div className="flex items-center space-x-2">
-                <span className="text-yellow-400">📊</span>
-                <span>Level: {course.level}</span>
+      {/* Futuristic Course Header */}
+      <section className="relative z-10 py-20">
+        <div className="container mx-auto px-6">
+          <div className="max-w-5xl mx-auto">
+            <div className="bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-3xl shadow-2xl border border-cyan-500/30 p-12">
+              <div className="text-center mb-10">
+                <h1 className="text-5xl md:text-6xl font-extrabold mb-6 bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400 bg-clip-text text-transparent animate-pulse">
+                  {course.title}
+                </h1>
+                <p className="text-2xl text-cyan-300 font-light leading-relaxed max-w-3xl mx-auto">
+                  {course.description}
+                </p>
               </div>
-              <div className="flex items-center space-x-2">
-                <span className="text-yellow-400">⏰</span>
-                <span>Durasi: {course.duration}</span>
+              
+              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                <div className="bg-gradient-to-r from-yellow-500/20 to-orange-500/20 backdrop-blur-sm rounded-2xl p-6 border border-yellow-500/40 text-center">
+                  <div className="text-4xl mb-3">📊</div>
+                  <div className="text-yellow-200 font-bold mb-1">Difficulty</div>
+                  <div className="text-cyan-300 text-xl font-semibold">{course.level}</div>
+                </div>
+                <div className="bg-gradient-to-r from-blue-500/20 to-cyan-500/20 backdrop-blur-sm rounded-2xl p-6 border border-blue-500/40 text-center">
+                  <div className="text-4xl mb-3">⏰</div>
+                  <div className="text-blue-200 font-bold mb-1">Duration</div>
+                  <div className="text-cyan-300 text-xl font-semibold">{course.duration}</div>
+                </div>
+                <div className="bg-gradient-to-r from-purple-500/20 to-indigo-500/20 backdrop-blur-sm rounded-2xl p-6 border border-purple-500/40 text-center">
+                  <div className="text-4xl mb-3">📚</div>
+                  <div className="text-purple-200 font-bold mb-1">Chapters</div>
+                  <div className="text-cyan-300 text-xl font-semibold">{course.chapters?.length || 0}</div>
+                </div>
+                <div className="bg-gradient-to-r from-green-500/20 to-emerald-500/20 backdrop-blur-sm rounded-2xl p-6 border border-green-500/40 text-center">
+                  <div className="text-4xl mb-3">📝</div>
+                  <div className="text-green-200 font-bold mb-1">Assessments</div>
+                  <div className="text-cyan-300 text-xl font-semibold">{course.quizzes?.length || 0}</div>
+                </div>
               </div>
-              <div className="flex items-center space-x-2">
-                <span className="text-yellow-400">📚</span>
-                <span>{course.chapters?.length || 0} Bab</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <span className="text-yellow-400">📝</span>
-                <span>{course.quizzes?.length || 0} Quiz</span>
-              </div>
-            </div>
 
             {/* Action Buttons */}
             <div className="flex justify-center space-x-4">

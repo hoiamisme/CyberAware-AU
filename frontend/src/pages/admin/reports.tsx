@@ -257,7 +257,7 @@ export default function AdminReports() {
       yPos += 15;
       
       // Course Completion Section
-      if (chartData.courseCompletion.length > 0) {
+      if (courseCompletionData.length > 0) {
         pdf.setFontSize(14);
         pdf.setFont('helvetica', 'bold');
         pdf.text('COMPLETION RATE PER KURSUS', 20, yPos);
@@ -266,14 +266,14 @@ export default function AdminReports() {
         pdf.setFontSize(10);
         pdf.setFont('helvetica', 'normal');
         
-        chartData.courseCompletion.forEach((course) => {
+        courseCompletionData.forEach((course) => {
           if (yPos > pageHeight - 30) {
             pdf.addPage();
             yPos = 20;
           }
           
           const completionBar = Math.floor(course.completionRate / 5); // Scale to fit
-          pdf.text(`${course.name}:`, 25, yPos);
+          pdf.text(`${course.courseTitle}:`, 25, yPos);
           pdf.text(`${course.completionRate}%`, 25, yPos + 7);
           
           // Draw completion bar
@@ -289,7 +289,7 @@ export default function AdminReports() {
       }
       
       // User Registration Section
-      if (chartData.userRegistration.length > 0) {
+      if (userRegistrationData.length > 0) {
         if (yPos > pageHeight - 80) {
           pdf.addPage();
           yPos = 20;
@@ -303,8 +303,8 @@ export default function AdminReports() {
         pdf.setFontSize(10);
         pdf.setFont('helvetica', 'normal');
         
-        chartData.userRegistration.forEach((data) => {
-          pdf.text(`${data.month}: ${data.users} pengguna baru`, 25, yPos);
+        userRegistrationData.forEach((data) => {
+          pdf.text(`${data.date}: ${data.count} pengguna baru`, 25, yPos);
           yPos += 8;
         });
       }

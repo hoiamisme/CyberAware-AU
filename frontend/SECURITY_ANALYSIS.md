@@ -3,12 +3,14 @@
 ### ✅ **YANG AMAN dari log Anda:**
 
 1. **Auto-Detection Works**
+
    - Sistem mendeteksi token expired: `2025-09-09T03:35:47.000Z`
    - Tidak perlu user manual refresh
    - Seamless experience untuk user
 
 2. **No Error Messages**
-   - Tidak ada "failed" atau "error" 
+
+   - Tidak ada "failed" atau "error"
    - Berarti refresh token berhasil
    - User session tetap aktif
 
@@ -20,11 +22,13 @@
 ### 🛡️ **KEAMANAN TERJAMIN:**
 
 1. **Token Rotation**
+
    ```
    Old token expires → New token generated → Old token invalid
    ```
 
 2. **Automatic Cleanup**
+
    - Token lama otomatis dibersihkan
    - Hanya token baru yang valid
    - Mencegah replay attacks
@@ -64,7 +68,7 @@ Token expired, will attempt refresh            ← Concurrent call
 ### 🎯 **INDIKATOR SUKSES:**
 
 - [x] No error messages
-- [x] Page loaded successfully  
+- [x] Page loaded successfully
 - [x] User tidak perlu login ulang
 - [x] Automatic token rotation
 - [x] Race condition handled
