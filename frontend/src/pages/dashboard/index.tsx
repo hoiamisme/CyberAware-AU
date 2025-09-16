@@ -851,14 +851,6 @@ const Dashboard: React.FC = () => {
                             </button>
                           )}
                         </div>
-                        
-                        {/* Course rating */}
-                        <div className="flex items-center space-x-1 text-yellow-400">
-                          {[1, 2, 3, 4, 5].map((star) => (
-                            <span key={star} className="text-sm opacity-30">⭐</span>
-                          ))}
-                          <span className="text-xs text-gray-400 ml-2">Beri rating</span>
-                        </div>
                       </div>
                     </div>
                   ))

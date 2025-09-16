@@ -391,6 +391,23 @@ export default function CourseDetail() {
 
   return (
     <>
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: rgba(55, 65, 81, 0.3);
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: linear-gradient(45deg, #06b6d4, #8b5cf6);
+          border-radius: 10px;
+          border: 2px solid rgba(55, 65, 81, 0.3);
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: linear-gradient(45deg, #0891b2, #7c3aed);
+        }
+      `}</style>
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 relative overflow-hidden">
         {/* Animated Futuristic Background */}
         <div className="absolute inset-0 opacity-30 -z-10">
@@ -762,125 +779,331 @@ export default function CourseDetail() {
                 </div>
               )}
 
-              {/* Quiz Section */}
+              {/* Futuristic Quiz Section with Focus Mode */}
               {showQuiz && !showResult && course.quizzes && course.quizzes.length > 0 && (
-                <div className="bg-white rounded-xl shadow-lg p-6">     
-                  <div className="mb-4">
-                    <div className="flex justify-between items-center mb-2">
-                      <h2 className="text-2xl font-bold">📝 Quiz Final - {course.title}</h2>
-                      <div className={`text-lg font-bold ${timer <= 10 ? 'text-red-600' : 'text-blue-600'}`}>
-                        ⏰ {timer}s
+                <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center"
+                     style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}
+                     onContextMenu={(e) => e.preventDefault()}
+                     onCopy={(e) => e.preventDefault()}
+                     onCut={(e) => e.preventDefault()}
+                     onPaste={(e) => e.preventDefault()}
+                     onKeyDown={(e) => {
+                       // Prevent common copy shortcuts
+                       if (e.ctrlKey && (e.key === 'c' || e.key === 'a' || e.key === 'x' || e.key === 's' || e.key === 'v')) {
+                         e.preventDefault();
+                       }
+                       if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && e.key === 'I')) {
+                         e.preventDefault();
+                       }
+                     }}>
+                  <div className="max-w-4xl w-full mx-4 bg-gradient-to-br from-gray-900/90 via-blue-900/80 to-purple-900/90 backdrop-blur-2xl border border-cyan-500/30 rounded-3xl p-8 shadow-2xl">
+                    {/* Futuristic Header */}
+                    <div className="mb-8 text-center relative">
+                      <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-purple-500/20 rounded-2xl blur-xl"></div>
+                      <div className="relative bg-gradient-to-r from-gray-800/50 to-gray-900/50 backdrop-blur-sm rounded-2xl p-6 border border-cyan-500/40">
+                        <div className="flex justify-between items-center mb-4">
+                          <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full flex items-center justify-center">
+                              <span className="text-2xl animate-pulse">🧠</span>
+                            </div>
+                            <div>
+                              <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400">
+                                CYBER QUIZ CHALLENGE
+                              </h2>
+                              <div className="text-cyan-300 text-lg">{course.title}</div>
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end">
+                            <div className={`text-2xl font-bold flex items-center gap-2 ${timer <= 10 ? 'text-red-400 animate-pulse' : 'text-cyan-400'}`}>
+                              <span className="text-xl">⏱️</span>
+                              {timer}s
+                            </div>
+                            {timer <= 10 && (
+                              <div className="text-red-300 text-sm animate-bounce">WAKTU HAMPIR HABIS!</div>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {/* Progress Indicator */}
+                        <div className="flex items-center gap-4">
+                          <div className="flex-1 bg-gray-700/50 rounded-full h-3 overflow-hidden">
+                            <div 
+                              className="h-full bg-gradient-to-r from-cyan-500 to-purple-500 transition-all duration-500 relative"
+                              style={{ width: `${((quizStep + 1) / course.quizzes.length) * 100}%` }}
+                            >
+                              <div className="absolute inset-0 bg-white/30 animate-pulse"></div>
+                            </div>
+                          </div>
+                          <div className="px-4 py-2 bg-gradient-to-r from-purple-500/30 to-cyan-500/30 text-cyan-200 rounded-xl font-bold text-sm border border-cyan-500/40">
+                            {quizStep + 1} / {course.quizzes.length}
+                          </div>
+                        </div>
                       </div>
                     </div>
-                    <div className="text-sm text-gray-600">
-                      Soal {quizStep + 1} dari {course.quizzes.length}     
+
+                    {/* Question Section */}
+                    <div className="mb-8">
+                      <div className="bg-gradient-to-br from-gray-800/80 via-blue-900/60 to-purple-900/80 backdrop-blur-sm rounded-2xl p-8 border border-cyan-500/30 relative overflow-hidden"
+                           style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
+                        {/* Animated Background Elements */}
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-cyan-500/10 to-transparent rounded-full blur-2xl animate-pulse"></div>
+                        <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-purple-500/10 to-transparent rounded-full blur-xl animate-pulse delay-1000"></div>
+                        
+                        <div className="relative">
+                          <div className="flex items-center gap-3 mb-6">
+                            <div className="w-8 h-8 bg-gradient-to-r from-orange-400 to-red-500 rounded-lg flex items-center justify-center">
+                              <span className="text-white font-bold text-sm">Q</span>
+                            </div>
+                            <div className="text-orange-300 font-semibold">PERTANYAAN SISTEM</div>
+                          </div>
+                          
+                          <h3 className="text-2xl font-bold text-white leading-relaxed mb-6"
+                              style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
+                            {course.quizzes[quizStep]?.question}
+                          </h3>
+                          
+                          {/* Answer Options */}
+                          <div className="space-y-4">
+                            {course.quizzes[quizStep]?.options?.map((option, idx) => (
+                              <button
+                                key={idx}
+                                className={`group w-full text-left p-6 rounded-2xl border-2 transition-all duration-300 transform hover:scale-[1.02] relative overflow-hidden ${
+                                  answers[quizStep] === idx
+                                    ? 'border-cyan-400 bg-gradient-to-r from-cyan-500/20 to-blue-500/20 shadow-lg shadow-cyan-500/25' 
+                                    : 'border-gray-600/50 bg-gradient-to-r from-gray-800/40 to-gray-700/40 hover:border-cyan-500/50 hover:shadow-lg hover:shadow-cyan-500/10'
+                                }`}
+                                onClick={() => handleAnswer(idx)}
+                                style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}
+                              >
+                                {/* Animated Background */}
+                                <div className={`absolute inset-0 bg-gradient-to-r transition-opacity duration-300 ${
+                                  answers[quizStep] === idx
+                                    ? 'from-cyan-500/10 to-blue-500/10 opacity-100'
+                                    : 'from-gray-500/5 to-gray-400/5 opacity-0 group-hover:opacity-100'
+                                }`}></div>
+                                
+                                <div className="relative flex items-center gap-4">
+                                  <div className={`w-10 h-10 rounded-full border-2 flex items-center justify-center font-bold transition-all duration-300 ${
+                                    answers[quizStep] === idx
+                                      ? 'border-cyan-400 bg-cyan-400 text-black'
+                                      : 'border-gray-500 text-gray-400 group-hover:border-cyan-400 group-hover:text-cyan-400'
+                                  }`}>
+                                    {String.fromCharCode(65 + idx)}
+                                  </div>
+                                  <div className={`flex-1 font-semibold transition-colors duration-300 ${
+                                    answers[quizStep] === idx 
+                                      ? 'text-cyan-100' 
+                                      : 'text-gray-300 group-hover:text-white'
+                                  }`}
+                                       style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
+                                    {option.text}
+                                  </div>
+                                  {answers[quizStep] === idx && (
+                                    <div className="text-cyan-400 text-xl animate-pulse">✓</div>
+                                  )}
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Action Button */}
+                    <div className="text-center">
+                      <button
+                        className="group px-8 py-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold rounded-2xl transform transition-all duration-300 hover:scale-105 shadow-xl hover:shadow-cyan-500/50 border border-cyan-400/50"
+                        onClick={nextQuestion}
+                        disabled={answers[quizStep] === null}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="group-hover:animate-bounce">🚀</span>
+                          <span>
+                            {quizStep < course.quizzes.length - 1 ? 'LANJUT KE SOAL BERIKUTNYA' : 'SELESAI & LIHAT HASIL'}
+                          </span>
+                          <span className="text-xl group-hover:translate-x-1 transition-transform">→</span>
+                        </div>
+                      </button>
+                      
+                      {answers[quizStep] === null && (
+                        <div className="text-yellow-400 text-sm mt-3 animate-pulse">
+                          Pilih jawaban terlebih dahulu untuk melanjutkan
+                        </div>
+                      )}
                     </div>
                   </div>
-
-                  <div className="mb-6">
-                    <h3 className="text-lg font-semibold mb-4">{course.quizzes[quizStep]?.question}</h3>
-                    <div className="space-y-3">
-                      {course.quizzes[quizStep]?.options?.map((option, idx) => (
-                        <button
-                          key={idx}
-                          className={`w-full text-left p-4 rounded-lg border-2 transition ${
-                            answers[quizStep] === idx
-                              ? 'border-blue-600 bg-blue-50'
-                              : 'border-gray-200 hover:border-blue-300' 
-                          }`}
-                          onClick={() => handleAnswer(idx)}
-                        >
-                          {option.text}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    className="bg-indigo-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-indigo-700"
-                    onClick={nextQuestion}
-                  >
-                    {quizStep < course.quizzes.length - 1 ? 'Soal Berikutnya →' : 'Selesai & Lihat Hasil'}
-                  </button>
                 </div>
               )}
 
-              {/* Quiz Results */}
+              {/* Futuristic Quiz Results */}
               {showResult && course.quizzes && (
-                <div className="bg-white rounded-xl shadow-lg p-6">     
-                  <h2 className="text-2xl font-bold mb-4">🎉 Hasil Quiz</h2>
-                  <div className="mb-6 text-center">
-                    <div className="text-4xl font-bold mb-2 text-blue-600">
-                      {score} / {course.quizzes.length}
-                    </div>
-                    <div className="text-lg">
-                      Skor: {Math.round((score / course.quizzes.length) * 100)}%
-                    </div>
-                    <div className={`text-sm mt-2 ${
-                      (score / course.quizzes.length) >= 0.7 ? 'text-green-600' : 'text-red-600'
-                    }`}>
-                      {(score / course.quizzes.length) >= 0.7 ? '✅ Lulus!' : '❌ Belum Lulus (minimal 70%)'}
-                    </div>
+                <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-4"
+                     style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}
+                     onContextMenu={(e) => e.preventDefault()}>
+                  <div className="max-w-4xl w-full max-h-[90vh] bg-gradient-to-br from-gray-900/90 via-blue-900/80 to-purple-900/90 backdrop-blur-2xl border border-cyan-500/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
                     
-                    {/* Perfect Score Certificate Message */}
-                    {score === course.quizzes.length && (
-                      <div className="mt-4 p-4 bg-gradient-to-r from-yellow-100 to-orange-100 border-2 border-yellow-300 rounded-lg">
-                        <div className="text-2xl mb-2">🏆</div>
-                        <div className="text-lg font-bold text-yellow-700 mb-1">
-                          Selamat! Nilai Sempurna!
-                        </div>
-                        <div className="text-sm text-yellow-600">
-                          Anda akan mendapatkan sertifikat untuk kursus ini!
-                        </div>
-                        <div className="text-xs text-yellow-500 mt-1">
-                          Sertifikat akan muncul dalam beberapa detik...
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <h3 className="font-bold mb-4">📋 Pembahasan:</h3>    
-                  {course.quizzes.map((q, i) => (
-                    <div key={i} className="mb-4 p-4 border rounded-lg">
-                      <div className="font-semibold mb-2">{i + 1}. {q.question}</div>
-                      <div className="flex justify-between">
-                        <div>
-                          <div className={answers[i] === q.answer ? 'text-green-600' : 'text-red-600'}>
-                            Jawaban Anda: {answers[i] !== null ? q.options[answers[i]!]?.text : '(Tidak dijawab)'}
+                    {/* Futuristic Header - Fixed */}
+                    <div className="text-center p-6 border-b border-cyan-500/20">
+                      <div className="relative">
+                        <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-purple-500/20 rounded-2xl blur-xl"></div>
+                        <div className="relative bg-gradient-to-r from-gray-800/50 to-gray-900/50 backdrop-blur-sm rounded-2xl p-6 border border-cyan-500/40">
+                          <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-r from-cyan-400 to-purple-500 rounded-full flex items-center justify-center">
+                            <span className="text-3xl animate-bounce">🎯</span>
                           </div>
-                          {answers[i] !== q.answer && (
-                            <div className="text-green-600">
-                              Jawaban Benar: {q.options[q.answer]?.text}      
-                            </div>
-                          )}
-                        </div>
-                        <div className="text-2xl">
-                          {answers[i] === q.answer ? '✅' : '❌'}       
+                          <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400 mb-2">
+                            MISSION COMPLETED
+                          </h2>
+                          <div className="text-cyan-300 text-lg">Hasil Quiz Challenge</div>
                         </div>
                       </div>
                     </div>
-                  ))}
 
-                  <div className="mt-6 flex gap-4">
-                    <button
-                      className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700"
-                      onClick={() => {setShowQuiz(false); setShowResult(false); setQuizStep(0);}}
-                    >
-                      Kembali ke Materi
-                    </button>
-                    <button
-                      className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700"
-                      onClick={() => {
-                        setShowQuiz(true);
-                        setShowResult(false);
-                        setQuizStep(0);
-                        setAnswers(Array(course.quizzes.length).fill(null));
-                        const timeByLevel = course.level === 'Pemula' ? 90 : course.level === 'Menengah' ? 60 : 45;
-                        setTimer(timeByLevel);
-                      }}
-                    >
-                      Ulangi Quiz
-                    </button>
+                    {/* Scrollable Content */}
+                    <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
+                      {/* Score Display */}
+                      <div className="mb-6 text-center">
+                        <div className="bg-gradient-to-br from-gray-800/80 via-blue-900/60 to-purple-900/80 backdrop-blur-sm rounded-2xl p-6 border border-cyan-500/30 relative overflow-hidden">
+                          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-cyan-500/10 to-transparent rounded-full blur-2xl animate-pulse"></div>
+                          <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-purple-500/10 to-transparent rounded-full blur-xl animate-pulse delay-1000"></div>
+                          
+                          <div className="relative">
+                            <div className="text-5xl font-bold mb-3 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400">
+                              {score} / {course.quizzes.length}
+                            </div>
+                            
+                            <div className="text-2xl font-bold text-white mb-3">
+                              Skor: {Math.round((score / course.quizzes.length) * 100)}%
+                            </div>
+                            
+                            <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold ${
+                              (score / course.quizzes.length) >= 0.7 
+                                ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/40 text-green-300' 
+                                : 'bg-gradient-to-r from-red-500/20 to-pink-500/20 border border-red-500/40 text-red-300'
+                            }`}>
+                              <span className="text-xl">
+                                {(score / course.quizzes.length) >= 0.7 ? '🏆' : '💪'}
+                              </span>
+                              <span>
+                                {(score / course.quizzes.length) >= 0.7 ? 'MISI BERHASIL!' : 'HAMPIR BERHASIL!'}
+                              </span>
+                            </div>
+                            
+                            <div className={`text-sm mt-2 ${
+                              (score / course.quizzes.length) >= 0.7 ? 'text-green-400' : 'text-red-400'
+                            }`}>
+                              {(score / course.quizzes.length) >= 0.7 ? 'Status: LULUS (≥70%)' : 'Status: BELUM LULUS (minimal 70%)'}
+                            </div>
+                          </div>
+                        </div>
+                        
+                        {/* Perfect Score Certificate Message */}
+                        {score === course.quizzes.length && (
+                          <div className="mt-4 bg-gradient-to-r from-yellow-500/20 to-orange-500/20 backdrop-blur-sm border border-yellow-500/40 rounded-xl p-4 relative overflow-hidden">
+                            <div className="absolute inset-0 bg-gradient-to-r from-yellow-500/5 to-orange-500/5 animate-pulse"></div>
+                            <div className="relative">
+                              <div className="text-3xl mb-2 animate-bounce">🏆</div>
+                              <div className="text-xl font-bold text-yellow-300 mb-1">
+                                PERFECT SCORE!
+                              </div>
+                              <div className="text-yellow-400 text-sm">
+                                Sertifikat digital tersedia!
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Quiz Review */}
+                      <div className="mb-6">
+                        <h3 className="text-xl font-bold text-cyan-300 mb-4 flex items-center gap-2">
+                          <span className="text-2xl">📋</span>
+                          ANALISIS JAWABAN
+                        </h3>
+                        
+                        <div className="space-y-3">
+                          {course.quizzes.map((q, i) => (
+                            <div key={i} className="bg-gradient-to-r from-gray-800/60 to-gray-700/60 backdrop-blur-sm rounded-xl p-4 border border-gray-600/30">
+                              <div className="flex items-start gap-3">
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
+                                  answers[i] === q.answer 
+                                    ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white' 
+                                    : 'bg-gradient-to-r from-red-500 to-pink-600 text-white'
+                                }`}>
+                                  {i + 1}
+                                </div>
+                                
+                                <div className="flex-1">
+                                  <div className="font-semibold text-white mb-2"
+                                       style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
+                                    {q.question}
+                                  </div>
+                                  
+                                  <div className="space-y-1 text-sm">
+                                    <div className={`flex items-center gap-2 ${
+                                      answers[i] === q.answer ? 'text-green-300' : 'text-red-300'
+                                    }`}>
+                                      <span className="font-semibold">Anda:</span>
+                                      <span style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
+                                        {answers[i] !== null ? q.options[answers[i]!]?.text : '(Tidak dijawab)'}
+                                      </span>
+                                      <span>{answers[i] === q.answer ? '✅' : '❌'}</span>
+                                    </div>
+                                    
+                                    {answers[i] !== q.answer && (
+                                      <div className="flex items-center gap-2 text-green-400">
+                                        <span className="font-semibold">Benar:</span>
+                                        <span style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
+                                          {q.options[q.answer]?.text}
+                                        </span>
+                                        <span>💡</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Action Buttons - Fixed at bottom */}
+                    <div className="border-t border-cyan-500/20 p-6 bg-gradient-to-r from-gray-900/50 to-gray-800/50 backdrop-blur-sm">
+                      <div className="flex justify-center gap-4">
+                        <button
+                          className="group px-6 py-3 bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-700 hover:to-gray-800 text-white font-bold rounded-xl transform transition-all duration-300 hover:scale-105 border border-gray-500/50"
+                          onClick={() => {
+                            setShowResult(false);
+                            setShowQuiz(false);
+                            setQuizStep(0);
+                            setAnswers(Array(course.quizzes.length).fill(null));
+                          }}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="group-hover:animate-bounce">🔙</span>
+                            <span>KEMBALI KE KURSUS</span>
+                          </div>
+                        </button>
+                        
+                        {(score / course.quizzes.length) < 0.7 && (
+                          <button
+                            className="group px-6 py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold rounded-xl transform transition-all duration-300 hover:scale-105 shadow-xl hover:shadow-orange-500/50 border border-orange-400/50"
+                            onClick={() => {
+                              setShowResult(false);
+                              setQuizStep(0);
+                              setAnswers(Array(course.quizzes.length).fill(null));
+                              const timeByLevel = course.level === 'Pemula' ? 90 : course.level === 'Menengah' ? 60 : 45;
+                              setTimer(timeByLevel);
+                            }}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="group-hover:animate-bounce">🔄</span>
+                              <span>COBA LAGI</span>
+                            </div>
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}

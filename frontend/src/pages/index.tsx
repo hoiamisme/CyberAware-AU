@@ -88,10 +88,10 @@ export default function LandingPage() {
                   <div className="inline-flex items-center justify-center bg-gradient-to-r from-green-500/20 to-green-600/20 backdrop-blur-sm border border-green-500/30 rounded-2xl px-6 py-3 mb-4">
                     <span className="text-green-400 text-lg font-semibold mr-3">📞 Hotline Admin Siber:</span>
                     <a 
-                      href="tel:+6281234567890" 
+                      href="tel:+6282295298226" 
                       className="text-white font-bold text-lg hover:text-green-300 transition-colors duration-300"
                     >
-                      +62 812-3456-7890
+                      +62 822-9529-8226
                     </a>
                   </div>
                   <p className="text-green-300 text-sm">

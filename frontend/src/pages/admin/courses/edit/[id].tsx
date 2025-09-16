@@ -1,5 +1,5 @@
 // src/pages/admin/courses/edit/[id].tsx
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '../../../../contexts/AuthContext';
 import Header from '../../../../components/MainHeader';
@@ -72,6 +72,426 @@ export default function EditCourse() {
   const [showAddChapter, setShowAddChapter] = useState(false);
   const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
   const [showEditChapter, setShowEditChapter] = useState(false);
+
+  // Rich text editor ref
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const addChapterTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Rich text editor functions
+  const insertFormatting = (before: string, after: string, placeholder: string) => {
+    const textarea = textareaRef.current;
+    if (!textarea || !editingChapter) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = textarea.value.substring(start, end);
+    const textToInsert = selectedText || placeholder;
+    const newText = before + textToInsert + after;
+    
+    const newContent = 
+      textarea.value.substring(0, start) + 
+      newText + 
+      textarea.value.substring(end);
+    
+    setEditingChapter({...editingChapter, content: newContent});
+    
+    // Set cursor position
+    setTimeout(() => {
+      textarea.focus();
+      if (!selectedText) {
+        textarea.setSelectionRange(start + before.length, start + before.length + placeholder.length);
+      } else {
+        textarea.setSelectionRange(start + newText.length, start + newText.length);
+      }
+    }, 10);
+  };
+
+  const insertNumberedList = () => {
+    const textarea = textareaRef.current;
+    if (!textarea || !editingChapter) return;
+
+    const start = textarea.selectionStart;
+    const lines = textarea.value.substring(0, start).split('\n');
+    const currentLine = lines[lines.length - 1];
+    
+    let newText = '';
+    if (currentLine.trim() === '') {
+      newText = '1. ';
+    } else {
+      newText = '\n1. ';
+    }
+    
+    const newContent = 
+      textarea.value.substring(0, start) + 
+      newText + 
+      textarea.value.substring(start);
+    
+    setEditingChapter({...editingChapter, content: newContent});
+    
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + newText.length, start + newText.length);
+    }, 10);
+  };
+
+  const insertBulletList = () => {
+    const textarea = textareaRef.current;
+    if (!textarea || !editingChapter) return;
+
+    const start = textarea.selectionStart;
+    const lines = textarea.value.substring(0, start).split('\n');
+    const currentLine = lines[lines.length - 1];
+    
+    let newText = '';
+    if (currentLine.trim() === '') {
+      newText = '• ';
+    } else {
+      newText = '\n• ';
+    }
+    
+    const newContent = 
+      textarea.value.substring(0, start) + 
+      newText + 
+      textarea.value.substring(start);
+    
+    setEditingChapter({...editingChapter, content: newContent});
+    
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + newText.length, start + newText.length);
+    }, 10);
+  };
+
+  const insertHeading = (prefix: string) => {
+    const textarea = textareaRef.current;
+    if (!textarea || !editingChapter) return;
+
+    const start = textarea.selectionStart;
+    const lines = textarea.value.substring(0, start).split('\n');
+    const currentLine = lines[lines.length - 1];
+    
+    let newText = '';
+    if (currentLine.trim() === '') {
+      newText = prefix;
+    } else {
+      newText = '\n\n' + prefix;
+    }
+    
+    const newContent = 
+      textarea.value.substring(0, start) + 
+      newText + 
+      textarea.value.substring(start);
+    
+    setEditingChapter({...editingChapter, content: newContent});
+    
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + newText.length, start + newText.length);
+    }, 10);
+  };
+
+  const insertEmoji = (emoji: string) => {
+    const textarea = textareaRef.current;
+    if (!textarea || !editingChapter) return;
+
+    const start = textarea.selectionStart;
+    const newContent = 
+      textarea.value.substring(0, start) + 
+      emoji + 
+      textarea.value.substring(start);
+    
+    setEditingChapter({...editingChapter, content: newContent});
+    
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + emoji.length, start + emoji.length);
+    }, 10);
+  };
+
+  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    if (!editingChapter) return;
+    setEditingChapter({...editingChapter, content: e.target.value});
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const textarea = e.target as HTMLTextAreaElement;
+    const start = textarea.selectionStart;
+    const value = textarea.value;
+    
+    // Handle double Enter for paragraph spacing
+    if (e.key === 'Enter') {
+      const beforeCursor = value.substring(0, start);
+      const afterCursor = value.substring(start);
+      const lines = beforeCursor.split('\n');
+      const currentLine = lines[lines.length - 1];
+      
+      // Auto-continue numbered lists
+      const numberedMatch = currentLine.match(/^(\s*)(\d+)\.\s(.*)$/);
+      if (numberedMatch && numberedMatch[3].trim() !== '') {
+        e.preventDefault();
+        const indent = numberedMatch[1];
+        const nextNumber = parseInt(numberedMatch[2]) + 1;
+        const newContent = beforeCursor + '\n' + indent + nextNumber + '. ' + afterCursor;
+        
+        if (editingChapter) {
+          setEditingChapter({...editingChapter, content: newContent});
+          setTimeout(() => {
+            const newPos = start + indent.length + nextNumber.toString().length + 3;
+            textarea.setSelectionRange(newPos, newPos);
+          }, 10);
+        }
+        return;
+      }
+      
+      // Auto-continue bullet lists
+      const bulletMatch = currentLine.match(/^(\s*)([-•])\s(.*)$/);
+      if (bulletMatch && bulletMatch[3].trim() !== '') {
+        e.preventDefault();
+        const indent = bulletMatch[1];
+        const bullet = bulletMatch[2];
+        const newContent = beforeCursor + '\n' + indent + bullet + ' ' + afterCursor;
+        
+        if (editingChapter) {
+          setEditingChapter({...editingChapter, content: newContent});
+          setTimeout(() => {
+            const newPos = start + indent.length + 3;
+            textarea.setSelectionRange(newPos, newPos);
+          }, 10);
+        }
+        return;
+      }
+      
+      // Double enter for paragraph spacing
+      if (beforeCursor.endsWith('\n') || currentLine.trim() === '') {
+        e.preventDefault();
+        const newContent = beforeCursor + '\n\n' + afterCursor;
+        if (editingChapter) {
+          setEditingChapter({...editingChapter, content: newContent});
+          setTimeout(() => {
+            textarea.setSelectionRange(start + 2, start + 2);
+          }, 10);
+        }
+      }
+    }
+    
+    // Handle Tab for indentation
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const beforeCursor = value.substring(0, start);
+      const afterCursor = value.substring(start);
+      const newContent = beforeCursor + '    ' + afterCursor;
+      
+      if (editingChapter) {
+        setEditingChapter({...editingChapter, content: newContent});
+        setTimeout(() => {
+          textarea.setSelectionRange(start + 4, start + 4);
+        }, 10);
+      }
+    }
+  };
+
+  // Functions for Add Chapter form
+  const insertFormattingAdd = (before: string, after: string, placeholder: string) => {
+    const textarea = addChapterTextareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = textarea.value.substring(start, end);
+    const textToInsert = selectedText || placeholder;
+    const newText = before + textToInsert + after;
+    
+    const newContent = 
+      textarea.value.substring(0, start) + 
+      newText + 
+      textarea.value.substring(end);
+    
+    setNewChapter({...newChapter, content: newContent});
+    
+    setTimeout(() => {
+      textarea.focus();
+      if (!selectedText) {
+        textarea.setSelectionRange(start + before.length, start + before.length + placeholder.length);
+      } else {
+        textarea.setSelectionRange(start + newText.length, start + newText.length);
+      }
+    }, 10);
+  };
+
+  const handleContentChangeAdd = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setNewChapter({...newChapter, content: e.target.value});
+  };
+
+  const insertNumberedListAdd = () => {
+    const textarea = addChapterTextareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const lines = textarea.value.substring(0, start).split('\n');
+    const currentLine = lines[lines.length - 1];
+    
+    let newText = '';
+    if (currentLine.trim() === '') {
+      newText = '1. ';
+    } else {
+      newText = '\n1. ';
+    }
+    
+    const newContent = 
+      textarea.value.substring(0, start) + 
+      newText + 
+      textarea.value.substring(start);
+    
+    setNewChapter({...newChapter, content: newContent});
+    
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + newText.length, start + newText.length);
+    }, 10);
+  };
+
+  const insertBulletListAdd = () => {
+    const textarea = addChapterTextareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const lines = textarea.value.substring(0, start).split('\n');
+    const currentLine = lines[lines.length - 1];
+    
+    let newText = '';
+    if (currentLine.trim() === '') {
+      newText = '• ';
+    } else {
+      newText = '\n• ';
+    }
+    
+    const newContent = 
+      textarea.value.substring(0, start) + 
+      newText + 
+      textarea.value.substring(start);
+    
+    setNewChapter({...newChapter, content: newContent});
+    
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + newText.length, start + newText.length);
+    }, 10);
+  };
+
+  const insertHeadingAdd = (prefix: string) => {
+    const textarea = addChapterTextareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const lines = textarea.value.substring(0, start).split('\n');
+    const currentLine = lines[lines.length - 1];
+    
+    let newText = '';
+    if (currentLine.trim() === '') {
+      newText = prefix;
+    } else {
+      newText = '\n\n' + prefix;
+    }
+    
+    const newContent = 
+      textarea.value.substring(0, start) + 
+      newText + 
+      textarea.value.substring(start);
+    
+    setNewChapter({...newChapter, content: newContent});
+    
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + newText.length, start + newText.length);
+    }, 10);
+  };
+
+  const insertEmojiAdd = (emoji: string) => {
+    const textarea = addChapterTextareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const newContent = 
+      textarea.value.substring(0, start) + 
+      emoji + 
+      textarea.value.substring(start);
+    
+    setNewChapter({...newChapter, content: newContent});
+    
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + emoji.length, start + emoji.length);
+    }, 10);
+  };
+
+  const handleKeyDownAdd = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const textarea = e.target as HTMLTextAreaElement;
+    const start = textarea.selectionStart;
+    const value = textarea.value;
+    
+    // Handle double Enter for paragraph spacing
+    if (e.key === 'Enter') {
+      const beforeCursor = value.substring(0, start);
+      const afterCursor = value.substring(start);
+      const lines = beforeCursor.split('\n');
+      const currentLine = lines[lines.length - 1];
+      
+      // Auto-continue numbered lists
+      const numberedMatch = currentLine.match(/^(\s*)(\d+)\.\s(.*)$/);
+      if (numberedMatch && numberedMatch[3].trim() !== '') {
+        e.preventDefault();
+        const indent = numberedMatch[1];
+        const nextNumber = parseInt(numberedMatch[2]) + 1;
+        const newContent = beforeCursor + '\n' + indent + nextNumber + '. ' + afterCursor;
+        
+        setNewChapter({...newChapter, content: newContent});
+        setTimeout(() => {
+          const newPos = start + indent.length + nextNumber.toString().length + 3;
+          textarea.setSelectionRange(newPos, newPos);
+        }, 10);
+        return;
+      }
+      
+      // Auto-continue bullet lists
+      const bulletMatch = currentLine.match(/^(\s*)([-•])\s(.*)$/);
+      if (bulletMatch && bulletMatch[3].trim() !== '') {
+        e.preventDefault();
+        const indent = bulletMatch[1];
+        const bullet = bulletMatch[2];
+        const newContent = beforeCursor + '\n' + indent + bullet + ' ' + afterCursor;
+        
+        setNewChapter({...newChapter, content: newContent});
+        setTimeout(() => {
+          const newPos = start + indent.length + 3;
+          textarea.setSelectionRange(newPos, newPos);
+        }, 10);
+        return;
+      }
+      
+      // Double enter for paragraph spacing
+      if (beforeCursor.endsWith('\n') || currentLine.trim() === '') {
+        e.preventDefault();
+        const newContent = beforeCursor + '\n\n' + afterCursor;
+        setNewChapter({...newChapter, content: newContent});
+        setTimeout(() => {
+          textarea.setSelectionRange(start + 2, start + 2);
+        }, 10);
+      }
+    }
+    
+    // Handle Tab for indentation
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const beforeCursor = value.substring(0, start);
+      const afterCursor = value.substring(start);
+      const newContent = beforeCursor + '    ' + afterCursor;
+      
+      setNewChapter({...newChapter, content: newContent});
+      setTimeout(() => {
+        textarea.setSelectionRange(start + 4, start + 4);
+      }, 10);
+    }
+  };
 
   const fetchCourseData = useCallback(async () => {
     try {
@@ -449,12 +869,106 @@ export default function EditCourse() {
                     className="w-full px-4 py-3 bg-gray-800 border border-blue-500/30 rounded-xl text-white focus:outline-none focus:border-blue-500 transition-colors"
                     placeholder="Judul chapter"
                   />
-                  <textarea
-                    value={newChapter.content}
-                    onChange={(e) => setNewChapter({...newChapter, content: e.target.value})}
-                    className="w-full px-4 py-3 bg-gray-800 border border-blue-500/30 rounded-xl text-white focus:outline-none focus:border-blue-500 transition-colors h-32 resize-none"
-                    placeholder="Konten chapter"
-                  />
+                  
+                  {/* Rich Text Editor for Add Chapter */}
+                  <div>
+                    <label className="block text-blue-300 text-sm font-semibold mb-2">
+                      Konten Chapter
+                    </label>
+                    
+                    {/* Rich Text Editor Controls */}
+                    <div className="mb-3 p-3 bg-gray-800/50 border border-blue-500/20 rounded-t-xl">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => insertFormattingAdd('**', '**', 'Teks Tebal')}
+                          className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors"
+                          title="Bold"
+                        >
+                          <strong>B</strong>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => insertFormattingAdd('*', '*', 'Teks Miring')}
+                          className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors"
+                          title="Italic"
+                        >
+                          <em>I</em>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => insertFormattingAdd('`', '`', 'code')}
+                          className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors font-mono"
+                          title="Code"
+                        >
+                          &lt;/&gt;
+                        </button>
+                        <span className="border-l border-gray-600 mx-1"></span>
+                        <button
+                          type="button"
+                          onClick={() => insertNumberedListAdd()}
+                          className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors"
+                          title="Numbered List"
+                        >
+                          1. 2. 3.
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => insertBulletListAdd()}
+                          className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors"
+                          title="Bullet List"
+                        >
+                          • • •
+                        </button>
+                        <span className="border-l border-gray-600 mx-1"></span>
+                        <button
+                          type="button"
+                          onClick={() => insertHeadingAdd('## ')}
+                          className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded transition-colors"
+                          title="Heading 2"
+                        >
+                          H2
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => insertHeadingAdd('### ')}
+                          className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded transition-colors"
+                          title="Heading 3"
+                        >
+                          H3
+                        </button>
+                        <span className="border-l border-gray-600 mx-1"></span>
+                        <button
+                          type="button"
+                          onClick={() => insertEmojiAdd('📝')}
+                          className="px-3 py-1 bg-yellow-600 hover:bg-yellow-700 text-white text-sm rounded transition-colors"
+                          title="Insert Emoji"
+                        >
+                          😀
+                        </button>
+                      </div>
+                    </div>
+                    
+                    <textarea
+                      ref={addChapterTextareaRef}
+                      value={newChapter.content}
+                      onChange={handleContentChangeAdd}
+                      onKeyDown={handleKeyDownAdd}
+                      className="w-full px-4 py-3 bg-gray-800 border border-blue-500/30 rounded-b-xl text-white focus:outline-none focus:border-blue-500 transition-colors resize-none"
+                      style={{ 
+                        height: '200px',
+                        lineHeight: '1.6',
+                        fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace'
+                      }}
+                      placeholder="Mulai menulis konten chapter di sini...
+
+Tips: Enter 2x untuk paragraf baru, gunakan toolbar untuk formatting"
+                    />
+                    
+                    <div className="mt-2 text-xs text-gray-400">
+                      💡 <strong>Tips:</strong> Double Enter untuk jarak paragraf, ketik '1. ' untuk penomoran otomatis, '• ' untuk bullet point
+                    </div>
+                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     <input
                       type="number"
@@ -528,15 +1042,115 @@ export default function EditCourse() {
                   <label className="block text-blue-300 text-sm font-semibold mb-2">
                     Konten Chapter
                   </label>
+                  
+                  {/* Rich Text Editor Controls */}
+                  <div className="mb-3 p-3 bg-gray-800/50 border border-blue-500/20 rounded-t-xl">
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('**', '**', 'Teks Tebal')}
+                        className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors"
+                        title="Bold"
+                      >
+                        <strong>B</strong>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('*', '*', 'Teks Miring')}
+                        className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors"
+                        title="Italic"
+                      >
+                        <em>I</em>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('`', '`', 'code')}
+                        className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors font-mono"
+                        title="Code"
+                      >
+                        &lt;/&gt;
+                      </button>
+                      <span className="border-l border-gray-600 mx-1"></span>
+                      <button
+                        type="button"
+                        onClick={() => insertNumberedList()}
+                        className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors"
+                        title="Numbered List"
+                      >
+                        1. 2. 3.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertBulletList()}
+                        className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors"
+                        title="Bullet List"
+                      >
+                        • • •
+                      </button>
+                      <span className="border-l border-gray-600 mx-1"></span>
+                      <button
+                        type="button"
+                        onClick={() => insertHeading('## ')}
+                        className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded transition-colors"
+                        title="Heading 2"
+                      >
+                        H2
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertHeading('### ')}
+                        className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded transition-colors"
+                        title="Heading 3"
+                      >
+                        H3
+                      </button>
+                      <span className="border-l border-gray-600 mx-1"></span>
+                      <button
+                        type="button"
+                        onClick={() => insertEmoji('📝')}
+                        className="px-3 py-1 bg-yellow-600 hover:bg-yellow-700 text-white text-sm rounded transition-colors"
+                        title="Insert Emoji"
+                      >
+                        😀
+                      </button>
+                    </div>
+                  </div>
+                  
                   <textarea
+                    ref={textareaRef}
                     value={editingChapter.content}
-                    onChange={(e) => setEditingChapter({...editingChapter, content: e.target.value})}
-                    className="w-full px-4 py-3 bg-gray-800 border border-blue-500/30 rounded-xl text-white focus:outline-none focus:border-blue-500 transition-colors h-48 resize-none"
-                    placeholder="Konten chapter (bisa berisi teks, simbol, emoji, formatting, dll)"
+                    onChange={handleContentChange}
+                    onKeyDown={handleKeyDown}
+                    className="w-full px-4 py-3 bg-gray-800 border border-blue-500/30 rounded-b-xl text-white focus:outline-none focus:border-blue-500 transition-colors resize-none"
+                    style={{ 
+                      height: '400px',
+                      lineHeight: '1.6',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace'
+                    }}
+                    placeholder="Mulai menulis konten chapter di sini...
+
+Tips penulisan:
+- Enter 2x untuk paragraf baru dengan jarak
+- Gunakan toolbar di atas untuk formatting
+- Nomor otomatis: ketik '1. ' di awal baris
+- Bullet point: ketik '- ' atau '• ' di awal baris"
                   />
-                  <p className="text-xs text-gray-400 mt-1">
-                    💡 Tip: Anda bisa menggunakan emoji, simbol, formatting teks, dan konten apapun
-                  </p>
+                  
+                  <div className="mt-2 text-xs text-gray-400 space-y-1">
+                    <p>💡 <strong>Tips Formatting:</strong></p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <p>• Double Enter untuk jarak paragraf</p>
+                        <p>• <code>**bold**</code> untuk <strong>teks tebal</strong></p>
+                        <p>• <code>*italic*</code> untuk <em>teks miring</em></p>
+                      </div>
+                      <div>
+                        <p>• <code>1. 2. 3.</code> untuk penomoran</p>
+                        <p>• <code>- atau •</code> untuk bullet point</p>
+                        <p>• <code>## Judul</code> untuk heading</p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Order and Video URL */}

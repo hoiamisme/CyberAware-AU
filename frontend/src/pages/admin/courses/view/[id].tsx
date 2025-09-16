@@ -20,19 +20,8 @@ interface Course {
     order: number;
     videoUrl?: string;
   }>;
-  quizzes: Array<{
-    id: number;
-    question: string;
-    courseId: number;
-    options: Array<{
-      id: number;
-      optionText: string;
-      isCorrect: boolean;
-    }>;
-  }>;
   _count: {
     chapters: number;
-    quizzes: number;
     enrollments: number;
     certificates: number;
   };
@@ -47,7 +36,6 @@ export default function ViewCourse() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
-  const [showQuizzes, setShowQuizzes] = useState(false);
 
   const fetchCourseData = useCallback(async () => {
     try {
@@ -250,61 +238,7 @@ export default function ViewCourse() {
               )}
             </div>
 
-            {/* Quizzes */}
-            <div className="bg-gray-900/50 backdrop-blur-md rounded-2xl p-8 border border-purple-500/30">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-2xl font-bold text-white">❓ Quizzes ({course._count.quizzes})</h3>
-                <button
-                  onClick={() => setShowQuizzes(!showQuizzes)}
-                  className="px-4 py-2 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 rounded-xl transition-colors"
-                >
-                  {showQuizzes ? 'Sembunyikan' : 'Tampilkan'} Quiz
-                </button>
-              </div>
-              
-              {showQuizzes && course.quizzes.length > 0 ? (
-                <div className="space-y-6">
-                  {course.quizzes.map((quiz, index) => (
-                    <div key={quiz.id} className="bg-gray-800/50 rounded-xl p-6 border border-gray-700/50">
-                      <div className="flex items-start gap-3 mb-4">
-                        <span className="px-3 py-1 bg-orange-500/20 text-orange-300 text-sm font-semibold rounded-full">
-                          Quiz {index + 1}
-                        </span>
-                      </div>
-                      <h4 className="text-white font-semibold text-lg mb-4">{quiz.question}</h4>
-                      
-                      <div className="space-y-2">
-                        {quiz.options.map((option, optIndex) => (
-                          <div 
-                            key={option.id}
-                            className={`p-3 rounded-lg border ${
-                              option.isCorrect 
-                                ? 'bg-green-500/10 border-green-500/30 text-green-300' 
-                                : 'bg-gray-700/30 border-gray-600/30 text-gray-300'
-                            }`}
-                          >
-                            <div className="flex items-center gap-3">
-                              <span className="font-semibold">
-                                {String.fromCharCode(65 + optIndex)}.
-                              </span>
-                              <span>{option.optionText}</span>
-                              {option.isCorrect && (
-                                <span className="ml-auto text-green-400">✓ Benar</span>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : showQuizzes ? (
-                <div className="text-center py-8">
-                  <div className="text-gray-400 text-lg mb-2">❓</div>
-                  <p className="text-gray-400">Belum ada quiz untuk kursus ini</p>
-                </div>
-              ) : null}
-            </div>
+
           </div>
 
           {/* Sidebar - Statistics */}
@@ -316,10 +250,6 @@ export default function ViewCourse() {
                 <div className="flex justify-between items-center">
                   <span className="text-gray-300">Chapters</span>
                   <span className="text-purple-400 font-semibold">{course._count.chapters}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-300">Quizzes</span>
-                  <span className="text-blue-400 font-semibold">{course._count.quizzes}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-gray-300">Enrollments</span>
@@ -376,12 +306,6 @@ export default function ViewCourse() {
                   className="w-full px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl font-semibold transition-all duration-300 hover:scale-105"
                 >
                   ⚡ Edit Kursus
-                </button>
-                <button
-                  onClick={() => router.push(`/admin/quiz/create?courseId=${id}`)}
-                  className="w-full px-4 py-3 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white rounded-xl font-semibold transition-all duration-300 hover:scale-105"
-                >
-                  ❓ Tambah Quiz
                 </button>
                 <button
                   onClick={() => router.push('/admin/courses')}
