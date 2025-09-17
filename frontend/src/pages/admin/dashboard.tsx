@@ -25,7 +25,7 @@ interface Activity {
 }
 
 export default function AdminDashboard() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const router = useRouter();
   
   const [stats, setStats] = useState<AdminStats>({
@@ -104,12 +104,27 @@ export default function AdminDashboard() {
 
   // Redirect if not admin
   useEffect(() => {
+    // Don't redirect while still loading
+    if (authLoading) return;
+    
     if (!isAuthenticated || user?.role !== 'admin') {
       router.push('/dashboard');
       return;
     }
     fetchAdminData();
-  }, [isAuthenticated, user, router]);
+  }, [isAuthenticated, user, router, authLoading]);
+
+  // Show loading spinner while checking auth
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated || user?.role !== 'admin') {
     return null;

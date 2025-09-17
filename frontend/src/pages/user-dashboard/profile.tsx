@@ -215,13 +215,23 @@ export default function ProfileDashboard() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Pangkat
                     </label>
-                    <input
-                      type="text"
+                    <select
                       value={formData.rank}
                       onChange={(e) => setFormData({...formData, rank: e.target.value})}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Contoh: Letda, Kapten, Mayor, dll"
-                    />
+                    >
+                      <option value="">Pilih Pangkat</option>
+                      <option value="Letnan Dua">Letnan Dua</option>
+                      <option value="Letnan Satu">Letnan Satu</option>
+                      <option value="Kapten">Kapten</option>
+                      <option value="Mayor">Mayor</option>
+                      <option value="Letnan Kolonel">Letnan Kolonel</option>
+                      <option value="Kolonel">Kolonel</option>
+                      <option value="Marsekal Pertama">Marsekal Pertama (1 bintang)</option>
+                      <option value="Marsekal Muda">Marsekal Muda (2 bintang)</option>
+                      <option value="Marsekal Madya">Marsekal Madya (3 bintang)</option>
+                      <option value="Marsekal">Marsekal (4 bintang)</option>
+                    </select>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">

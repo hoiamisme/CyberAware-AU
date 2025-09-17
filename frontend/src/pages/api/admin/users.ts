@@ -2,6 +2,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { PrismaClient } from '@prisma/client'
 import jwt from 'jsonwebtoken'
+import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
 
@@ -143,17 +144,37 @@ async function createUser(req: NextApiRequest, res: NextApiResponse) {
 
     const { name, email, role, rank, unit, password } = req.body
 
-    // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
+    // Check if email already exists
+    const existingEmail = await prisma.user.findUnique({
       where: { email }
     })
 
-    if (existingUser) {
-      return res.status(400).json({ error: 'Email sudah terdaftar' })
+    if (existingEmail) {
+      return res.status(409).json({ error: 'Email sudah terdaftar', field: 'email' })
+    }
+
+    // Check if name already exists
+    const existingName = await prisma.user.findFirst({
+      where: { name }
+    })
+
+    if (existingName) {
+      return res.status(409).json({ error: 'Nama sudah terdaftar', field: 'name' })
+    }
+
+    // Check if password already exists (hash comparison)
+    const allUsers = await prisma.user.findMany({
+      select: { password: true }
+    })
+    
+    for (const user of allUsers) {
+      const passwordMatch = await bcrypt.compare(password, user.password)
+      if (passwordMatch) {
+        return res.status(409).json({ error: 'Password sudah digunakan', field: 'password' })
+      }
     }
 
     // Create new user
-    const bcrypt = require('bcryptjs')
     const hashedPassword = await bcrypt.hash(password || 'password123', 10)
 
     const newUser = await prisma.user.create({

@@ -3,6 +3,7 @@ export { default as AdminSidebar } from './AdminSidebar';
 export { Button } from './Button';
 export { default as Captcha } from './Captcha';
 export { default as Certificate } from './Certificate';
+export { default as CyberAwareLogo } from './CyberAwareLogo';
 export { default as Header } from './Header';
 export { default as HeaderSimple } from './HeaderSimple';
 export { Input } from './Input';

@@ -52,7 +52,7 @@ interface ReportData {
 }
 
 export default function AdminReports() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const router = useRouter();
   
   const [dateRange, setDateRange] = useState('30days');
@@ -165,12 +165,14 @@ export default function AdminReports() {
 
   // Redirect if not admin
   useEffect(() => {
-    if (!isAuthenticated || user?.role !== 'admin') {
+    if (!authLoading && (!isAuthenticated || user?.role !== 'admin')) {
       router.push('/dashboard');
       return;
     }
-    fetchStatistics();
-  }, [isAuthenticated, user, router]);
+    if (isAuthenticated && user?.role === 'admin') {
+      fetchStatistics();
+    }
+  }, [isAuthenticated, user, router, authLoading]);
 
   const exportReport = async (format: 'pdf') => {
     if (format !== 'pdf') return;
@@ -680,6 +682,18 @@ export default function AdminReports() {
         </div>
       </div>
     );
+  }
+
+  // Show loading spinner while auth is loading
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-900 to-teal-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-emerald-400 mx-auto mb-4"></div>
+          <p className="text-emerald-300 text-lg">Loading...</p>
+        </div>
+      </div>
+    )
   }
 
   return (

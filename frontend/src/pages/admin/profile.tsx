@@ -271,6 +271,10 @@ export default function AdminProfile() {
                       className="w-full px-4 py-3 bg-white/20 border border-white/30 rounded-xl text-white focus:ring-2 focus:ring-red-400 focus:border-red-400 transition-all duration-300"
                     >
                       <option value="" className="bg-red-900 text-white">Pilih Pangkat</option>
+                      <option value="Marsekal" className="bg-red-900 text-white">Marsekal (4 bintang)</option>
+                      <option value="Marsekal Madya" className="bg-red-900 text-white">Marsekal Madya (3 bintang)</option>
+                      <option value="Marsekal Muda" className="bg-red-900 text-white">Marsekal Muda (2 bintang)</option>
+                      <option value="Marsekal Pertama" className="bg-red-900 text-white">Marsekal Pertama (1 bintang)</option>
                       <option value="Kolonel" className="bg-red-900 text-white">Kolonel</option>
                       <option value="Letnan Kolonel" className="bg-red-900 text-white">Letnan Kolonel</option>
                       <option value="Mayor" className="bg-red-900 text-white">Mayor</option>

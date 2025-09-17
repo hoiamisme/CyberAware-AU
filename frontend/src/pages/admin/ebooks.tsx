@@ -25,7 +25,7 @@ interface Ebook {
 }
 
 export default function AdminEbooks() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth()
   const router = useRouter()
   const [ebooks, setEbooks] = useState<Ebook[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -132,12 +132,14 @@ export default function AdminEbooks() {
 
   // Redirect if not admin
   useEffect(() => {
-    if (!isAuthenticated || user?.role !== 'admin') {
+    if (!authLoading && (!isAuthenticated || user?.role !== 'admin')) {
       router.push('/dashboard')
       return;
     }
-    fetchEbooksData();
-  }, [isAuthenticated, user, router])
+    if (isAuthenticated && user?.role === 'admin') {
+      fetchEbooksData();
+    }
+  }, [isAuthenticated, user, router, authLoading])
 
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 Bytes'
@@ -165,15 +167,74 @@ export default function AdminEbooks() {
     return matchesSearch && matchesFilter
   })
 
-  const handleTogglePublish = (id: number) => {
-    setEbooks(ebooks.map(ebook => 
-      ebook.id === id ? { ...ebook, isPublished: !ebook.isPublished } : ebook
-    ))
+  const handleTogglePublish = async (id: number) => {
+    try {
+      const token = localStorage.getItem('cyber_token');
+      if (!token) {
+        alert('No authentication token found');
+        return;
+      }
+
+      const ebook = ebooks.find(e => e.id === id);
+      if (!ebook) return;
+
+      const response = await fetch(`/api/admin/ebooks/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          isPublished: !ebook.isPublished
+        }),
+      });
+
+      if (response.ok) {
+        const updatedEbook = await response.json();
+        // Update local state
+        setEbooks(ebooks.map(ebook => 
+          ebook.id === id ? { ...ebook, isPublished: !ebook.isPublished } : ebook
+        ));
+        alert(`E-book berhasil ${updatedEbook.isPublished ? 'dipublish' : 'di-unpublish'}!`);
+      } else {
+        const error = await response.json();
+        alert(`Error updating e-book: ${error.message || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error('Toggle publish error:', error);
+      alert('Terjadi kesalahan saat mengubah status publish');
+    }
   }
 
-  const handleDelete = (id: number) => {
+  const handleDelete = async (id: number) => {
     if (confirm('Are you sure you want to delete this e-book?')) {
-      setEbooks(ebooks.filter(ebook => ebook.id !== id))
+      try {
+        const token = localStorage.getItem('cyber_token');
+        if (!token) {
+          alert('No authentication token found');
+          return;
+        }
+
+        const response = await fetch(`/api/admin/ebooks/${id}`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (response.ok) {
+          // Remove from local state
+          setEbooks(ebooks.filter(ebook => ebook.id !== id));
+          alert('E-book berhasil dihapus!');
+        } else {
+          const error = await response.json();
+          alert(`Error deleting e-book: ${error.message || 'Unknown error'}`);
+        }
+      } catch (error) {
+        console.error('Delete error:', error);
+        alert('Terjadi kesalahan saat menghapus e-book');
+      }
     }
   }
 
@@ -227,6 +288,18 @@ export default function AdminEbooks() {
 
   if (!isAuthenticated || user?.role !== 'admin') {
     return null
+  }
+
+  // Show loading spinner while auth is loading
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-blue-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-purple-400 mx-auto mb-4"></div>
+          <p className="text-purple-300 text-lg">Loading...</p>
+        </div>
+      </div>
+    )
   }
 
   return (

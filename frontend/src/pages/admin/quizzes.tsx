@@ -34,7 +34,7 @@ interface NewQuiz {
 
 export default function QuizzesPage() {
   const router = useRouter();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [quizzesByCourse, setQuizzesByCourse] = useState<Record<string, Quiz[]>>({});
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,12 +108,14 @@ export default function QuizzesPage() {
 
   // Check authentication
   useEffect(() => {
-    if (!isAuthenticated || !user?.role?.includes('admin')) {
+    if (!authLoading && (!isAuthenticated || !user?.role?.includes('admin'))) {
       router.push('/auth/login');
       return;
     }
-    fetchData();
-  }, [isAuthenticated, user, router, fetchData]);
+    if (isAuthenticated && user?.role?.includes('admin')) {
+      fetchData();
+    }
+  }, [isAuthenticated, user, router, fetchData, authLoading]);
 
   const handleAddQuiz = async () => {
     try {
@@ -271,6 +273,18 @@ export default function QuizzesPage() {
         </main>
       </div>
     );
+  }
+
+  // Show loading spinner while auth is loading
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-400 mx-auto mb-4"></div>
+          <p className="text-blue-300 text-lg">Loading...</p>
+        </div>
+      </div>
+    )
   }
 
   return (

@@ -18,7 +18,7 @@ interface User {
 }
 
 export default function AdminUsers() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const router = useRouter();
   
   const [users, setUsers] = useState<User[]>([]);
@@ -34,6 +34,23 @@ export default function AdminUsers() {
     admins: 0,
     pending: 0
   });
+
+  // Form data for adding new user
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    rank: '',
+    unit: '',
+    role: 'user'
+  });
+  const [passwordStrength, setPasswordStrength] = useState(0);
+  const [passwordValid, setPasswordValid] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showErrorPopup, setShowErrorPopup] = useState(false);
+  const [errorField, setErrorField] = useState('');
 
   // Fetch users data from API
   const fetchUsers = async () => {
@@ -76,12 +93,124 @@ export default function AdminUsers() {
 
   // Redirect if not admin
   useEffect(() => {
-    if (!isAuthenticated || user?.role !== 'admin') {
+    if (!authLoading && (!isAuthenticated || user?.role !== 'admin')) {
       router.push('/dashboard');
-    } else {
+    } else if (isAuthenticated && user?.role === 'admin') {
       fetchUsers()
     }
-  }, [isAuthenticated, user, router]);
+  }, [isAuthenticated, user, router, authLoading]);
+
+  // Handle form input changes
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+    
+    // Calculate password strength when password changes
+    if (name === 'password') {
+      handlePasswordStrengthChange(value);
+    }
+  };
+
+  // Handle password strength calculation
+  const handlePasswordStrengthChange = (password: string) => {
+    let strength = 0;
+    const requirements = {
+      length: password.length >= 8,
+      lowercase: /[a-z]/.test(password),
+      uppercase: /[A-Z]/.test(password),
+      number: /[0-9]/.test(password),
+      symbol: /[!@#$%^&*(),.?":{}|<>]/.test(password),
+    };
+
+    if (requirements.length) strength += 1;
+    if (requirements.lowercase) strength += 1;
+    if (requirements.uppercase) strength += 1;
+    if (requirements.number) strength += 1;
+    if (requirements.symbol) strength += 1;
+
+    const isValid = Object.values(requirements).every(req => req);
+    
+    setPasswordStrength(strength);
+    setPasswordValid(isValid);
+  };
+
+  // Validate form
+  const validateForm = () => {
+    if (!formData.name.trim()) {
+      setError('Nama lengkap harus diisi');
+      return false;
+    }
+    if (!formData.email.trim()) {
+      setError('Email harus diisi');
+      return false;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      setError('Format email tidak valid');
+      return false;
+    }
+    if (!passwordValid) {
+      setError('Password tidak memenuhi persyaratan keamanan');
+      return false;
+    }
+    if (formData.password !== formData.confirmPassword) {
+      setError('Password dan konfirmasi password tidak sama');
+      return false;
+    }
+    return true;
+  };
+
+  // Handle form submit
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setShowErrorPopup(false);
+    
+    if (!validateForm()) return;
+
+    try {
+      const token = localStorage.getItem('cyber_token');
+      const response = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          password: formData.password,
+          rank: formData.rank,
+          unit: formData.unit,
+          role: formData.role
+        })
+      });
+
+      if (response.ok) {
+        setShowAddUser(false);
+        setFormData({
+          name: '',
+          email: '',
+          password: '',
+          confirmPassword: '',
+          rank: '',
+          unit: '',
+          role: 'user'
+        });
+        fetchUsers(); // Refresh user list
+      } else {
+        const errorData = await response.json();
+        if (errorData.field) {
+          setErrorField(errorData.field);
+          setShowErrorPopup(true);
+        }
+        setError(errorData.error || 'Gagal menambahkan user');
+      }
+    } catch (error) {
+      setError('Terjadi kesalahan saat menambahkan user');
+      console.error('Add user error:', error);
+    }
+  };
 
   const filteredUsers = users.filter(u => {
     const matchesSearch = u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -156,6 +285,18 @@ export default function AdminUsers() {
           </div>
           <h3 className="text-2xl font-bold text-white mb-4">Loading Users...</h3>
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-400 mx-auto"></div>
+        </div>
+      </div>
+    )
+  }
+
+  // Show loading spinner while auth is loading
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-400 mx-auto mb-4"></div>
+          <p className="text-blue-300 text-lg">Loading...</p>
         </div>
       </div>
     )
@@ -436,15 +577,19 @@ export default function AdminUsers() {
                 <p className="text-gray-300">Input data personel TNI AU</p>
               </div>
               
-              <form className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-blue-300 mb-2">Nama Lengkap</label>
                   <div className="relative group">
                     <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl blur opacity-20 group-hover:opacity-30 transition-opacity duration-300"></div>
                     <input 
-                      type="text" 
+                      type="text"
+                      name="name"
+                      value={formData.name}
+                      onChange={handleChange}
                       className="relative w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-blue-400 focus:shadow-lg focus:shadow-blue-500/20 transition-all duration-300" 
                       placeholder="Masukkan nama lengkap..."
+                      required
                     />
                   </div>
                 </div>
@@ -454,9 +599,13 @@ export default function AdminUsers() {
                   <div className="relative group">
                     <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl blur opacity-20 group-hover:opacity-30 transition-opacity duration-300"></div>
                     <input 
-                      type="email" 
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
                       className="relative w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-blue-400 focus:shadow-lg focus:shadow-blue-500/20 transition-all duration-300" 
                       placeholder="email@tni.au.mil.id"
+                      required
                     />
                   </div>
                 </div>
@@ -466,11 +615,32 @@ export default function AdminUsers() {
                     <label className="block text-sm font-medium text-blue-300 mb-2">Pangkat</label>
                     <div className="relative group">
                       <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl blur opacity-20 group-hover:opacity-30 transition-opacity duration-300"></div>
-                      <select className="relative w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-xl text-white focus:outline-none focus:border-blue-400 transition-all duration-300">
-                        <option className="bg-gray-800">Letnan</option>
-                        <option className="bg-gray-800">Kapten</option>
-                        <option className="bg-gray-800">Mayor</option>
-                        <option className="bg-gray-800">Kolonel</option>
+                      <select 
+                        name="rank"
+                        value={formData.rank}
+                        onChange={handleChange}
+                        className="relative w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-xl text-white focus:outline-none focus:border-blue-400 transition-all duration-300"
+                        required
+                      >
+                        <option value="" className="bg-gray-800">-- Pilih Pangkat --</option>
+                        <option value="Prajurit" className="bg-gray-800">Prajurit</option>
+                        <option value="Kopral" className="bg-gray-800">Kopral</option>
+                        <option value="Sersan" className="bg-gray-800">Sersan</option>
+                        <option value="Serka" className="bg-gray-800">Serka</option>
+                        <option value="Serda" className="bg-gray-800">Serda</option>
+                        <option value="Sertu" className="bg-gray-800">Sertu</option>
+                        <option value="Lettu" className="bg-gray-800">Lettu</option>
+                        <option value="Letda" className="bg-gray-800">Letda</option>
+                        <option value="Kapten" className="bg-gray-800">Kapten</option>
+                        <option value="Mayor" className="bg-gray-800">Mayor</option>
+                        <option value="Letkol" className="bg-gray-800">Letkol</option>
+                        <option value="Kolonel" className="bg-gray-800">Kolonel</option>
+                        <option value="Brigjen" className="bg-gray-800">Brigjen</option>
+                        <option value="Mayjen" className="bg-gray-800">Mayjen</option>
+                        <option value="Letjen" className="bg-gray-800">Letjen</option>
+                        <option value="Marsekal Muda" className="bg-gray-800">Marsekal Muda</option>
+                        <option value="Marsekal Madya" className="bg-gray-800">Marsekal Madya</option>
+                        <option value="Marsekal" className="bg-gray-800">Marsekal</option>
                       </select>
                     </div>
                   </div>
@@ -479,7 +649,13 @@ export default function AdminUsers() {
                     <label className="block text-sm font-medium text-blue-300 mb-2">Role</label>
                     <div className="relative group">
                       <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl blur opacity-20 group-hover:opacity-30 transition-opacity duration-300"></div>
-                      <select className="relative w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-xl text-white focus:outline-none focus:border-blue-400 transition-all duration-300">
+                      <select 
+                        name="role"
+                        value={formData.role}
+                        onChange={handleChange}
+                        className="relative w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-xl text-white focus:outline-none focus:border-blue-400 transition-all duration-300"
+                        required
+                      >
                         <option value="user" className="bg-gray-800">👤 User</option>
                         <option value="admin" className="bg-gray-800">👑 Admin</option>
                       </select>
@@ -488,21 +664,126 @@ export default function AdminUsers() {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-blue-300 mb-2">Unit</label>
+                  <label className="block text-sm font-medium text-blue-300 mb-2">Satuan</label>
                   <div className="relative group">
                     <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl blur opacity-20 group-hover:opacity-30 transition-opacity duration-300"></div>
                     <input 
-                      type="text" 
+                      type="text"
+                      name="unit"
+                      value={formData.unit}
+                      onChange={handleChange}
                       className="relative w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-blue-400 focus:shadow-lg focus:shadow-blue-500/20 transition-all duration-300" 
                       placeholder="Skuadron / Wing / Unit..."
+                      required
                     />
                   </div>
+                </div>
+
+                {/* Password Section */}
+                <div>
+                  <label className="block text-sm font-medium text-blue-300 mb-2">Password</label>
+                  <div className="relative group">
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl blur opacity-20 group-hover:opacity-30 transition-opacity duration-300"></div>
+                    <input 
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      value={formData.password}
+                      onChange={handleChange}
+                      className="relative w-full px-4 py-3 pr-12 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-blue-400 focus:shadow-lg focus:shadow-blue-500/20 transition-all duration-300" 
+                      placeholder="Buat password yang kuat..."
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-blue-400 transition-colors duration-200"
+                    >
+                      {showPassword ? '🙈' : '👁️'}
+                    </button>
+                  </div>
+                  
+                  {/* Password Strength */}
+                  {formData.password && (
+                    <div className="mt-3 space-y-3">
+                      {/* Strength Bar */}
+                      <div>
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-sm font-medium text-blue-300">Kekuatan Password</span>
+                          <span className={`text-sm font-bold ${
+                            passwordStrength <= 2 ? 'text-red-400' :
+                            passwordStrength <= 3 ? 'text-yellow-400' :
+                            passwordStrength <= 4 ? 'text-blue-400' : 'text-green-400'
+                          }`}>
+                            {passwordStrength <= 2 ? 'Lemah' :
+                             passwordStrength <= 3 ? 'Sedang' :
+                             passwordStrength <= 4 ? 'Kuat' : 'Sangat Kuat'}
+                          </span>
+                        </div>
+                        
+                        <div className="w-full bg-gray-700 rounded-full h-2">
+                          <div 
+                            className={`h-2 rounded-full transition-all duration-300 ${
+                              passwordStrength <= 2 ? 'bg-red-500' :
+                              passwordStrength <= 3 ? 'bg-yellow-500' :
+                              passwordStrength <= 4 ? 'bg-blue-500' : 'bg-green-500'
+                            }`}
+                            style={{ width: `${(passwordStrength / 5) * 100}%` }}
+                          ></div>
+                        </div>
+                      </div>
+
+                      {/* Password Status */}
+                      {formData.password.length > 0 && (
+                        <div className={`text-sm font-medium ${passwordValid ? 'text-green-400' : 'text-red-400'}`}>
+                          {passwordValid 
+                            ? '✅ Password memenuhi persyaratan keamanan!'
+                            : '❌ Password belum memenuhi persyaratan keamanan.'
+                          }
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-blue-300 mb-2">Konfirmasi Password</label>
+                  <div className="relative group">
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl blur opacity-20 group-hover:opacity-30 transition-opacity duration-300"></div>
+                    <input 
+                      type={showConfirmPassword ? "text" : "password"}
+                      name="confirmPassword"
+                      value={formData.confirmPassword}
+                      onChange={handleChange}
+                      className="relative w-full px-4 py-3 pr-12 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-blue-400 focus:shadow-lg focus:shadow-blue-500/20 transition-all duration-300" 
+                      placeholder="Ulangi password..."
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-blue-400 transition-colors duration-200"
+                    >
+                      {showConfirmPassword ? '🙈' : '👁️'}
+                    </button>
+                  </div>
+                  
+                  {/* Password Match Indicator */}
+                  {formData.confirmPassword && (
+                    <p className={`text-sm mt-2 ${formData.password === formData.confirmPassword ? 'text-green-400' : 'text-red-400'}`}>
+                      {formData.password === formData.confirmPassword ? '✅ Password cocok' : '❌ Password tidak cocok'}
+                    </p>
+                  )}
                 </div>
                 
                 <div className="flex space-x-4 pt-6">
                   <button 
-                    type="submit" 
-                    className="flex-1 group relative bg-gradient-to-r from-green-500 to-green-600 text-white py-3 rounded-xl font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-green-500/30"
+                    type="submit"
+                    disabled={!passwordValid || formData.password !== formData.confirmPassword}
+                    className={`flex-1 group relative py-3 rounded-xl font-semibold transition-all duration-300 hover:scale-105 ${
+                      passwordValid && formData.password === formData.confirmPassword
+                        ? 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:shadow-lg hover:shadow-green-500/30'
+                        : 'bg-gray-600 text-gray-300 cursor-not-allowed'
+                    }`}
                   >
                     <span className="relative z-10">✅ Tambah Personel</span>
                   </button>
@@ -610,6 +891,42 @@ export default function AdminUsers() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Error Popup */}
+      {showErrorPopup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+          <div className="relative bg-gradient-to-br from-red-900/90 to-red-800/90 backdrop-blur-md rounded-2xl border border-red-500/30 p-8 max-w-md w-full mx-4 shadow-2xl shadow-red-500/20">
+            {/* Modal Glow Effect */}
+            <div className="absolute inset-0 bg-gradient-to-br from-red-500/10 to-red-600/10 rounded-2xl"></div>
+            
+            <div className="relative z-10 text-center">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-red-500 to-red-600 mb-4 shadow-lg shadow-red-500/30">
+                <span className="text-2xl">⚠️</span>
+              </div>
+              
+              <h3 className="text-2xl font-bold text-white mb-2">Data Sudah Terdaftar</h3>
+              <p className="text-red-100 mb-6 leading-relaxed">
+                {errorField === 'name' && 'Nama yang Anda masukkan sudah terdaftar dalam sistem.'}
+                {errorField === 'email' && 'Email yang Anda masukkan sudah terdaftar dalam sistem.'}
+                {errorField === 'password' && 'Password yang Anda masukkan sudah digunakan oleh user lain.'}
+                <br />
+                <span className="text-red-300 font-semibold">Silakan gunakan data yang berbeda.</span>
+              </p>
+              
+              <button
+                onClick={() => {
+                  setShowErrorPopup(false)
+                  setErrorField('')
+                  setError('')
+                }}
+                className="group relative bg-gradient-to-r from-red-500 to-red-600 text-white py-3 px-8 rounded-xl font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-red-500/30"
+              >
+                <span className="relative z-10">Tutup</span>
+              </button>
             </div>
           </div>
         </div>

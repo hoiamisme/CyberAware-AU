@@ -277,6 +277,10 @@ export default function Profile() {
                       <option value="Mayor" className="bg-purple-900 text-white">Mayor</option>
                       <option value="Letnan Kolonel" className="bg-purple-900 text-white">Letnan Kolonel</option>
                       <option value="Kolonel" className="bg-purple-900 text-white">Kolonel</option>
+                      <option value="Marsekal Pertama" className="bg-purple-900 text-white">Marsekal Pertama (1 bintang)</option>
+                      <option value="Marsekal Muda" className="bg-purple-900 text-white">Marsekal Muda (2 bintang)</option>
+                      <option value="Marsekal Madya" className="bg-purple-900 text-white">Marsekal Madya (3 bintang)</option>
+                      <option value="Marsekal" className="bg-purple-900 text-white">Marsekal (4 bintang)</option>
                     </select>
                   ) : (
                     <div className="w-full px-4 py-3 bg-white/10 rounded-xl text-white">

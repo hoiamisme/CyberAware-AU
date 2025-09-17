@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { useAuth } from '../contexts/AuthContext';
+import CyberAwareLogo from '../components/CyberAwareLogo';
 
 export default function LandingPage() {
   const { isAuthenticated, user } = useAuth();
@@ -22,9 +23,8 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
-
       {/* Hero Section */}
-      <section className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+      <section className="min-h-screen relative overflow-hidden">
         {/* Animated Background Elements */}
         <div className="absolute inset-0">
           <div className="absolute top-20 left-10 w-32 h-32 bg-blue-400/10 rounded-full blur-3xl animate-pulse"></div>
@@ -45,21 +45,30 @@ export default function LandingPage() {
             {/* Logo and Branding */}
             <div className="flex justify-center mb-12 animate-fade-in">
               <div className="relative">
-                <div className="w-28 h-28 bg-gradient-to-br from-yellow-400 via-yellow-500 to-amber-500 rounded-3xl flex items-center justify-center shadow-2xl shadow-yellow-500/30 animate-pulse-glow">
-                  <div className="w-20 h-20 bg-gradient-to-br from-blue-900 to-indigo-900 rounded-2xl flex items-center justify-center">
-                    <span className="text-yellow-400 font-black text-3xl">🛡️</span>
-                  </div>
+                {/* CYBER-AWARE TNI AU Logo */}
+                <div className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 relative">
+                  <CyberAwareLogo 
+                    width={224} 
+                    height={224} 
+                    animated={true}
+                    className="w-full h-full hover:scale-105 transition-transform duration-300"
+                  />
+                  {/* Glow effect behind logo */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 via-cyan-400/20 to-blue-400/20 rounded-full blur-xl -z-10"></div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-blue-500/10 rounded-full blur-2xl -z-20 animate-pulse"></div>
                 </div>
-                <div className="absolute -inset-3 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-3xl blur-lg opacity-40 animate-pulse"></div>
               </div>
             </div>
             
-            <h1 className="text-6xl md:text-8xl font-black bg-gradient-to-r from-white via-blue-100 to-yellow-400 bg-clip-text text-transparent mb-8 animate-fade-in delay-200">
+            <h1 className="text-6xl md:text-8xl font-black bg-gradient-to-r from-white via-blue-100 to-cyan-400 bg-clip-text text-transparent mb-6 animate-fade-in delay-200">
               CYBER-AWARE
             </h1>
-            <h2 className="text-4xl md:text-5xl font-bold text-yellow-400 mb-8 animate-slide-up delay-300">
+            <h2 className="text-3xl md:text-4xl font-bold text-cyan-400 mb-4 animate-slide-up delay-300">
               TNI ANGKATAN UDARA
             </h2>
+            <h3 className="text-xl md:text-2xl font-semibold text-blue-300 mb-8 animate-slide-up delay-400">
+              Learning Management System
+            </h3>
             
             {isAuthenticated ? (
               /* Message untuk user yang sudah login */

@@ -1,0 +1,134 @@
+<svg width="400" height="400" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Gradients -->
+    <linearGradient id="blueGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1E3A8A;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#3B82F6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#60A5FA;stop-opacity:1" />
+    </linearGradient>
+    
+    <linearGradient id="eagleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0EA5E9;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#06B6D4;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#67E8F9;stop-opacity:1" />
+    </linearGradient>
+
+    <linearGradient id="shieldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#374151;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#4B5563;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#6B7280;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- Filters -->
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+      <feMerge> 
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="#000000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <!-- Background Circle -->
+  <circle cx="200" cy="200" r="190" fill="url(#blueGradient)" opacity="0.1"/>
+  
+  <!-- Network Pattern Background -->
+  <g opacity="0.3">
+    <!-- Connection Lines -->
+    <line x1="50" y1="50" x2="150" y2="120" stroke="#60A5FA" stroke-width="1" opacity="0.5"/>
+    <line x1="150" y1="120" x2="250" y2="80" stroke="#60A5FA" stroke-width="1" opacity="0.5"/>
+    <line x1="250" y1="80" x2="350" y2="140" stroke="#60A5FA" stroke-width="1" opacity="0.5"/>
+    <line x1="100" y1="300" x2="200" y2="250" stroke="#60A5FA" stroke-width="1" opacity="0.5"/>
+    <line x1="200" y1="250" x2="300" y2="300" stroke="#60A5FA" stroke-width="1" opacity="0.5"/>
+    
+    <!-- Network Nodes -->
+    <circle cx="50" cy="50" r="3" fill="#60A5FA" opacity="0.6"/>
+    <circle cx="150" cy="120" r="2" fill="#60A5FA" opacity="0.6"/>
+    <circle cx="250" cy="80" r="3" fill="#60A5FA" opacity="0.6"/>
+    <circle cx="350" cy="140" r="2" fill="#60A5FA" opacity="0.6"/>
+    <circle cx="100" cy="300" r="3" fill="#60A5FA" opacity="0.6"/>
+    <circle cx="300" cy="300" r="2" fill="#60A5FA" opacity="0.6"/>
+  </g>
+
+  <!-- Eagle Wings -->
+  <g filter="url(#glow)">
+    <!-- Left Wing -->
+    <path d="M 80 180 Q 60 160 40 140 Q 50 130 70 135 Q 90 140 110 150 Q 120 160 115 170 Q 100 175 80 180 Z" 
+          fill="url(#eagleGradient)" opacity="0.9"/>
+    <path d="M 110 170 Q 90 150 70 130 Q 80 120 100 125 Q 120 130 140 140 Q 150 150 145 160 Q 130 165 110 170 Z" 
+          fill="url(#eagleGradient)" opacity="0.8"/>
+    
+    <!-- Right Wing -->
+    <path d="M 320 180 Q 340 160 360 140 Q 350 130 330 135 Q 310 140 290 150 Q 280 160 285 170 Q 300 175 320 180 Z" 
+          fill="url(#eagleGradient)" opacity="0.9"/>
+    <path d="M 290 170 Q 310 150 330 130 Q 320 120 300 125 Q 280 130 260 140 Q 250 150 255 160 Q 270 165 290 170 Z" 
+          fill="url(#eagleGradient)" opacity="0.8"/>
+  </g>
+
+  <!-- Eagle Head -->
+  <g filter="url(#shadow)">
+    <ellipse cx="200" cy="160" rx="25" ry="20" fill="url(#eagleGradient)"/>
+    <!-- Beak -->
+    <path d="M 210 155 L 225 160 L 210 165 Z" fill="#FCD34D"/>
+    <!-- Eye -->
+    <circle cx="195" cy="155" r="3" fill="#1F2937"/>
+    <circle cx="196" cy="154" r="1" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Shield -->
+  <g filter="url(#shadow)">
+    <path d="M 200 200 L 160 210 Q 160 240 160 260 Q 160 290 200 300 Q 240 290 240 260 Q 240 240 240 210 L 200 200 Z" 
+          fill="url(#shieldGradient)" stroke="#60A5FA" stroke-width="2"/>
+    
+    <!-- Shield Inner Border -->
+    <path d="M 200 210 L 170 218 Q 170 245 170 265 Q 170 285 200 290 Q 230 285 230 265 Q 230 245 230 218 L 200 210 Z" 
+          fill="none" stroke="#06B6D4" stroke-width="1" opacity="0.7"/>
+  </g>
+
+  <!-- LMS Text in Shield -->
+  <text x="200" y="250" text-anchor="middle" fill="#60A5FA" font-family="Arial, sans-serif" font-size="18" font-weight="bold">
+    LMS
+  </text>
+
+  <!-- Circuit Pattern in Shield -->
+  <g opacity="0.6">
+    <path d="M 180 235 L 190 235 L 190 245 L 200 245" stroke="#06B6D4" stroke-width="1" fill="none"/>
+    <path d="M 220 235 L 210 235 L 210 245 L 200 245" stroke="#06B6D4" stroke-width="1" fill="none"/>
+    <circle cx="185" cy="235" r="1.5" fill="#06B6D4"/>
+    <circle cx="215" cy="235" r="1.5" fill="#06B6D4"/>
+    <circle cx="200" cy="245" r="1.5" fill="#06B6D4"/>
+  </g>
+
+  <!-- CYBER-AWARE Text -->
+  <text x="200" y="340" text-anchor="middle" fill="#60A5FA" font-family="Arial, sans-serif" font-size="28" font-weight="bold" letter-spacing="2px">
+    CYBER-AWARE
+  </text>
+
+  <!-- TNI AU Text -->
+  <text x="200" y="370" text-anchor="middle" fill="#06B6D4" font-family="Arial, sans-serif" font-size="24" font-weight="bold" letter-spacing="3px">
+    TNI AU
+  </text>
+
+  <!-- Decorative Circuit Lines -->
+  <g opacity="0.4">
+    <!-- Top decorative lines -->
+    <line x1="100" y1="330" x2="130" y2="330" stroke="#60A5FA" stroke-width="1"/>
+    <line x1="270" y1="330" x2="300" y2="330" stroke="#60A5FA" stroke-width="1"/>
+    <circle cx="95" cy="330" r="2" fill="#60A5FA"/>
+    <circle cx="305" cy="330" r="2" fill="#60A5FA"/>
+    
+    <!-- Bottom decorative elements -->
+    <circle cx="150" cy="385" r="1" fill="#06B6D4"/>
+    <circle cx="250" cy="385" r="1" fill="#06B6D4"/>
+  </g>
+
+  <!-- Additional Glow Effects -->
+  <g opacity="0.3">
+    <circle cx="200" cy="200" r="120" fill="none" stroke="url(#eagleGradient)" stroke-width="1"/>
+    <circle cx="200" cy="200" r="140" fill="none" stroke="url(#eagleGradient)" stroke-width="0.5"/>
+  </g>
+</svg>

@@ -22,7 +22,7 @@ interface Ebook {
 }
 
 export default function AdminEbooks() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth()
   const router = useRouter()
   const [ebooks, setEbooks] = useState<Ebook[]>([
     {
@@ -88,10 +88,29 @@ export default function AdminEbooks() {
 
   // Redirect if not admin
   useEffect(() => {
+    // Don't redirect while still loading authentication
+    if (authLoading) return;
+    
     if (!isAuthenticated || user?.role !== 'admin') {
       router.push('/dashboard')
     }
-  }, [isAuthenticated, user, router])
+  }, [isAuthenticated, user, router, authLoading])
+
+  // Show loading spinner while checking auth
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated || user?.role !== 'admin') {
+    return null;
+  }
 
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 Bytes'

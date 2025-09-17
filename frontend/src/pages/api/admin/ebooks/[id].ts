@@ -1,8 +1,11 @@
 // src/pages/api/admin/ebooks/[id].ts
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { prisma } from '../../../../lib/prisma'
+import { PrismaClient } from '@prisma/client'
 import fs from 'fs'
 import path from 'path'
+import jwt from 'jsonwebtoken'
+
+const prisma = new PrismaClient()
 
 export default async function handler(
   req: NextApiRequest,
@@ -11,6 +14,35 @@ export default async function handler(
   const { id } = req.query
 
   try {
+    // Verify authentication
+    const token = req.headers.authorization?.replace('Bearer ', '');
+    if (!token) {
+      return res.status(401).json({ message: 'No token provided' });
+    }
+
+    const JWT_SECRET = process.env.JWT_SECRET || 'cyberaware-secret-key-2025';
+    let decoded: any;
+    
+    // Handle demo tokens
+    if (token === 'demo-admin-token-12345') {
+      decoded = { userId: 1, role: 'admin' };
+    } else {
+      try {
+        decoded = jwt.verify(token, JWT_SECRET);
+      } catch (error) {
+        return res.status(401).json({ message: 'Invalid token' });
+      }
+    }
+
+    // Check if user is admin
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.userId }
+    });
+
+    if (!user || user.role !== 'admin') {
+      return res.status(403).json({ message: 'Access denied. Admin only.' });
+    }
+
     if (req.method === 'PUT') {
       // Update ebook (toggle publish status)
       const { isPublished } = req.body

@@ -27,7 +27,7 @@ interface NewCourse {
 
 export default function CreateCourse() {
   const router = useRouter();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [mounted, setMounted] = useState(false);
   
   const [courseData, setCourseData] = useState<NewCourse>({
@@ -49,10 +49,10 @@ export default function CreateCourse() {
   }, []);
 
   useEffect(() => {
-    if (mounted && (!isAuthenticated || !user?.role?.includes('admin'))) {
+    if (mounted && !authLoading && (!isAuthenticated || !user?.role?.includes('admin'))) {
       router.push('/auth/login');
     }
-  }, [mounted, isAuthenticated, user, router]);
+  }, [mounted, isAuthenticated, user, router, authLoading]);
 
   const handleInputChange = (field: keyof NewCourse, value: string) => {
     setCourseData(prev => ({
@@ -161,6 +161,18 @@ export default function CreateCourse() {
         </div>
       </div>
     );
+  }
+
+  // Show loading spinner while auth is loading
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-400 mx-auto mb-4"></div>
+          <p className="text-blue-300 text-lg">Loading...</p>
+        </div>
+      </div>
+    )
   }
 
   return (

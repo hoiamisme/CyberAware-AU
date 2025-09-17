@@ -18,13 +18,34 @@ export default async function handler(
       return res.status(400).json({ message: 'Nama, email, dan password harus diisi' })
     }
 
-    // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
+    // Check if email already exists
+    const existingEmail = await prisma.user.findUnique({
       where: { email }
     })
 
-    if (existingUser) {
-      return res.status(409).json({ message: 'Email sudah terdaftar' })
+    if (existingEmail) {
+      return res.status(409).json({ message: 'Email sudah terdaftar', field: 'email' })
+    }
+
+    // Check if name already exists
+    const existingName = await prisma.user.findFirst({
+      where: { name }
+    })
+
+    if (existingName) {
+      return res.status(409).json({ message: 'Nama sudah terdaftar', field: 'name' })
+    }
+
+    // Check if password already exists (hash comparison)
+    const allUsers = await prisma.user.findMany({
+      select: { password: true }
+    })
+    
+    for (const user of allUsers) {
+      const passwordMatch = await bcrypt.compare(password, user.password)
+      if (passwordMatch) {
+        return res.status(409).json({ message: 'Password sudah digunakan', field: 'password' })
+      }
     }
 
     // Hash password

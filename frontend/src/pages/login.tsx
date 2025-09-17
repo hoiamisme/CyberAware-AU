@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/router'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
+import CyberAwareLogo from '../components/CyberAwareLogo'
 
 export default function Login() {
   const [formData, setFormData] = useState({
@@ -113,21 +114,23 @@ export default function Login() {
           {/* Logo Section */}
           <div className="text-center mb-8">
             <Link href="/" className="inline-block">
-              <div className="inline-flex items-center justify-center w-20 h-20 bg-white rounded-xl shadow-2xl mb-4 hover:scale-105 transition-transform duration-300 p-1">
-                <Image 
-                  src="/logo-tni-au.jpg" 
-                  alt="Logo TNI AU" 
-                  width={80}
-                  height={80}
-                  className="object-cover rounded-lg"
+              <div className="inline-flex items-center justify-center w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 mb-4 hover:scale-105 transition-transform duration-300 relative">
+                <CyberAwareLogo 
+                  width={128} 
+                  height={128} 
+                  animated={true}
+                  className="w-full h-full"
                 />
+                {/* Glow effect behind logo */}
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 via-cyan-400/20 to-blue-400/20 rounded-full blur-xl -z-10"></div>
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-blue-500/10 rounded-full blur-2xl -z-20 animate-pulse"></div>
               </div>
             </Link>
-            <h1 className="text-3xl font-bold text-white mb-2 font-sans bg-gradient-to-r from-blue-300 to-cyan-300 bg-clip-text text-transparent">
-              LMS CYBER-AWARE TNI AU
+            <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2 font-sans bg-gradient-to-r from-blue-300 to-cyan-300 bg-clip-text text-transparent">
+              CYBER-AWARE TNI AU
             </h1>
             <p className="text-blue-200 text-sm">
-              Sistem Pembelajaran Masa Depan
+              Learning Management System
             </p>
           </div>
 
