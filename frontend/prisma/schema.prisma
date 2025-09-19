@@ -25,6 +25,8 @@ model User {
   ebooks       Ebook[]
   enrollments  Enrollment[]
   studySessions StudySession[]
+  quizAttempts QuizAttempt[]
+  quizSessions QuizSession[]
 }
 
 model Course {
@@ -40,6 +42,8 @@ model Course {
   enrollments  Enrollment[]
   quizzes      Quiz[]
   studySessions StudySession[]
+  quizAttempts QuizAttempt[]
+  quizSessions QuizSession[]
 }
 
 model Chapter {
@@ -121,4 +125,30 @@ model StudySession {
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id])
   course    Course   @relation(fields: [courseId], references: [id])
+}
+
+model QuizAttempt {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  courseId     Int
+  score        Int      // Number of correct answers
+  totalQuestions Int    // Total number of questions
+  isPerfectScore Boolean @default(false)
+  attemptedAt  DateTime @default(now())
+  cooldownUntil DateTime? // When user can retry quiz again
+  sessionId    String?  // Reference to quiz session for randomization
+  user         User     @relation(fields: [userId], references: [id])
+  course       Course   @relation(fields: [courseId], references: [id])
+}
+
+model QuizSession {
+  id               String   @id // Generated session ID
+  userId           Int
+  courseId         Int
+  questionMapping  String   // JSON string of QuestionMapping[]
+  createdAt        DateTime @default(now())
+  expiresAt        DateTime
+  isCompleted      Boolean  @default(false)
+  user             User     @relation(fields: [userId], references: [id])
+  course           Course   @relation(fields: [courseId], references: [id])
 }

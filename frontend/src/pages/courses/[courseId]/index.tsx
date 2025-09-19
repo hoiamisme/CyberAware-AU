@@ -38,6 +38,47 @@ interface QuizOption {
   order: number;
 }
 
+interface RandomizedQuizQuestion {
+  id: number;
+  originalId: number;
+  question: string;
+  options: RandomizedQuizOption[];
+  correctAnswerIndex: number;
+  originalCorrectAnswer: number;
+}
+
+interface RandomizedQuizOption {
+  id: number | string;
+  originalId: number;
+  text: string;
+  randomizedOrder: number;
+  originalOrder: number;
+}
+
+interface QuizSessionData {
+  sessionId: string;
+  questions: RandomizedQuizQuestion[];
+  expiresAt: string;
+  isExistingSession: boolean;
+}
+
+interface QuizStatus {
+  canAttemptQuiz: boolean;
+  cooldownRemaining: number;
+  lastAttemptScore?: number;
+  totalQuestions?: number;
+  hasEverAttempted: boolean;
+  isPerfectScore?: boolean;
+  cooldownUntil?: string;
+}
+
+// Function to format countdown time
+const formatCountdown = (seconds: number): string => {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+};
+
 // Function to convert YouTube URL to embed URL
 const getEmbedUrl = (url: string): string => {
   if (!url) return '';
@@ -95,6 +136,10 @@ export default function CourseDetail() {
   const [certificate, setCertificate] = useState<any>(null);
   const [showEnrollmentPopup, setShowEnrollmentPopup] = useState(false);
   const [activeStudySession, setActiveStudySession] = useState<number | null>(null);
+  const [quizStatus, setQuizStatus] = useState<QuizStatus | null>(null);
+  const [cooldownTimer, setCooldownTimer] = useState<number>(0);
+  const [randomizedQuiz, setRandomizedQuiz] = useState<QuizSessionData | null>(null);
+  const [currentQuizSession, setCurrentQuizSession] = useState<string | null>(null);
   const studyStartTime = useRef<Date | null>(null);
   const { isAuthenticated, user } = useAuth();
 
@@ -151,6 +196,174 @@ export default function CourseDetail() {
       }
     } catch (error) {
       console.error('Error ending study session:', error);
+    }
+  };
+
+  // Function to check quiz status and cooldown
+  const checkQuizStatus = async () => {
+    if (!isAuthenticated || !course) return;
+    
+    try {
+      const token = getValidToken();
+      if (!token) return;
+      
+      const response = await fetch(`/api/quiz-attempts/status?courseId=${course.id}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (response.ok) {
+        const status = await response.json();
+        setQuizStatus(status);
+        
+        // If there's a cooldown, start the countdown timer
+        if (!status.canAttemptQuiz && status.cooldownRemaining > 0) {
+          setCooldownTimer(status.cooldownRemaining);
+        }
+      }
+    } catch (error) {
+      console.error('Error checking quiz status:', error);
+    }
+  };
+
+  // Function to submit quiz attempt
+  const submitQuizAttempt = async (score: number, totalQuestions: number) => {
+    if (!course) return;
+    
+    try {
+      const token = getValidToken();
+      if (!token) return;
+      
+      const response = await fetch('/api/quiz-attempts/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          courseId: course.id,
+          score: score,
+          totalQuestions: totalQuestions
+        })
+      });
+      
+      if (response.ok) {
+        const result = await response.json();
+        
+        // Update quiz status
+        await checkQuizStatus();
+        
+        // If not perfect score, show cooldown message
+        if (!result.isPerfectScore && result.nextAttemptIn > 0) {
+          setCooldownTimer(result.nextAttemptIn);
+        }
+        
+        return result;
+      }
+    } catch (error) {
+      console.error('Error submitting quiz attempt:', error);
+    }
+  };
+
+  // Function to start randomized quiz
+  const startRandomizedQuiz = async () => {
+    if (!course) return;
+    
+    try {
+      const token = getValidToken();
+      if (!token) return;
+      
+      const response = await fetch('/api/quiz/start-randomized', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ courseId: course.id })
+      });
+      
+      if (response.ok) {
+        const quizData = await response.json();
+        setRandomizedQuiz(quizData);
+        setCurrentQuizSession(quizData.sessionId);
+        setAnswers(Array(quizData.questions.length).fill(null));
+        setShowQuiz(true);
+        setShowResult(false);
+        setQuizStep(0);
+        
+        // Set timer based on level
+        const timeByLevel = course.level === 'Pemula' ? 90 : course.level === 'Menengah' ? 60 : 45;
+        setTimer(timeByLevel);
+        
+        console.log('Randomized quiz started:', quizData.sessionId);
+      } else {
+        const error = await response.json();
+        console.error('Failed to start randomized quiz:', error);
+        alert('Gagal memulai quiz: ' + error.message);
+      }
+    } catch (error) {
+      console.error('Error starting randomized quiz:', error);
+      alert('Terjadi kesalahan saat memulai quiz');
+    }
+  };
+
+  // Function to submit randomized quiz
+  const submitRandomizedQuiz = async () => {
+    if (!currentQuizSession || !randomizedQuiz) return;
+    
+    try {
+      const token = getValidToken();
+      if (!token) return;
+      
+      const response = await fetch('/api/quiz/submit-randomized', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          sessionId: currentQuizSession,
+          answers: answers
+        })
+      });
+      
+      if (response.ok) {
+        const result = await response.json();
+        
+        // Update quiz status
+        await checkQuizStatus();
+        
+        // Update progress if needed
+        if (course && isEnrolled) {
+          const passed = (result.score / result.totalQuestions) >= 0.7;
+          const perfectScore = result.isPerfectScore;
+          const finalProgress = passed ? 100 : Math.max(enrollmentProgress, 90);
+          
+          setEnrollmentProgress(finalProgress);
+          updateProgress(finalProgress);
+          
+          // Generate certificate for perfect score
+          if (perfectScore) {
+            generateCertificate(result.score, result.totalQuestions);
+          }
+        }
+        
+        // If not perfect score, show cooldown message
+        if (!result.isPerfectScore && result.nextAttemptIn > 0) {
+          setCooldownTimer(result.nextAttemptIn);
+        }
+        
+        return result;
+      } else {
+        const error = await response.json();
+        console.error('Failed to submit randomized quiz:', error);
+        alert('Gagal mengirim jawaban quiz: ' + error.message);
+      }
+    } catch (error) {
+      console.error('Error submitting randomized quiz:', error);
+      alert('Terjadi kesalahan saat mengirim jawaban');
     }
   };
 
@@ -244,6 +457,31 @@ export default function CourseDetail() {
       checkEnrollment(parseInt(courseId as string));
     }
   }, [courseId, fetchCourse, checkEnrollment]);
+
+  // Check quiz status when course and user data is loaded
+  useEffect(() => {
+    if (course && isAuthenticated && isEnrolled) {
+      checkQuizStatus();
+    }
+  }, [course, isAuthenticated, isEnrolled]);
+
+  // Countdown timer for quiz cooldown
+  useEffect(() => {
+    if (cooldownTimer > 0) {
+      const timer = setInterval(() => {
+        setCooldownTimer(prev => {
+          if (prev <= 1) {
+            // Cooldown finished, check quiz status again
+            checkQuizStatus();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+
+      return () => clearInterval(timer);
+    }
+  }, [cooldownTimer]);
 
   // Start study session when component mounts and user is enrolled
   useEffect(() => {
@@ -469,40 +707,49 @@ export default function CourseDetail() {
   };
 
   const nextQuestion = () => {
-    if (quizStep < (course?.quizzes?.length || 0) - 1) {
+    const totalQuestions = randomizedQuiz ? randomizedQuiz.questions.length : (course?.quizzes?.length || 0);
+    
+    if (quizStep < totalQuestions - 1) {
       setQuizStep(quizStep + 1);
     } else {
       setShowResult(true);
       // Handle quiz completion
       if (course && isEnrolled) {
-        const quizScore = answers.filter((ans, i) => ans === course.quizzes[i]?.answer).length;
-        const totalQuestions = course.quizzes.length;
-        const passed = (quizScore / totalQuestions) >= 0.7;
-        const perfectScore = quizScore === totalQuestions;
-        const finalProgress = passed ? 100 : Math.max(enrollmentProgress, 90);
-        
-        console.log('Quiz completion:', {
-          quizScore,
-          totalQuestions,
-          passed,
-          perfectScore,
-          finalProgress,
-          currentProgress: enrollmentProgress,
-          enrollmentId
-        });
-        
-        setEnrollmentProgress(finalProgress);
-        updateProgress(finalProgress);
-        
-        // Generate certificate for perfect score
-        if (perfectScore) {
-          generateCertificate(quizScore, totalQuestions);
+        if (randomizedQuiz && currentQuizSession) {
+          // Use randomized quiz submission
+          submitRandomizedQuiz();
+        } else {
+          // Fallback to old quiz system
+          const quizScore = answers.filter((ans, i) => ans === course.quizzes[i]?.answer).length;
+          const totalQuestions = course.quizzes.length;
+          const passed = (quizScore / totalQuestions) >= 0.7;
+          const perfectScore = quizScore === totalQuestions;
+          const finalProgress = passed ? 100 : Math.max(enrollmentProgress, 90);
+          
+          console.log('Quiz completion (legacy):', {
+            quizScore,
+            totalQuestions,
+            passed,
+            perfectScore,
+            finalProgress,
+            currentProgress: enrollmentProgress,
+            enrollmentId
+          });
+          
+          setEnrollmentProgress(finalProgress);
+          updateProgress(finalProgress);
+          
+          // Submit quiz attempt and handle cooldown
+          submitQuizAttempt(quizScore, totalQuestions);
+          
+          // Generate certificate for perfect score
+          if (perfectScore) {
+            generateCertificate(quizScore, totalQuestions);
+          }
         }
       }
     }
   };
-
-  const score = course?.quizzes ? answers.filter((ans, i) => ans === course.quizzes[i]?.answer).length : 0;
 
   if (!course) {
     return (
@@ -519,6 +766,20 @@ export default function CourseDetail() {
   }
 
   const activeChapterData = course.chapters?.find(ch => ch.id === activeChapter);
+
+  // Calculate score for quiz results display
+  const calculateScore = () => {
+    if (randomizedQuiz) {
+      // For randomized quiz, score calculation is handled server-side
+      // This is just for display purposes during quiz
+      return answers.filter(ans => ans !== null).length; // Show answered questions
+    } else {
+      // Legacy quiz system
+      return course?.quizzes ? answers.filter((ans, i) => ans === course.quizzes[i]?.answer).length : 0;
+    }
+  };
+
+  const score = calculateScore();
 
   return (
     <>
@@ -688,33 +949,68 @@ export default function CourseDetail() {
 
                 {/* Futuristic Quiz Button */}
                 {course.quizzes && course.quizzes.length > 0 && (
-                  <button
-                    className={`w-full p-5 rounded-xl font-bold transition-all duration-300 transform hover:scale-105 text-lg ${
-                      canAccessQuiz()
-                        ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:from-orange-600 hover:to-red-700 shadow-xl border border-orange-400/50'
-                        : 'bg-gradient-to-r from-gray-600/30 to-gray-700/30 text-gray-400 cursor-not-allowed border border-gray-500/30'
-                    }`}
-                    onClick={() => {
-                      if (canAccessQuiz()) {
-                        setShowQuiz(true); 
-                        setShowResult(false); 
-                        setQuizStep(0);
-                      }
-                    }}
-                    disabled={!canAccessQuiz()}
-                  >
-                    {canAccessQuiz() ? (
-                      <div className="flex items-center justify-center gap-3">
-                        <span className="text-3xl">🎯</span>
-                        <span>Mulai Quiz Final</span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-center gap-3">
-                        <span className="text-3xl">🔒</span>
-                        <span>Quiz Terkunci</span>
+                  <div>
+                    {/* Quiz Status Info */}
+                    {quizStatus && quizStatus.hasEverAttempted && !quizStatus.isPerfectScore && (
+                      <div className="mb-4 p-4 bg-gradient-to-r from-blue-800/30 to-indigo-800/30 rounded-xl border border-blue-500/40">
+                        <div className="text-sm font-bold text-blue-200 mb-2 flex items-center gap-2">
+                          📊 Status Quiz Terakhir
+                        </div>
+                        <div className="text-blue-300 text-sm">
+                          Skor: {quizStatus.lastAttemptScore}/{quizStatus.totalQuestions} 
+                          ({Math.round(((quizStatus.lastAttemptScore || 0) / (quizStatus.totalQuestions || 1)) * 100)}%)
+                        </div>
                       </div>
                     )}
-                  </button>
+
+                    {/* Cooldown Display */}
+                    {quizStatus && !quizStatus.canAttemptQuiz && cooldownTimer > 0 && (
+                      <div className="mb-4 p-4 bg-gradient-to-r from-red-800/30 to-pink-800/30 rounded-xl border border-red-500/40">
+                        <div className="text-center">
+                          <div className="text-3xl mb-2">⏰</div>
+                          <div className="text-red-200 font-bold text-lg mb-1">Quiz Cooldown</div>
+                          <div className="text-red-300 text-sm mb-2">Waktu tunggu untuk mengulang quiz</div>
+                          <div className="text-2xl font-bold text-red-100">
+                            {Math.floor(cooldownTimer / 60)}:{(cooldownTimer % 60).toString().padStart(2, '0')}
+                          </div>
+                          <div className="text-red-400 text-xs mt-1">
+                            Gunakan waktu ini untuk mempelajari materi lagi
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      className={`w-full p-5 rounded-xl font-bold transition-all duration-300 transform hover:scale-105 text-lg ${
+                        canAccessQuiz() && (!quizStatus || quizStatus.canAttemptQuiz)
+                          ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:from-orange-600 hover:to-red-700 shadow-xl border border-orange-400/50'
+                          : 'bg-gradient-to-r from-gray-600/30 to-gray-700/30 text-gray-400 cursor-not-allowed border border-gray-500/30'
+                      }`}
+                      onClick={() => {
+                        if (canAccessQuiz() && (!quizStatus || quizStatus.canAttemptQuiz)) {
+                          startRandomizedQuiz();
+                        }
+                      }}
+                      disabled={!canAccessQuiz() || (quizStatus ? !quizStatus.canAttemptQuiz : false)}
+                    >
+                      {!canAccessQuiz() ? (
+                        <div className="flex items-center justify-center gap-3">
+                          <span className="text-3xl">🔒</span>
+                          <span>Quiz Terkunci</span>
+                        </div>
+                      ) : quizStatus && !quizStatus.canAttemptQuiz ? (
+                        <div className="flex items-center justify-center gap-3">
+                          <span className="text-3xl">⏰</span>
+                          <span>Cooldown {Math.floor(cooldownTimer / 60)}:{(cooldownTimer % 60).toString().padStart(2, '0')}</span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center gap-3">
+                          <span className="text-3xl">🎯</span>
+                          <span>{quizStatus && quizStatus.hasEverAttempted ? 'Ulangi Quiz' : 'Mulai Quiz Final'}</span>
+                        </div>
+                      )}
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -984,13 +1280,13 @@ export default function CourseDetail() {
                           <div className="flex-1 bg-gray-700/50 rounded-full h-3 overflow-hidden">
                             <div 
                               className="h-full bg-gradient-to-r from-cyan-500 to-purple-500 transition-all duration-500 relative"
-                              style={{ width: `${((quizStep + 1) / course.quizzes.length) * 100}%` }}
+                              style={{ width: `${((quizStep + 1) / (randomizedQuiz ? randomizedQuiz.questions.length : course.quizzes.length)) * 100}%` }}
                             >
                               <div className="absolute inset-0 bg-white/30 animate-pulse"></div>
                             </div>
                           </div>
                           <div className="px-4 py-2 bg-gradient-to-r from-purple-500/30 to-cyan-500/30 text-cyan-200 rounded-xl font-bold text-sm border border-cyan-500/40">
-                            {quizStep + 1} / {course.quizzes.length}
+                            {quizStep + 1} / {randomizedQuiz ? randomizedQuiz.questions.length : course.quizzes.length}
                           </div>
                         </div>
                       </div>
@@ -1014,14 +1310,14 @@ export default function CourseDetail() {
                           
                           <h3 className="text-2xl font-bold text-white leading-relaxed mb-6"
                               style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
-                            {course.quizzes[quizStep]?.question}
+                            {randomizedQuiz ? randomizedQuiz.questions[quizStep]?.question : course.quizzes[quizStep]?.question}
                           </h3>
                           
                           {/* Answer Options */}
                           <div className="space-y-4">
-                            {course.quizzes[quizStep]?.options?.map((option, idx) => (
+                            {(randomizedQuiz ? randomizedQuiz.questions[quizStep]?.options : course.quizzes[quizStep]?.options)?.map((option: any, idx: number) => (
                               <button
-                                key={idx}
+                                key={randomizedQuiz ? option.id : idx}
                                 className={`group w-full text-left p-6 rounded-2xl border-2 transition-all duration-300 transform hover:scale-[1.02] relative overflow-hidden ${
                                   answers[quizStep] === idx
                                     ? 'border-cyan-400 bg-gradient-to-r from-cyan-500/20 to-blue-500/20 shadow-lg shadow-cyan-500/25' 
@@ -1074,7 +1370,7 @@ export default function CourseDetail() {
                         <div className="flex items-center gap-3">
                           <span className="group-hover:animate-bounce">🚀</span>
                           <span>
-                            {quizStep < course.quizzes.length - 1 ? 'LANJUT KE SOAL BERIKUTNYA' : 'SELESAI & LIHAT HASIL'}
+                            {quizStep < (randomizedQuiz ? randomizedQuiz.questions.length : course.quizzes.length) - 1 ? 'LANJUT KE SOAL BERIKUTNYA' : 'SELESAI & LIHAT HASIL'}
                           </span>
                           <span className="text-xl group-hover:translate-x-1 transition-transform">→</span>
                         </div>
@@ -1148,6 +1444,18 @@ export default function CourseDetail() {
                             }`}>
                               {(score / course.quizzes.length) >= 0.7 ? 'Status: LULUS (≥70%)' : 'Status: BELUM LULUS (minimal 70%)'}
                             </div>
+
+                            {/* Cooldown notification for non-perfect scores */}
+                            {score !== course.quizzes.length && (
+                              <div className="mt-4 p-3 bg-gradient-to-r from-orange-500/20 to-red-500/20 backdrop-blur-sm border border-orange-500/40 rounded-lg">
+                                <div className="text-orange-300 text-sm font-semibold mb-1">
+                                  ⏰ Cooldown Quiz Aktif
+                                </div>
+                                <div className="text-orange-400 text-xs">
+                                  Tunggu 10 menit sebelum mengulang quiz. Gunakan waktu ini untuk mempelajari materi lagi!
+                                </div>
+                              </div>
+                            )}
                           </div>
                         </div>
                         
@@ -1240,7 +1548,8 @@ export default function CourseDetail() {
                           </div>
                         </button>
                         
-                        {(score / course.quizzes.length) < 0.7 && (
+                        {/* Show retry button only if perfect score or no cooldown */}
+                        {(score / course.quizzes.length) < 0.7 && score === course.quizzes.length && (
                           <button
                             className="group px-6 py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold rounded-xl transform transition-all duration-300 hover:scale-105 shadow-xl hover:shadow-orange-500/50 border border-orange-400/50"
                             onClick={() => {
@@ -1256,6 +1565,16 @@ export default function CourseDetail() {
                               <span>COBA LAGI</span>
                             </div>
                           </button>
+                        )}
+
+                        {/* Show cooldown message for imperfect scores */}
+                        {(score / course.quizzes.length) < 0.7 && score !== course.quizzes.length && (
+                          <div className="px-6 py-3 bg-gradient-to-r from-orange-500/20 to-red-500/20 border border-orange-500/40 rounded-xl">
+                            <div className="flex items-center gap-2 text-orange-300">
+                              <span>⏰</span>
+                              <span className="font-bold text-sm">Cooldown 10 menit untuk mengulang</span>
+                            </div>
+                          </div>
                         )}
                       </div>
                     </div>
