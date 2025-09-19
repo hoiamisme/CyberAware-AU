@@ -827,8 +827,13 @@ export default function EditCourse() {
                         <span className="text-purple-400 font-semibold">#{chapter.order}</span>
                         <h4 className="text-white font-semibold">{chapter.title}</h4>
                         {chapter.videoUrl && (
-                          <span className="px-2 py-1 bg-red-500/20 text-red-300 text-xs rounded-full">
-                            Video
+                          <span className="px-3 py-1 bg-gradient-to-r from-red-500/20 to-pink-500/20 text-red-300 text-xs rounded-full border border-red-500/30 flex items-center gap-1">
+                            🎥 Video
+                          </span>
+                        )}
+                        {!chapter.videoUrl && (
+                          <span className="px-3 py-1 bg-gray-600/20 text-gray-400 text-xs rounded-full border border-gray-600/30 flex items-center gap-1">
+                            📄 Teks Only
                           </span>
                         )}
                       </div>
@@ -982,8 +987,11 @@ Tips: Enter 2x untuk paragraf baru, gunakan toolbar untuk formatting"
                       value={newChapter.videoUrl}
                       onChange={(e) => setNewChapter({...newChapter, videoUrl: e.target.value})}
                       className="w-full px-4 py-3 bg-gray-800 border border-blue-500/30 rounded-xl text-white focus:outline-none focus:border-blue-500 transition-colors"
-                      placeholder="Video URL (opsional)"
+                      placeholder="https://youtube.com/watch?v=abc123 atau https://youtu.be/abc123"
                     />
+                    <div className="mt-2 text-xs text-gray-400">
+                      💡 <strong>Format yang didukung:</strong> YouTube, Vimeo, atau link video langsung (.mp4, .webm)
+                    </div>
                   </div>
                   <div className="flex gap-3">
                     <button
@@ -1176,8 +1184,11 @@ Tips penulisan:
                       value={editingChapter.videoUrl || ''}
                       onChange={(e) => setEditingChapter({...editingChapter, videoUrl: e.target.value})}
                       className="w-full px-4 py-3 bg-gray-800 border border-blue-500/30 rounded-xl text-white focus:outline-none focus:border-blue-500 transition-colors"
-                      placeholder="Video URL (opsional)"
+                      placeholder="https://youtube.com/watch?v=abc123 atau https://youtu.be/abc123"
                     />
+                    <div className="mt-2 text-xs text-gray-400">
+                      💡 <strong>Format yang didukung:</strong> YouTube, Vimeo, atau link video langsung (.mp4, .webm)
+                    </div>
                   </div>
                 </div>
               </div>

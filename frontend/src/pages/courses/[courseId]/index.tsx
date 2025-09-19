@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import Header from '../../../components/MainHeader';
@@ -38,6 +38,45 @@ interface QuizOption {
   order: number;
 }
 
+// Function to convert YouTube URL to embed URL
+const getEmbedUrl = (url: string): string => {
+  if (!url) return '';
+  
+  // YouTube URL patterns
+  const youtubeRegex = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/;
+  const match = url.match(youtubeRegex);
+  
+  if (match && match[1]) {
+    return `https://www.youtube.com/embed/${match[1]}`;
+  }
+  
+  // If already an embed URL or other video service, return as is
+  if (url.includes('embed') || url.includes('vimeo') || url.includes('dailymotion')) {
+    return url;
+  }
+  
+  // Return original URL if no pattern matches
+  return url;
+};
+
+// Function to check if URL is a valid video URL
+const isValidVideoUrl = (url: string): boolean => {
+  if (!url) return false;
+  
+  const videoPatterns = [
+    /youtube\.com\/watch\?v=/,
+    /youtu\.be\//,
+    /youtube\.com\/embed\//,
+    /vimeo\.com\//,
+    /dailymotion\.com\//,
+    /\.mp4$/,
+    /\.webm$/,
+    /\.ogg$/
+  ];
+  
+  return videoPatterns.some(pattern => pattern.test(url));
+};
+
 export default function CourseDetail() {
   const router = useRouter();
   const { courseId } = router.query;
@@ -55,7 +94,65 @@ export default function CourseDetail() {
   const [showCertificate, setShowCertificate] = useState(false);
   const [certificate, setCertificate] = useState<any>(null);
   const [showEnrollmentPopup, setShowEnrollmentPopup] = useState(false);
+  const [activeStudySession, setActiveStudySession] = useState<number | null>(null);
+  const studyStartTime = useRef<Date | null>(null);
   const { isAuthenticated, user } = useAuth();
+
+  // Function to start study session
+  const startStudySession = async () => {
+    if (!isAuthenticated || !course || activeStudySession) return;
+    
+    try {
+      const token = getValidToken();
+      if (!token) return;
+      
+      const response = await fetch('/api/study-sessions/start', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ courseId: course.id })
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setActiveStudySession(data.sessionId);
+        studyStartTime.current = new Date();
+        console.log('Study session started:', data.sessionId);
+      }
+    } catch (error) {
+      console.error('Error starting study session:', error);
+    }
+  };
+
+  // Function to end study session
+  const endStudySession = async () => {
+    if (!activeStudySession || !course) return;
+    
+    try {
+      const token = getValidToken();
+      if (!token) return;
+      
+      const response = await fetch('/api/study-sessions/end', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ courseId: course.id })
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setActiveStudySession(null);
+        studyStartTime.current = null;
+        console.log('Study session ended:', data.duration, 'minutes');
+      }
+    } catch (error) {
+      console.error('Error ending study session:', error);
+    }
+  };
 
   // Function to check if user can access a chapter
   const canAccessChapter = (chapterIndex: number) => {
@@ -147,6 +244,40 @@ export default function CourseDetail() {
       checkEnrollment(parseInt(courseId as string));
     }
   }, [courseId, fetchCourse, checkEnrollment]);
+
+  // Start study session when component mounts and user is enrolled
+  useEffect(() => {
+    if (course && isAuthenticated && isEnrolled && !activeStudySession) {
+      startStudySession();
+    }
+  }, [course, isAuthenticated, isEnrolled]);
+
+  // End study session when leaving page or navigating away
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (activeStudySession) {
+        endStudySession();
+      }
+    };
+
+    const handleRouteChange = () => {
+      if (activeStudySession) {
+        endStudySession();
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    router.events.on('routeChangeStart', handleRouteChange);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      router.events.off('routeChangeStart', handleRouteChange);
+      // End session on component unmount
+      if (activeStudySession) {
+        endStudySession();
+      }
+    };
+  }, [activeStudySession, router.events]);
 
   const handleEnroll = async () => {
     if (!isAuthenticated || !course) return;
@@ -423,31 +554,31 @@ export default function CourseDetail() {
           <div className="bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-3xl shadow-2xl border border-cyan-500/30 p-8 mb-8">
             <div className="flex justify-between items-start mb-6">
               <div className="flex-1">
-                <h1 className="text-4xl md:text-5xl font-extrabold mb-4 bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400 bg-clip-text text-transparent animate-pulse">
+                <h1 className="text-5xl md:text-6xl font-extrabold mb-4 bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400 bg-clip-text text-transparent animate-pulse">
                   {course.title}
                 </h1>
-                <p className="text-lg text-cyan-300 font-light mb-6 leading-relaxed">{course.description}</p>
+                <p className="text-xl text-cyan-300 font-light mb-6 leading-relaxed">{course.description}</p>
                 <div className="flex flex-wrap gap-4">
-                  <span className={`px-6 py-3 rounded-2xl font-bold text-sm shadow-lg transform hover:scale-105 transition-all duration-300 ${
+                  <span className={`px-6 py-3 rounded-2xl font-bold text-base shadow-lg transform hover:scale-105 transition-all duration-300 ${
                     course.level === 'Pemula' ? 'bg-gradient-to-r from-green-500/30 to-emerald-500/30 text-green-200 border border-green-500/50' :
                     course.level === 'Menengah' ? 'bg-gradient-to-r from-yellow-500/30 to-orange-500/30 text-yellow-200 border border-yellow-500/50' :
                     'bg-gradient-to-r from-red-500/30 to-pink-500/30 text-red-200 border border-red-500/50'
                   }`}>
                     📈 Level: {course.level}
                   </span>
-                  <span className="bg-gradient-to-r from-blue-500/30 to-cyan-500/30 text-blue-200 px-6 py-3 rounded-2xl font-bold text-sm border border-blue-500/50 shadow-lg transform hover:scale-105 transition-all duration-300">
+                  <span className="bg-gradient-to-r from-blue-500/30 to-cyan-500/30 text-blue-200 px-6 py-3 rounded-2xl font-bold text-base border border-blue-500/50 shadow-lg transform hover:scale-105 transition-all duration-300">
                     ⏱️ {course.duration}
                   </span>
-                  <span className="bg-gradient-to-r from-purple-500/30 to-indigo-500/30 text-purple-200 px-6 py-3 rounded-2xl font-bold text-sm border border-purple-500/50 shadow-lg transform hover:scale-105 transition-all duration-300">
+                  <span className="bg-gradient-to-r from-purple-500/30 to-indigo-500/30 text-purple-200 px-6 py-3 rounded-2xl font-bold text-base border border-purple-500/50 shadow-lg transform hover:scale-105 transition-all duration-300">
                     📚 {course.chapters?.length || 0} Bab
                   </span>
-                  <span className="bg-gradient-to-r from-orange-500/30 to-red-500/30 text-orange-200 px-6 py-3 rounded-2xl font-bold text-sm border border-orange-500/50 shadow-lg transform hover:scale-105 transition-all duration-300">
+                  <span className="bg-gradient-to-r from-orange-500/30 to-red-500/30 text-orange-200 px-6 py-3 rounded-2xl font-bold text-base border border-orange-500/50 shadow-lg transform hover:scale-105 transition-all duration-300">
                     📝 {course.quizzes?.length || 0} Quiz
                   </span>
                 </div>
               </div>
               <Link href="/courses">
-                <button className="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">
+                <button className="bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 font-semibold text-lg">
                   ← Kembali
                 </button>
               </Link>
@@ -465,15 +596,15 @@ export default function CourseDetail() {
                 
                 {/* Futuristic Course Stats */}
                 <div className="mb-6 p-4 bg-gradient-to-r from-purple-800/30 to-indigo-800/30 rounded-xl border border-purple-500/40">
-                  <div className="flex justify-between mb-3 text-purple-200">
+                  <div className="flex justify-between mb-3 text-purple-200 text-base">
                     <span className="flex items-center gap-2">🎯 Total Bab:</span>
                     <span className="font-bold text-cyan-300">{course.chapters?.length || 0}</span>
                   </div>
-                  <div className="flex justify-between mb-3 text-purple-200">
+                  <div className="flex justify-between mb-3 text-purple-200 text-base">
                     <span className="flex items-center gap-2">🧠 Quiz:</span>
                     <span className="font-bold text-cyan-300">{course.quizzes?.length || 0} soal</span>
                   </div>
-                  <div className="flex justify-between text-purple-200">
+                  <div className="flex justify-between text-purple-200 text-base">
                     <span className="flex items-center gap-2">⏰ Durasi:</span>
                     <span className="font-bold text-cyan-300">{course.duration}</span>
                   </div>
@@ -502,7 +633,7 @@ export default function CourseDetail() {
                             <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 to-purple-500/10 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                             <div className="relative z-10">
                               <div className="flex items-center justify-between mb-2">
-                                <span className={`font-bold text-sm ${
+                                <span className={`font-bold text-base ${
                                   activeChapter === chapter.id ? 'text-cyan-200' : 'text-white'
                                 }`}>
                                   Bab {index + 1}
@@ -520,7 +651,7 @@ export default function CourseDetail() {
                                   )}
                                 </div>
                               </div>
-                              <div className={`text-sm leading-relaxed ${
+                              <div className={`text-base leading-relaxed font-medium ${
                                 activeChapter === chapter.id ? 'text-cyan-100' : 'text-gray-300'
                               }`}>
                                 {chapter.title}
@@ -540,16 +671,16 @@ export default function CourseDetail() {
                 {/* Futuristic Progress Display */}
                 {isAuthenticated && isEnrolled && (
                   <div className="mb-6 p-4 bg-gradient-to-r from-green-800/30 to-emerald-800/30 rounded-xl border border-green-500/40">
-                    <div className="text-sm font-bold text-green-200 mb-3 flex items-center gap-2">
+                    <div className="text-base font-bold text-green-200 mb-3 flex items-center gap-2">
                       🎯 Progress Pembelajaran
                     </div>
-                    <div className="w-full bg-gray-700/50 rounded-full h-3 mb-2 shadow-inner">
+                    <div className="w-full bg-gray-700/50 rounded-full h-4 mb-2 shadow-inner">
                       <div 
-                        className="bg-gradient-to-r from-green-400 to-emerald-500 h-3 rounded-full transition-all duration-500 shadow-lg"
+                        className="bg-gradient-to-r from-green-400 to-emerald-500 h-4 rounded-full transition-all duration-500 shadow-lg"
                         style={{ width: `${enrollmentProgress}%` }}
                       ></div>
                     </div>
-                    <div className="text-xs text-green-300 font-bold text-center">
+                    <div className="text-sm text-green-300 font-bold text-center">
                       {enrollmentProgress}% Complete
                     </div>
                   </div>
@@ -558,7 +689,7 @@ export default function CourseDetail() {
                 {/* Futuristic Quiz Button */}
                 {course.quizzes && course.quizzes.length > 0 && (
                   <button
-                    className={`w-full p-4 rounded-xl font-bold transition-all duration-300 transform hover:scale-105 ${
+                    className={`w-full p-5 rounded-xl font-bold transition-all duration-300 transform hover:scale-105 text-lg ${
                       canAccessQuiz()
                         ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:from-orange-600 hover:to-red-700 shadow-xl border border-orange-400/50'
                         : 'bg-gradient-to-r from-gray-600/30 to-gray-700/30 text-gray-400 cursor-not-allowed border border-gray-500/30'
@@ -574,12 +705,12 @@ export default function CourseDetail() {
                   >
                     {canAccessQuiz() ? (
                       <div className="flex items-center justify-center gap-3">
-                        <span className="text-2xl">🎯</span>
+                        <span className="text-3xl">🎯</span>
                         <span>Mulai Quiz Final</span>
                       </div>
                     ) : (
                       <div className="flex items-center justify-center gap-3">
-                        <span className="text-2xl">🔒</span>
+                        <span className="text-3xl">🔒</span>
                         <span>Quiz Terkunci</span>
                       </div>
                     )}
@@ -631,32 +762,56 @@ export default function CourseDetail() {
                 <div className="bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-2xl border border-cyan-500/20 p-8 shadow-xl">     
                   <div className="flex items-center justify-between mb-8">
                     <div className="flex items-center gap-4">
-                      <span className="bg-gradient-to-r from-cyan-500/30 to-blue-500/30 text-cyan-200 px-6 py-3 rounded-2xl text-sm font-bold border border-cyan-500/50">
+                      <span className="bg-gradient-to-r from-cyan-500/30 to-blue-500/30 text-cyan-200 px-6 py-3 rounded-2xl text-base font-bold border border-cyan-500/50">
                         Bab {course.chapters?.findIndex(ch => ch.id === activeChapter) + 1 || 1}
                       </span>
-                      <h2 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
+                      <h2 className="text-4xl font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
                         {activeChapterData.title}
                       </h2>
                     </div>
                   </div>
                   
                   {/* Futuristic Video Section */}
-                  {activeChapterData.videoUrl && (
+                  {activeChapterData.videoUrl && isValidVideoUrl(activeChapterData.videoUrl) && (
                     <div className="mb-8">
-                      <h3 className="text-xl font-bold text-cyan-300 mb-4 flex items-center gap-3">
-                        <span className="text-2xl">🎥</span>
+                      <h3 className="text-2xl font-bold text-cyan-300 mb-4 flex items-center gap-3">
+                        <span className="text-3xl">🎥</span>
                         Video Pembelajaran
                       </h3>
-                      <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-cyan-500/30">
+                      <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-cyan-500/30 bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-sm">
+                        {/* Glow effect */}
+                        <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 to-blue-500/10 rounded-2xl"></div>
+                        
                         <div className="relative" style={{ paddingBottom: '56.25%', height: 0 }}>
                           <iframe
-                            className="absolute top-0 left-0 w-full h-full"
-                            src={activeChapterData.videoUrl}
-                            title="Video Pembelajaran"
+                            className="absolute top-0 left-0 w-full h-full rounded-2xl"
+                            src={getEmbedUrl(activeChapterData.videoUrl)}
+                            title={`Video Pembelajaran - ${activeChapterData.title}`}
                             frameBorder="0"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                             allowFullScreen
+                            loading="lazy"
                           ></iframe>
+                        </div>
+                        
+                        {/* Video info overlay */}
+                        <div className="absolute bottom-4 left-4 right-4 bg-black/60 backdrop-blur-sm rounded-lg p-3 border border-cyan-500/30">
+                          <p className="text-cyan-200 text-sm font-medium">
+                            📱 Tips: Gunakan fullscreen untuk pengalaman terbaik
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* No Video Available Info */}
+                  {activeChapterData.videoUrl && !isValidVideoUrl(activeChapterData.videoUrl) && (
+                    <div className="mb-8 p-4 bg-yellow-800/20 border border-yellow-500/30 rounded-xl">
+                      <div className="flex items-center gap-3">
+                        <span className="text-2xl">⚠️</span>
+                        <div>
+                          <h4 className="text-yellow-300 font-semibold">Video Tidak Tersedia</h4>
+                          <p className="text-yellow-200 text-sm">Format video tidak didukung atau URL tidak valid</p>
                         </div>
                       </div>
                     </div>
@@ -664,12 +819,12 @@ export default function CourseDetail() {
 
                   {/* Futuristic Chapter Content */}
                   <div className="mb-8">
-                    <h3 className="text-xl font-bold text-cyan-300 mb-6 flex items-center gap-3">
-                      <span className="text-2xl">📖</span>
+                    <h3 className="text-2xl font-bold text-cyan-300 mb-6 flex items-center gap-3">
+                      <span className="text-3xl">📖</span>
                       Materi Pembelajaran
                     </h3>
-                    <div className="bg-gradient-to-br from-gray-700/40 to-gray-800/40 rounded-xl p-6 border border-gray-600/50">
-                      <div className="text-gray-300 leading-relaxed text-base whitespace-pre-line">
+                    <div className="bg-gradient-to-br from-gray-700/40 to-gray-800/40 rounded-xl p-8 border border-gray-600/50">
+                      <div className="text-gray-200 leading-relaxed text-lg whitespace-pre-line font-medium">
                         {cleanMarkdownForDisplay(activeChapterData.content)}
                       </div>
                     </div>
@@ -682,12 +837,12 @@ export default function CourseDetail() {
                     
                     if (isLastChapter && course.quizzes && course.quizzes.length > 0) {
                       return (
-                        <div className="mb-8 p-6 bg-gradient-to-r from-green-800/40 to-emerald-800/40 border border-green-500/50 rounded-2xl backdrop-blur-sm">
+                        <div className="mb-8 p-8 bg-gradient-to-r from-green-800/40 to-emerald-800/40 border border-green-500/50 rounded-2xl backdrop-blur-sm">
                           <div className="flex items-center gap-4">
-                            <span className="text-4xl animate-bounce">🎉</span>
+                            <span className="text-5xl animate-bounce">🎉</span>
                             <div>
-                              <h4 className="text-xl font-bold text-green-200 mb-2">Selamat! Mission Complete!</h4>
-                              <p className="text-green-300 text-lg">Saatnya test your skills dengan quiz premium</p>
+                              <h4 className="text-2xl font-bold text-green-200 mb-2">Selamat! Mission Complete!</h4>
+                              <p className="text-green-300 text-xl">Saatnya test your skills dengan quiz premium</p>
                             </div>
                           </div>
                         </div>
@@ -699,7 +854,7 @@ export default function CourseDetail() {
                   {/* Futuristic Navigation Buttons */}
                   <div className="flex justify-between items-center mb-6">
                     <button
-                      className="flex items-center gap-3 bg-gradient-to-r from-gray-600/30 to-gray-700/30 text-gray-300 px-6 py-4 rounded-xl hover:from-gray-500/40 hover:to-gray-600/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 border border-gray-500/40"
+                      className="flex items-center gap-3 bg-gradient-to-r from-gray-600/30 to-gray-700/30 text-gray-300 px-8 py-4 rounded-xl hover:from-gray-500/40 hover:to-gray-600/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 border border-gray-500/40"
                       disabled={course.chapters?.findIndex(ch => ch.id === activeChapter) === 0}
                       onClick={() => {
                         const currentIndex = course.chapters?.findIndex(ch => ch.id === activeChapter) || 0;
@@ -708,11 +863,11 @@ export default function CourseDetail() {
                         }
                       }}
                     >
-                      <span className="text-xl">⬅️</span>
-                      <span className="font-bold">Bab Sebelumnya</span>
+                      <span className="text-2xl">⬅️</span>
+                      <span className="font-bold text-lg">Bab Sebelumnya</span>
                     </button>
                     
-                    <span className="px-4 py-2 bg-gradient-to-r from-purple-500/30 to-indigo-500/30 text-purple-200 rounded-xl font-bold text-sm border border-purple-500/40">
+                    <span className="px-6 py-3 bg-gradient-to-r from-purple-500/30 to-indigo-500/30 text-purple-200 rounded-xl font-bold text-base border border-purple-500/40">
                       {course.chapters?.findIndex(ch => ch.id === activeChapter) + 1 || 1} dari {course.chapters?.length || 0}
                     </span>
                     
@@ -723,7 +878,7 @@ export default function CourseDetail() {
                       if (isLastChapter && course.quizzes && course.quizzes.length > 0) {
                         return (
                           <button
-                            className="flex items-center gap-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-4 rounded-xl hover:from-green-600 hover:to-emerald-700 font-bold transform hover:scale-105 transition-all duration-300 shadow-xl"
+                            className="flex items-center gap-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-8 py-4 rounded-xl hover:from-green-600 hover:to-emerald-700 font-bold transform hover:scale-105 transition-all duration-300 shadow-xl"
                             onClick={() => {
                               setShowQuiz(true);
                               setShowResult(false);
@@ -733,15 +888,15 @@ export default function CourseDetail() {
                               setTimer(timeByLevel);
                             }}
                           >
-                            <span className="text-xl">🎯</span>
-                            <span>Start Quiz Challenge</span>
+                            <span className="text-2xl">🎯</span>
+                            <span className="text-lg">Start Quiz Challenge</span>
                           </button>
                         );
                       } else {
                         const isBlocked = !isAuthenticated || !isEnrolled;
                         return (
                           <button
-                            className={`flex items-center gap-3 px-6 py-4 rounded-xl font-bold transform transition-all duration-300 shadow-xl ${
+                            className={`flex items-center gap-3 px-8 py-4 rounded-xl font-bold transform transition-all duration-300 shadow-xl text-lg ${
                               isBlocked 
                                 ? 'bg-gradient-to-r from-gray-500 to-gray-600 text-gray-300 hover:from-gray-600 hover:to-gray-700 cursor-pointer' 
                                 : isLastChapter
@@ -752,10 +907,10 @@ export default function CourseDetail() {
                             onClick={handleNextChapter}
                           >
                             {isBlocked && (
-                              <span className="text-xl">🔒</span>
+                              <span className="text-2xl">🔒</span>
                             )}
                             <span>{isBlocked ? 'Daftar Kursus' : 'Next Chapter'}</span>
-                            <span className="text-xl">{isBlocked ? '📚' : '➡️'}</span>
+                            <span className="text-2xl">{isBlocked ? '📚' : '➡️'}</span>
                           </button>
                         );
                       }
@@ -763,13 +918,13 @@ export default function CourseDetail() {
                   </div>
 
                   {/* Futuristic User Notes */}
-                  <div className="mt-8 bg-gradient-to-br from-purple-800/20 to-indigo-800/20 rounded-xl p-6 border border-purple-500/30">
-                    <h3 className="text-xl font-bold text-purple-300 mb-4 flex items-center gap-2">
-                      <span className="text-2xl">📝</span>
+                  <div className="mt-8 bg-gradient-to-br from-purple-800/20 to-indigo-800/20 rounded-xl p-8 border border-purple-500/30">
+                    <h3 className="text-2xl font-bold text-purple-300 mb-4 flex items-center gap-2">
+                      <span className="text-3xl">📝</span>
                       Personal Notes
                     </h3>
                     <textarea
-                      className="w-full bg-gray-800/50 text-gray-200 rounded-xl p-4 border border-purple-500/40 focus:border-purple-400 focus:outline-none resize-none transition-all duration-300 placeholder-gray-400"
+                      className="w-full bg-gray-800/50 text-gray-200 rounded-xl p-4 border border-purple-500/40 focus:border-purple-400 focus:outline-none resize-none transition-all duration-300 placeholder-gray-400 text-lg"
                       rows={4}
                       value={userNotes[activeChapterData.id] || ''}     
                       onChange={e => setUserNotes({ ...userNotes, [activeChapterData.id]: e.target.value })}

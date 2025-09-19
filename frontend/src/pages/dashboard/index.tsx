@@ -31,6 +31,8 @@ interface Stats {
   completedCourses: number
   totalProgress: number
   totalEbooks: number
+  averageStudyTimePerDay: number
+  todayStudyTime: number
 }
 
 interface CourseDetail {
@@ -69,7 +71,9 @@ const Dashboard: React.FC = () => {
     totalCourses: 0,
     completedCourses: 0,
     totalProgress: 0,
-    totalEbooks: 0
+    totalEbooks: 0,
+    averageStudyTimePerDay: 0,
+    todayStudyTime: 0
   })
 
   const [courseDetails, setCourseDetails] = useState<CourseDetail[]>([])
@@ -94,6 +98,33 @@ const Dashboard: React.FC = () => {
           'Content-Type': 'application/json',
         },
       })
+
+      // Load study session stats
+      console.log('Dashboard: Token details:', {
+        exists: !!token,
+        length: token?.length,
+        preview: token ? `${token.substring(0, 20)}...` : 'null',
+        isValidFormat: token ? token.split('.').length === 3 : false
+      });
+
+      const studyStatsResponse = await fetch('/api/study-sessions/stats', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      })
+      
+      let studyStats = {
+        averageMinutesPerDay: 0,
+        todayMinutes: 0
+      }
+      
+      if (studyStatsResponse.ok) {
+        studyStats = await studyStatsResponse.json()
+        console.log('Study stats loaded:', studyStats)
+      } else {
+        console.error('Failed to load study stats:', studyStatsResponse.status, await studyStatsResponse.text())
+      }
       
       if (enrollmentsResponse.ok) {
         const enrollments = await enrollmentsResponse.json()
@@ -132,7 +163,9 @@ const Dashboard: React.FC = () => {
           totalCourses,
           completedCourses,
           totalProgress,
-          totalEbooks
+          totalEbooks,
+          averageStudyTimePerDay: studyStats.averageMinutesPerDay,
+          todayStudyTime: studyStats.todayMinutes
         })
 
         // Load all available courses for recommendations
@@ -180,7 +213,9 @@ const Dashboard: React.FC = () => {
           totalCourses: 0,
           completedCourses: 0,
           totalProgress: 0,
-          totalEbooks: 0
+          totalEbooks: 0,
+          averageStudyTimePerDay: studyStats.averageMinutesPerDay,
+          todayStudyTime: studyStats.todayMinutes
         })
       }
       
@@ -194,7 +229,9 @@ const Dashboard: React.FC = () => {
         totalCourses: 0,
         completedCourses: 0,
         totalProgress: 0,
-        totalEbooks: 0
+        totalEbooks: 0,
+        averageStudyTimePerDay: 0,
+        todayStudyTime: 0
       })
     } finally {
       setIsLoading(false)
@@ -1133,8 +1170,11 @@ const Dashboard: React.FC = () => {
                       </div>
                       <div>
                         <p className="text-purple-300 font-medium">Rata-rata belajar</p>
-                        <p className="text-white text-sm">0 menit/hari</p>
+                        <p className="text-white text-sm">{stats.averageStudyTimePerDay} menit/hari</p>
                       </div>
+                    </div>
+                    <div className="text-xs text-purple-300">
+                      Hari ini: {stats.todayStudyTime} menit
                     </div>
                   </div>
                 </div>

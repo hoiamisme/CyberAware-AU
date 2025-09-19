@@ -8,36 +8,38 @@ datasource db {
 }
 
 model User {
-  id           Int           @id @default(autoincrement())
+  id           Int            @id @default(autoincrement())
   name         String
-  email        String        @unique
+  email        String         @unique
   password     String
-  role         String        @default("student")
+  role         String         @default("student")
   rank         String?
   unit         String?
   position     String?
   photoUrl     String?
   phone        String?
   bio          String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
   certificates Certificate[]
   ebooks       Ebook[]
   enrollments  Enrollment[]
+  studySessions StudySession[]
 }
 
 model Course {
-  id           Int           @id @default(autoincrement())
+  id           Int            @id @default(autoincrement())
   title        String
   description  String
-  level        String        @default("Pemula")
-  duration     String        @default("2 jam")
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  level        String         @default("Pemula")
+  duration     String         @default("2 jam")
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
   certificates Certificate[]
   chapters     Chapter[]
   enrollments  Enrollment[]
   quizzes      Quiz[]
+  studySessions StudySession[]
 }
 
 model Chapter {
@@ -106,4 +108,17 @@ model Ebook {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   uploader    User     @relation(fields: [uploadedBy], references: [id])
+}
+
+model StudySession {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  courseId  Int
+  startTime DateTime @default(now())
+  endTime   DateTime?
+  duration  Int?     // Duration in seconds
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+  course    Course   @relation(fields: [courseId], references: [id])
 }
