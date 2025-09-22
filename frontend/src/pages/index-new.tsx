@@ -44,13 +44,13 @@ export default function LandingPage() {
             </div>
             
             <h1 className="text-5xl md:text-6xl font-bold text-yellow-400 mb-4">
-              CYBER-AWARE TNI AU
+              CYBER SECURITY AWARENESS
             </h1>
             <p className="text-xl md:text-2xl text-blue-200 mb-2">
               Learning Management System Keamanan Siber
             </p>
             <p className="text-yellow-300 text-lg font-semibold italic">
-              &ldquo;Swa Bhuwana Paksa&rdquo;
+              &ldquo;DIRGANTARA CYBER SHIELD&rdquo;
             </p>
           </div>
 
@@ -79,7 +79,7 @@ export default function LandingPage() {
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-800 mb-4">
-              Apa itu LMS Cyber-Aware?
+              Apa itu LMS Cyber Security Awareness?
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
               Learning Management System (LMS) adalah platform pembelajaran digital yang dirancang khusus 
@@ -226,7 +226,7 @@ export default function LandingPage() {
 
           <div className="mt-12 text-center">
             <p className="text-yellow-300 text-lg font-semibold italic mb-2">
-              &ldquo;Swa Bhuwana Paksa&rdquo;
+              &ldquo;DIRGANTARA CYBER SHIELD&rdquo;
             </p>
             <p className="text-blue-200">
               Melindungi Angkasa Indonesia melalui Keunggulan Cyber Security
@@ -248,13 +248,13 @@ export default function LandingPage() {
                 className="rounded-full"
               />
             </div>
-            <h3 className="text-xl font-bold text-yellow-400 mb-2">CYBER-AWARE TNI AU</h3>
+            <h3 className="text-xl font-bold text-yellow-400 mb-2">CYBER SECURITY AWARENESS</h3>
             <p className="text-gray-400 mb-4">
               Platform Pembelajaran Keamanan Siber TNI Angkatan Udara
             </p>
             <div className="border-t border-gray-700 pt-6">
               <p className="text-gray-400 text-sm">
-                &copy; 2025 Cyber-Aware TNI AU. Semua hak dilindungi undang-undang.
+                &copy; 2025 Cyber Security Awareness. Semua hak dilindungi undang-undang.
               </p>
             </div>
           </div>

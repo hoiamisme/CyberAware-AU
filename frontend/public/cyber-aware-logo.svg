@@ -103,14 +103,14 @@
     <circle cx="200" cy="245" r="1.5" fill="#06B6D4"/>
   </g>
 
-  <!-- CYBER-AWARE Text -->
-  <text x="200" y="340" text-anchor="middle" fill="#60A5FA" font-family="Arial, sans-serif" font-size="28" font-weight="bold" letter-spacing="2px">
-    CYBER-AWARE
+  <!-- CYBER SECURITY AWARENESS Text -->
+  <text x="200" y="340" text-anchor="middle" fill="#60A5FA" font-family="Arial, sans-serif" font-size="20" font-weight="bold" letter-spacing="1px">
+    CYBER SECURITY AWARENESS
   </text>
 
   <!-- TNI AU Text -->
-  <text x="200" y="370" text-anchor="middle" fill="#06B6D4" font-family="Arial, sans-serif" font-size="24" font-weight="bold" letter-spacing="3px">
-    TNI AU
+  <text x="200" y="365" text-anchor="middle" fill="#06B6D4" font-family="Arial, sans-serif" font-size="16" font-weight="normal" letter-spacing="2px">
+    TNI ANGKATAN UDARA
   </text>
 
   <!-- Decorative Circuit Lines -->

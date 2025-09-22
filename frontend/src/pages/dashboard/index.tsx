@@ -507,7 +507,7 @@ const Dashboard: React.FC = () => {
               <div class="course-info">
                 telah berhasil menyelesaikan kursus<br>
                 <span class="course-title">"${course.title}"</span><br>
-                dalam program Cyber-Aware TNI AU
+                dalam program CYBER SECURITY AWARENESS TNI AU
               </div>
               
               <div class="completion-grid">
@@ -519,7 +519,7 @@ const Dashboard: React.FC = () => {
                 <div class="completion-item"><strong>📊 Level:</strong> ${course.level}</div>
               </div>
               
-              <div class="motto">"Swa Bhuwana Paksa"</div>
+              <div class="motto">"DIRGANTARA CYBER SHIELD"</div>
             </div>
             
             <div class="footer">
@@ -535,7 +535,7 @@ const Dashboard: React.FC = () => {
                 </div>
                 <div class="signature">
                   <div class="signature-title">Komandan</div>
-                  <div>Cyber-Aware TNI AU</div>
+                  <div>CYBER SECURITY AWARENESS TNI AU</div>
                 </div>
               </div>
             </div>
@@ -594,10 +594,10 @@ const Dashboard: React.FC = () => {
             👋 Selamat Datang, {user?.rank || 'Kolonel'} {user?.name || 'User Demo TNI AU'}!
           </h1>
           <h2 className="text-xl md:text-2xl mb-4 text-blue-200">
-            Dashboard Pembelajaran Cyber-Aware TNI AU
+            Dashboard Pembelajaran Cyber Security Awareness
           </h2>
           <div className="text-lg italic text-yellow-300 font-semibold">
-            &ldquo;Swa Bhuwana Paksa&rdquo;
+            &ldquo;DIRGANTARA CYBER SHIELD&rdquo;
           </div>
           
           {user?.unit && (

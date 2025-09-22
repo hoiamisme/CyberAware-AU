@@ -231,7 +231,7 @@ const Certificate: React.FC<CertificateProps> = ({
               <div class="course-info">
                 telah berhasil menyelesaikan kursus<br>
                 <span class="course-title">"${courseTitle}"</span><br>
-                dalam program Cyber-Aware TNI AU
+                dalam program Cyber Security Awareness
               </div>
               
               <div class="completion-grid">
@@ -243,7 +243,7 @@ const Certificate: React.FC<CertificateProps> = ({
                 <div class="completion-item"><strong>📊 Level:</strong> Pemula</div>
               </div>
               
-              <div class="motto">"Swa Bhuwana Paksa"</div>
+              <div class="motto">"DIRGANTARA CYBER SHIELD"</div>
             </div>
             
             <div class="footer">
@@ -259,7 +259,7 @@ const Certificate: React.FC<CertificateProps> = ({
                 </div>
                 <div class="signature">
                   <div class="signature-title">Komandan</div>
-                  <div>Cyber-Aware TNI AU</div>
+                  <div>Cyber Security Awareness</div>
                 </div>
               </div>
             </div>
@@ -351,7 +351,7 @@ const Certificate: React.FC<CertificateProps> = ({
               <div className="text-sm text-gray-700 leading-relaxed">
                 telah berhasil menyelesaikan kursus<br />
                 <span className="font-bold text-blue-800 text-base">"{courseTitle}"</span><br />
-                dalam program Cyber-Aware TNI AU
+                dalam program Cyber Security Awareness
               </div>
 
               {/* Completion Info Grid */}
@@ -365,7 +365,7 @@ const Certificate: React.FC<CertificateProps> = ({
               </div>
 
               <div className="text-yellow-500 font-bold italic text-sm mt-4">
-                "Swa Bhuwana Paksa"
+                "DIRGANTARA CYBER SHIELD"
               </div>
             </div>
 
@@ -383,7 +383,7 @@ const Certificate: React.FC<CertificateProps> = ({
                 </div>
                 <div className="text-center border-t-2 border-gray-900 pt-2 text-xs">
                   <div className="font-bold text-blue-800">Komandan</div>
-                  <div>Cyber-Aware TNI AU</div>
+                  <div>Cyber Security Awareness TNI AU</div>
                 </div>
               </div>
             </div>

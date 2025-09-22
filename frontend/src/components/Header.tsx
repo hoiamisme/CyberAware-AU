@@ -26,8 +26,7 @@ function Header({ showNavigation = true }: HeaderProps) {
                 />
               </div>
               <div>
-                <h1 className="text-xl font-bold">CYBER-AWARE TNI AU</h1>
-                <p className="text-blue-200 text-sm">Learning Management System</p>
+                <h1 className="text-xl font-bold">CYBER SECURITY AWARENESS</h1>
               </div>
             </Link>
           </div>
@@ -51,8 +50,7 @@ function Header({ showNavigation = true }: HeaderProps) {
               />
             </div>
             <div>
-              <h1 className="text-xl font-bold">CYBER-AWARE TNI AU</h1>
-              <p className="text-blue-200 text-sm">Learning Management System</p>
+              <h1 className="text-xl font-bold">CYBER SECURITY AWARENESS</h1>
             </div>
           </Link>
 

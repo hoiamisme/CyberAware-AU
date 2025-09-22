@@ -1,5 +1,5 @@
 @echo off
-title CYBER-AWARE TNI AU LMS - Quick Test
+title CYBER SECURITY AWARENESS TNI AU LMS - Quick Test
 echo ========================================
 echo   TESTING LMS CONNECTION
 echo ========================================

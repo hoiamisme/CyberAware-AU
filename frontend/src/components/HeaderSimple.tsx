@@ -30,9 +30,8 @@ export default function HeaderSimple({ showNavigation = true }: HeaderProps) {
             </div>
             <div>
               <h1 className="text-xl font-bold bg-gradient-to-r from-white to-tni-gold-300 bg-clip-text text-transparent">
-                CYBER-AWARE TNI AU
+                CYBER SECURITY AWARENESS
               </h1>
-              <p className="text-tni-blue-200 dark:text-tni-blue-300 text-sm">Learning Management System</p>
             </div>
           </Link>
 

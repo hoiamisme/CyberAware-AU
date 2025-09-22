@@ -45,7 +45,7 @@ export default function LandingPage() {
             {/* Logo and Branding */}
             <div className="flex justify-center mb-12 animate-fade-in">
               <div className="relative">
-                {/* CYBER-AWARE TNI AU Logo */}
+                {/* CYBER SECURITY AWARENESS TNI AU Logo */}
                 <div className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 relative">
                   <CyberAwareLogo 
                     width={224} 
@@ -60,15 +60,9 @@ export default function LandingPage() {
               </div>
             </div>
             
-            <h1 className="text-6xl md:text-8xl font-black bg-gradient-to-r from-white via-blue-100 to-cyan-400 bg-clip-text text-transparent mb-6 animate-fade-in delay-200">
-              CYBER-AWARE
+            <h1 className="text-6xl md:text-8xl font-black bg-gradient-to-r from-white via-blue-100 to-cyan-400 bg-clip-text text-transparent mb-8 animate-fade-in delay-200">
+              CYBER SECURITY AWARENESS
             </h1>
-            <h2 className="text-3xl md:text-4xl font-bold text-cyan-400 mb-4 animate-slide-up delay-300">
-              TNI ANGKATAN UDARA
-            </h2>
-            <h3 className="text-xl md:text-2xl font-semibold text-blue-300 mb-8 animate-slide-up delay-400">
-              Learning Management System
-            </h3>
             
             {isAuthenticated ? (
               /* Message untuk user yang sudah login */
@@ -77,9 +71,7 @@ export default function LandingPage() {
                   🚀 Dashboard Pembelajaran Siber Anda
                 </p>
                 <p className="text-yellow-300 text-xl font-bold tracking-wide mb-6">
-                                    <p className="text-yellow-300 text-xl font-bold tracking-wide mb-6">
-                    &ldquo;Swa Bhuwana Paksa - Lanjutkan perjalanan pembelajaran Anda!&rdquo;
-                  </p>
+                  &ldquo;DIRGANTARA CYBER SHIELD - Lanjutkan perjalanan pembelajaran Anda!&rdquo;
                 </p>
               </div>
             ) : (
@@ -89,7 +81,7 @@ export default function LandingPage() {
                   🌐 Learning Management System Keamanan Siber
                 </p>
                 <p className="text-yellow-300 text-xl font-bold tracking-wide mb-8">
-                  &ldquo;Swa Bhuwana Paksa&rdquo;
+                  &ldquo;DIRGANTARA CYBER SHIELD&rdquo;
                 </p>
                 
                 {/* Hotline Section */}
@@ -239,7 +231,7 @@ export default function LandingPage() {
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-800 mb-4">
-              Apa itu LMS Cyber-Aware?
+              Apa itu LMS Cyber Security Awareness?
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
               Learning Management System (LMS) adalah platform pembelajaran digital yang dirancang khusus 
@@ -355,45 +347,7 @@ export default function LandingPage() {
               )}
             </div>
 
-            <div className="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
-              <div className="text-3xl mb-4 text-red-600">🛡️</div>
-              <h3 className="font-bold text-lg mb-2">Simulasi Keamanan</h3>
-              <p className="text-gray-600 text-sm">
-                Latihan simulasi serangan cyber dan respons keamanan secara real-time
-              </p>
-            </div>
 
-            <div className="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
-              <div className="text-3xl mb-4 text-indigo-600">📊</div>
-              <h3 className="font-bold text-lg mb-2">Progress Tracking</h3>
-              <p className="text-gray-600 text-sm mb-4">
-                Pantau kemajuan pembelajaran dan pencapaian setiap personel secara detail
-              </p>
-              {isAuthenticated && (
-                <Link 
-                  href={user?.role === 'admin' ? "/admin/dashboard" : "/dashboard"} 
-                  className="inline-block bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-indigo-700 transition-colors"
-                >
-                  Lihat Progress →
-                </Link>
-              )}
-            </div>
-
-            <div className="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
-              <div className="text-3xl mb-4 text-teal-600">👥</div>
-              <h3 className="font-bold text-lg mb-2">Kolaborasi Tim</h3>
-              <p className="text-gray-600 text-sm">
-                Fitur diskusi dan kolaborasi antar personel dalam pembelajaran cyber security
-              </p>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
-              <div className="text-3xl mb-4 text-orange-600">📱</div>
-              <h3 className="font-bold text-lg mb-2">Multi-Platform</h3>
-              <p className="text-gray-600 text-sm">
-                Akses pembelajaran dari berbagai perangkat: desktop, tablet, dan mobile
-              </p>
-            </div>
           </div>
         </div>
       </section>
@@ -426,7 +380,7 @@ export default function LandingPage() {
 
           <div className="mt-12 text-center">
             <p className="text-yellow-300 text-lg font-semibold italic mb-2">
-              &ldquo;Swa Bhuwana Paksa&rdquo;
+              &ldquo;DIRGANTARA CYBER SHIELD&rdquo;
             </p>
             <p className="text-blue-200">
               TNI Angkatan Udara - Keunggulan Cyber Security
@@ -444,13 +398,13 @@ export default function LandingPage() {
                 <span className="text-2xl">🛡️</span>
               </div>
             </div>
-            <h3 className="text-2xl font-bold text-yellow-400 mb-3">CYBER-AWARE TNI AU</h3>
+            <h3 className="text-2xl font-bold text-yellow-400 mb-3">CYBER SECURITY AWARENESS</h3>
             <p className="text-blue-200 mb-6 max-w-2xl mx-auto">
               Platform Pembelajaran Keamanan Siber TNI Angkatan Udara - Membangun Pertahanan Digital Masa Depan
             </p>
             <div className="border-t border-white/10 pt-6">
               <p className="text-blue-300 text-sm">
-                &copy; 2025 Cyber-Aware TNI AU. Melindungi Kedaulatan Digital Indonesia.
+                &copy; 2025 Cyber Security Awareness. Melindungi Kedaulatan Digital Indonesia.
               </p>
             </div>
           </div>

@@ -234,8 +234,8 @@ export default function Register() {
               <h1 className="text-4xl font-bold bg-gradient-to-r from-white via-purple-200 to-cyan-200 bg-clip-text text-transparent mb-3">
                 Daftar Akun Baru
               </h1>
-              <p className="text-gray-300 text-lg mb-2">Bergabung dengan CYBER-AWARE TNI AU</p>
-              <p className="text-cyan-400 text-sm font-medium tracking-wider">&ldquo;Swa Bhuwana Paksa&rdquo;</p>
+              <p className="text-gray-300 text-lg mb-2">Bergabung dengan CYBER SECURITY AWARENESS</p>
+              <p className="text-cyan-400 text-sm font-medium tracking-wider">&ldquo;DIRGANTARA CYBER SHIELD&rdquo;</p>
               
               {/* Futuristic Decorative Lines */}
               <div className="flex items-center justify-center mt-6 space-x-4">

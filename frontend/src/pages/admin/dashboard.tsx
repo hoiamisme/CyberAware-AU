@@ -4,6 +4,7 @@ import Header from '../../components/MainHeader';
 import { useAuth } from '../../contexts/AuthContext';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import { getValidToken } from '../../utils/tokenUtils';
 
 interface AdminStats {
   totalUsers: number;
@@ -14,6 +15,32 @@ interface AdminStats {
   completedCourses: number;
   pendingApprovals: number;
   systemHealth: string;
+}
+
+interface SystemStatus {
+  timestamp: string;
+  server: {
+    status: string;
+    info: string;
+  };
+  database: {
+    status: string;
+    info: string;
+  };
+  storage: {
+    status: string;
+    info: string;
+  };
+  backup: {
+    status: string;
+    info: string;
+  };
+  systemStats: {
+    totalUsers: number;
+    totalCourses: number;
+    totalEbooks: number;
+    activeEnrollments: number;
+  };
 }
 
 interface Activity {
@@ -39,6 +66,7 @@ export default function AdminDashboard() {
     systemHealth: 'Excellent'
   });
 
+  const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,9 +75,16 @@ export default function AdminDashboard() {
   const fetchAdminData = async () => {
     try {
       setIsLoading(true);
-      const token = localStorage.getItem('cyber_token') || 'admin-demo-token';
+      const token = getValidToken();
       
-      const [statsResponse, activitiesResponse] = await Promise.all([
+      if (!token) {
+        console.error('No valid token found');
+        setError('Authentication token not found. Please login again.');
+        router.push('/login');
+        return;
+      }
+      
+      const [statsResponse, activitiesResponse, systemStatusResponse] = await Promise.all([
         fetch('/api/admin/stats', {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -57,6 +92,12 @@ export default function AdminDashboard() {
           }
         }),
         fetch('/api/admin/activities', {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          }
+        }),
+        fetch('/api/admin/system-status', {
           headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
@@ -86,6 +127,14 @@ export default function AdminDashboard() {
           color: 'gray'
         }]);
       }
+
+      if (systemStatusResponse.ok) {
+        const systemStatusData = await systemStatusResponse.json();
+        setSystemStatus(systemStatusData);
+      } else {
+        console.error('Failed to fetch system status');
+        setSystemStatus(null);
+      }
     } catch (error) {
       console.error('Error fetching admin data:', error);
       setError('Failed to load admin data');
@@ -113,6 +162,34 @@ export default function AdminDashboard() {
     }
     fetchAdminData();
   }, [isAuthenticated, user, router, authLoading]);
+
+  // Auto-refresh system status every 30 seconds
+  useEffect(() => {
+    if (!isAuthenticated || user?.role !== 'admin') return;
+
+    const interval = setInterval(async () => {
+      try {
+        const token = getValidToken();
+        if (!token) return;
+
+        const response = await fetch('/api/admin/system-status', {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          }
+        });
+
+        if (response.ok) {
+          const systemStatusData = await response.json();
+          setSystemStatus(systemStatusData);
+        }
+      } catch (error) {
+        console.error('Error refreshing system status:', error);
+      }
+    }, 30000); // Refresh every 30 seconds
+
+    return () => clearInterval(interval);
+  }, [isAuthenticated, user]);
 
   // Show loading spinner while checking auth
   if (authLoading) {
@@ -418,39 +495,116 @@ export default function AdminDashboard() {
 
             {/* Futuristic Sidebar */}
             <div className="space-y-8">
-              {/* Futuristic System Status */}
+              {/* Real-time System Status */}
               <div className="relative bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/30">
                 <h3 className="text-xl font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent mb-6">⚡ Status Sistem</h3>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                    <span className="text-gray-300 flex items-center">
-                      <span className="w-2 h-2 bg-green-400 rounded-full mr-3 animate-pulse"></span>
-                      Server Status
-                    </span>
-                    <span className="text-green-400 font-medium">Online</span>
+                {systemStatus ? (
+                  <div className="space-y-4">
+                    {/* Server Status */}
+                    <div className="flex items-center justify-between p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
+                      <span className="text-gray-300 flex items-center">
+                        <span className={`w-2 h-2 rounded-full mr-3 animate-pulse ${
+                          systemStatus.server.status === 'Online' ? 'bg-green-400' : 'bg-red-400'
+                        }`}></span>
+                        Server Status
+                      </span>
+                      <div className="text-right">
+                        <span className={`font-medium ${
+                          systemStatus.server.status === 'Online' ? 'text-green-400' : 'text-red-400'
+                        }`}>
+                          {systemStatus.server.status}
+                        </span>
+                        <p className="text-xs text-gray-400">{systemStatus.server.info}</p>
+                      </div>
+                    </div>
+
+                    {/* Database Status */}
+                    <div className="flex items-center justify-between p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
+                      <span className="text-gray-300 flex items-center">
+                        <span className={`w-2 h-2 rounded-full mr-3 animate-pulse ${
+                          systemStatus.database.status === 'Healthy' ? 'bg-green-400' : 'bg-red-400'
+                        }`}></span>
+                        Database
+                      </span>
+                      <div className="text-right">
+                        <span className={`font-medium ${
+                          systemStatus.database.status === 'Healthy' ? 'text-green-400' : 'text-red-400'
+                        }`}>
+                          {systemStatus.database.status}
+                        </span>
+                        <p className="text-xs text-gray-400">{systemStatus.database.info}</p>
+                      </div>
+                    </div>
+
+                    {/* Storage Status */}
+                    <div className="flex items-center justify-between p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
+                      <span className="text-gray-300 flex items-center">
+                        <span className={`w-2 h-2 rounded-full mr-3 animate-pulse ${
+                          systemStatus.storage.status.includes('Error') ? 'bg-red-400' :
+                          parseFloat(systemStatus.storage.status) > 80 ? 'bg-red-400' :
+                          parseFloat(systemStatus.storage.status) > 60 ? 'bg-yellow-400' : 'bg-green-400'
+                        }`}></span>
+                        Storage
+                      </span>
+                      <div className="text-right">
+                        <span className={`font-medium ${
+                          systemStatus.storage.status.includes('Error') ? 'text-red-400' :
+                          parseFloat(systemStatus.storage.status) > 80 ? 'text-red-400' :
+                          parseFloat(systemStatus.storage.status) > 60 ? 'text-yellow-400' : 'text-green-400'
+                        }`}>
+                          {systemStatus.storage.status}
+                        </span>
+                        <p className="text-xs text-gray-400">{systemStatus.storage.info}</p>
+                      </div>
+                    </div>
+
+                    {/* Backup Status */}
+                    <div className="flex items-center justify-between p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
+                      <span className="text-gray-300 flex items-center">
+                        <span className={`w-2 h-2 rounded-full mr-3 animate-pulse ${
+                          systemStatus.backup.status === 'Up to date' ? 'bg-green-400' :
+                          systemStatus.backup.status === 'Warning' ? 'bg-yellow-400' : 'bg-red-400'
+                        }`}></span>
+                        Backup
+                      </span>
+                      <div className="text-right">
+                        <span className={`font-medium ${
+                          systemStatus.backup.status === 'Up to date' ? 'text-green-400' :
+                          systemStatus.backup.status === 'Warning' ? 'text-yellow-400' : 'text-red-400'
+                        }`}>
+                          {systemStatus.backup.status}
+                        </span>
+                        <p className="text-xs text-gray-400">{systemStatus.backup.info}</p>
+                      </div>
+                    </div>
+
+                    {/* Last Updated */}
+                    <div className="mt-4 pt-4 border-t border-slate-600/30">
+                      <p className="text-xs text-gray-400 text-center">
+                        Last updated: {new Date(systemStatus.timestamp).toLocaleString('id-ID')}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                    <span className="text-gray-300 flex items-center">
-                      <span className="w-2 h-2 bg-green-400 rounded-full mr-3 animate-pulse"></span>
-                      Database
-                    </span>
-                    <span className="text-green-400 font-medium">Healthy</span>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="animate-pulse p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
+                      <div className="h-4 bg-slate-600/50 rounded w-3/4 mb-2"></div>
+                      <div className="h-3 bg-slate-700/50 rounded w-1/2"></div>
+                    </div>
+                    <div className="animate-pulse p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
+                      <div className="h-4 bg-slate-600/50 rounded w-2/3 mb-2"></div>
+                      <div className="h-3 bg-slate-700/50 rounded w-1/3"></div>
+                    </div>
+                    <div className="animate-pulse p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
+                      <div className="h-4 bg-slate-600/50 rounded w-3/4 mb-2"></div>
+                      <div className="h-3 bg-slate-700/50 rounded w-1/2"></div>
+                    </div>
+                    <div className="animate-pulse p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
+                      <div className="h-4 bg-slate-600/50 rounded w-2/3 mb-2"></div>
+                      <div className="h-3 bg-slate-700/50 rounded w-1/3"></div>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                    <span className="text-gray-300 flex items-center">
-                      <span className="w-2 h-2 bg-yellow-400 rounded-full mr-3 animate-pulse"></span>
-                      Storage
-                    </span>
-                    <span className="text-yellow-400 font-medium">75% Used</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                    <span className="text-gray-300 flex items-center">
-                      <span className="w-2 h-2 bg-green-400 rounded-full mr-3 animate-pulse"></span>
-                      Backup
-                    </span>
-                    <span className="text-green-400 font-medium">Up to date</span>
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* Futuristic Active Users */}

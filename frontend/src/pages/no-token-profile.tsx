@@ -140,7 +140,7 @@ export default function NoTokenProfile() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Head>
-        <title>Update Profil Tanpa Token - Cyber-Aware TNI AU</title>
+        <title>Update Profil Tanpa Token - Cyber Security Awareness</title>
       </Head>
 
       <div className="container mx-auto px-4 py-8">

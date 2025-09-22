@@ -64,7 +64,6 @@ const MainHeader: React.FC<MainHeaderProps> = ({ showNavigation = true }) => {
                 <h1 className="text-lg font-semibold text-white">
                   CyberAware AU
                 </h1>
-                <p className="text-xs text-blue-300">Learning Management System</p>
               </div>
             </Link>
           </div>

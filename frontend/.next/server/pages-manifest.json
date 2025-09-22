@@ -2,15 +2,11 @@
   "/_app": "pages/_app.js",
   "/_error": "pages/_error.js",
   "/_document": "pages/_document.js",
-  "/courses/[courseId]": "pages/courses/[courseId].js",
-  "/api/quiz/start-randomized": "pages/api/quiz/start-randomized.js",
-  "/api/progress/update": "pages/api/progress/update.js",
-  "/api/quiz/submit-randomized": "pages/api/quiz/submit-randomized.js",
-  "/api/quiz-attempts/status": "pages/api/quiz-attempts/status.js",
-  "/api/certificates/generate": "pages/api/certificates/generate.js",
-  "/courses": "pages/courses.js",
-  "/api/enrollments": "pages/api/enrollments.js",
+  "/login": "pages/login.js",
   "/api/user/profile": "pages/api/user/profile.js",
-  "/api/enrollments/check": "pages/api/enrollments/check.js",
-  "/api/courses": "pages/api/courses.js"
+  "/api/enrollments": "pages/api/enrollments.js",
+  "/api/enrollments/me": "pages/api/enrollments/me.js",
+  "/api/study-sessions/stats": "pages/api/study-sessions/stats.js",
+  "/api/courses": "pages/api/courses.js",
+  "/api/ebooks": "pages/api/ebooks.js"
 }

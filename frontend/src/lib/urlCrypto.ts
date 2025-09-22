@@ -2,7 +2,7 @@
 import CryptoJS from 'crypto-js'
 
 // Secret key untuk encryption (dalam production, simpan di env)
-const SECRET_KEY = 'TNI-AU-CYBER-AWARE-2025-SECURE-KEY'
+const SECRET_KEY = 'TNI-AU-CYBER-SECURITY-AWARENESS-2025-SECURE-KEY'
 
 // Base64 custom alphabet untuk extra obfuscation
 const CUSTOM_ALPHABET = 'ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba9876543210'

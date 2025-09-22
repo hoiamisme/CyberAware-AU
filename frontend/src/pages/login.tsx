@@ -126,12 +126,9 @@ export default function Login() {
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-blue-500/10 rounded-full blur-2xl -z-20 animate-pulse"></div>
               </div>
             </Link>
-            <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2 font-sans bg-gradient-to-r from-blue-300 to-cyan-300 bg-clip-text text-transparent">
-              CYBER-AWARE TNI AU
+            <h1 className="text-2xl sm:text-3xl font-bold text-white mb-8 font-sans bg-gradient-to-r from-blue-300 to-cyan-300 bg-clip-text text-transparent">
+              CYBER SECURITY AWARENESS
             </h1>
-            <p className="text-blue-200 text-sm">
-              Learning Management System
-            </p>
           </div>
 
           {/* Login Form */}
