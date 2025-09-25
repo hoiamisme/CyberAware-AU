@@ -6,6 +6,7 @@ import Header from '../components/MainHeader'
 import { useAuth } from '../contexts/AuthContext'
 import { useEnrollment } from '../contexts/EnrollmentContext'
 import { getToken } from '../lib/api'
+import { getLevelLabel } from '../utils/courseUtils'
 
 interface Course {
   id: number
@@ -238,7 +239,7 @@ export default function LearningProgress() {
                         </p>
                         <div className="flex items-center space-x-4 text-sm text-gray-500">
                           <span className="flex items-center">
-                            📊 Level: {enrollment.course.level}
+                            📊 Level: {getLevelLabel(enrollment.course.level)}
                           </span>
                           <span className="flex items-center">
                             ⏱️ Durasi: {enrollment.course.duration}

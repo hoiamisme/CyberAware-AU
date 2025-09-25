@@ -11,7 +11,7 @@ async function main() {
     data: {
       title: 'Pentest & Vulnerability Assessment',
       description: 'Kursus lanjutan untuk melakukan penetration testing dan vulnerability assessment pada sistem IT TNI AU',
-      level: 'Lanjutan',
+      level: 'expert',
       duration: '8 jam',
       chapters: {
         create: [

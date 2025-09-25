@@ -5,6 +5,7 @@ import Header from '../../components/MainHeader'
 import { useAuth } from '../../contexts/AuthContext'
 import { SECURITY_CONFIG } from '../../lib/security'
 import { getValidToken } from '../../utils/tokenUtils'
+import { getLevelLabel } from '../../utils/courseUtils'
 
 interface UserProfile {
   id: number
@@ -307,7 +308,7 @@ export default function ProfileDashboard() {
                             {enrollment.course.title}
                           </div>
                           <div className="text-xs text-gray-500">
-                            📊 {enrollment.course.level} • {enrollment.progress}% selesai
+                            📊 {getLevelLabel(enrollment.course.level)} • {enrollment.progress}% selesai
                           </div>
                         </div>
                         <div className="text-right">

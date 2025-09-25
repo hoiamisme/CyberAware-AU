@@ -4,6 +4,7 @@ import Header from '../../components/MainHeader';
 import { useAuth } from '../../contexts/AuthContext';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import { getLevelConfig, getLevelLabel } from '../../utils/courseUtils';
 
 interface Course {
   id: number;
@@ -300,12 +301,12 @@ export default function AdminCourses() {
                 <div className="relative z-10 p-6">
                   <div className="flex items-center justify-between mb-4">
                     <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${
-                      course.level === 'Pemula' ? 'bg-green-500/20 text-green-400 border-green-500/30' :
-                      course.level === 'Menengah' ? 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' :
-                      'bg-red-500/20 text-red-400 border-red-500/30'
+                      (() => {
+                        const config = getLevelConfig(course.level);
+                        return `${config.bgColor} ${config.color} border-current/30`;
+                      })()
                     }`}>
-                      {course.level === 'Pemula' ? '🟢 PEMULA' : 
-                       course.level === 'Menengah' ? '🟡 MENENGAH' : '🔴 LANJUTAN'}
+                      {getLevelLabel(course.level).toUpperCase()}
                     </span>
                     <span className="px-3 py-1 text-xs font-semibold rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">
                       📅 {new Date(course.createdAt).toLocaleDateString('id-ID')}

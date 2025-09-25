@@ -33,7 +33,7 @@ model Course {
   id           Int            @id @default(autoincrement())
   title        String
   description  String
-  level        String         @default("Pemula")
+  level        String         @default("beginner")
   duration     String         @default("2 jam")
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt

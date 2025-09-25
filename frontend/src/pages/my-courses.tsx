@@ -6,6 +6,7 @@ import Certificate from '../components/Certificate'
 import { useAuth } from '../contexts/AuthContext'
 import { getValidToken } from '../utils/tokenUtils'
 import { apiRequest } from '../lib/api'
+import { getLevelBadge, getLevelLabel } from '../utils/courseUtils'
 
 interface CourseProgress {
   id: number
@@ -84,7 +85,7 @@ function MyCourses() {
               id: enrollment.course.id,
               title: enrollment.course.title,
               description: enrollment.course.description,
-              level: 'Pemula',
+              level: 'beginner',
               duration: '4 minggu',
               chapters: [],
               quizzes: []
@@ -295,12 +296,8 @@ function MyCourses() {
                           {enrollment.course.description}
                         </p>
                         <div className="flex flex-wrap gap-2 mb-4">
-                          <span className={`text-sm px-3 py-1 rounded-full font-medium ${
-                            enrollment.course.level === 'Pemula' ? 'text-green-300 bg-green-500/20' :
-                            enrollment.course.level === 'Menengah' ? 'text-yellow-300 bg-yellow-500/20' :
-                            'text-red-300 bg-red-500/20'
-                          }`}>
-                            Level: {enrollment.course.level}
+                          <span className={`text-sm px-3 py-1 rounded-full font-medium ${getLevelBadge(enrollment.course.level)}`}>
+                            Level: {getLevelLabel(enrollment.course.level)}
                           </span>
                           <span className="text-sm text-blue-300 bg-blue-500/20 px-3 py-1 rounded-full">
                             ⏱️ {enrollment.course.duration}

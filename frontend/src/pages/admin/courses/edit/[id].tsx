@@ -58,7 +58,7 @@ export default function EditCourse() {
   const [courseForm, setCourseForm] = useState({
     title: '',
     description: '',
-    level: 'Beginner',
+    level: 'beginner',
     duration: ''
   });
   
@@ -775,9 +775,9 @@ export default function EditCourse() {
                     onChange={(e) => setCourseForm({...courseForm, level: e.target.value})}
                     className="w-full px-4 py-3 bg-gray-800 border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
                   >
-                    <option value="Beginner">Beginner</option>
-                    <option value="Intermediate">Intermediate</option>
-                    <option value="Advanced">Advanced</option>
+                    <option value="beginner">🌱 Beginner</option>
+                    <option value="intermediate">📈 Intermediate</option>
+                    <option value="expert">🚀 Expert</option>
                   </select>
                 </div>
 

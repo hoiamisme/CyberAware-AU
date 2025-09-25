@@ -49,7 +49,7 @@ async function main() {
     data: {
       title: 'Dasar Keamanan Jaringan',
       description: 'Belajar dasar keamanan jaringan dan firewall untuk pemula.',
-      level: 'Pemula',
+      level: 'beginner',
       duration: '2 jam',
       chapters: {
         create: [
@@ -145,7 +145,7 @@ async function main() {
     data: {
       title: 'Ethical Hacking',
       description: 'Teknik hacking etis dan penetration testing untuk profesional.',
-      level: 'Menengah',
+      level: 'intermediate',
       duration: '4 jam',
       chapters: {
         create: [
@@ -223,7 +223,7 @@ async function main() {
     data: {
       title: 'Cyber Forensics',
       description: 'Investigasi digital dan analisis bukti cyber crime.',
-      level: 'Lanjutan',
+      level: 'expert',
       duration: '6 jam',
       chapters: {
         create: [
@@ -305,9 +305,9 @@ async function main() {
   console.log('👨‍💼 Admin: admin@cyberaware.tni.mil.id / admin123')
   console.log('👨‍✈️ Demo User: user@cyberaware.tni.mil.id / user123')
   console.log('\n📚 Courses Created:')
-  console.log('🛡️ Dasar Keamanan Jaringan (Pemula)')
-  console.log('🔍 Ethical Hacking (Menengah)') 
-  console.log('🏭 Cyber Forensics (Lanjutan)')
+  console.log('🛡️ Dasar Keamanan Jaringan (Beginner)')
+  console.log('🔍 Ethical Hacking (Intermediate)') 
+  console.log('🏭 Cyber Forensics (Expert)')
 }
 
 main()

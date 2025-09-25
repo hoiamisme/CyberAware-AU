@@ -166,28 +166,40 @@ const Certificate: React.FC<CertificateProps> = ({
               font-weight: bold;
             }
             .footer {
-              margin-top: 20px;
+              margin-top: 40px;
             }
             .date {
               font-size: 12px;
               color: #6b7280;
-              margin-bottom: 15px;
+              margin-bottom: 40px;
             }
             .signature-section {
-              display: grid;
-              grid-template-columns: 1fr 1fr;
-              gap: 20px;
-              margin-top: 15px;
+              display: flex;
+              justify-content: center;
+              margin-top: 30px;
             }
             .signature {
               text-align: center;
               border-top: 2px solid #374151;
-              padding-top: 8px;
+              padding-top: 15px;
               font-size: 12px;
+              width: 250px;
+              margin: 0 auto;
             }
             .signature-title {
               font-weight: bold;
               color: #1e40af;
+              margin-bottom: 8px;
+            }
+            .signature-name {
+              font-weight: bold;
+              color: #374151;
+              margin-bottom: 4px;
+              font-size: 13px;
+            }
+            .signature-rank {
+              color: #6b7280;
+              font-size: 11px;
             }
             .watermark {
               position: absolute;
@@ -254,12 +266,9 @@ const Certificate: React.FC<CertificateProps> = ({
               
               <div class="signature-section">
                 <div class="signature">
-                  <div class="signature-title">Kepala Bagian Pendidikan</div>
-                  <div>TNI AU</div>
-                </div>
-                <div class="signature">
-                  <div class="signature-title">Komandan</div>
-                  <div>Cyber Security Awareness</div>
+                  <div class="signature-title">Dansatsiberau</div>
+                  <div class="signature-name">I Ketut Sadewa Wahyu Wijaya</div>
+                  <div class="signature-rank">Marsekal Pertama TNI</div>
                 </div>
               </div>
             </div>
@@ -370,20 +379,17 @@ const Certificate: React.FC<CertificateProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="mt-6 text-center">
-              <div className="text-xs text-gray-500 mb-3">
+            <div className="mt-8 text-center">
+              <div className="text-xs text-gray-500 mb-8">
                 Diterbitkan pada {new Date().toLocaleDateString('id-ID')}<br />
                 <small>ID Sertifikat: TNI-AU-{courseId}-{Date.now()}</small>
               </div>
               
-              <div className="grid grid-cols-2 gap-4 mt-4">
-                <div className="text-center border-t-2 border-gray-900 pt-2 text-xs">
-                  <div className="font-bold text-blue-800">Kepala Bagian Pendidikan</div>
-                  <div>TNI AU</div>
-                </div>
-                <div className="text-center border-t-2 border-gray-900 pt-2 text-xs">
-                  <div className="font-bold text-blue-800">Komandan</div>
-                  <div>Cyber Security Awareness TNI AU</div>
+              <div className="flex justify-center mt-6">
+                <div className="text-center border-t-2 border-gray-900 pt-4 text-xs w-64">
+                  <div className="font-bold text-blue-800 mb-2">Dansatsiberau</div>
+                  <div className="font-bold text-gray-700 mb-1">I Ketut Sadewa Wahyu Wijaya</div>
+                  <div className="text-gray-600">Marsekal Pertama TNI</div>
                 </div>
               </div>
             </div>

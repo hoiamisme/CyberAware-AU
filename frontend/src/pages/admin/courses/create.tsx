@@ -33,7 +33,7 @@ export default function CreateCourse() {
   const [courseData, setCourseData] = useState<NewCourse>({
     title: '',
     description: '',
-    level: 'Dasar',
+    level: 'beginner',
     duration: '',
     chapters: [
       { title: '', content: '', order: 1 }
@@ -251,9 +251,9 @@ export default function CreateCourse() {
                         className="w-full px-6 py-4 bg-slate-800/50 border border-blue-500/30 rounded-xl text-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all duration-300"
                         required
                       >
-                        <option value="Dasar">🌱 Dasar</option>
-                        <option value="Menengah">📈 Menengah</option>
-                        <option value="Lanjutan">🚀 Lanjutan</option>
+                        <option value="beginner">🌱 Beginner</option>
+                        <option value="intermediate">📈 Intermediate</option>
+                        <option value="expert">🚀 Expert</option>
                       </select>
                     </div>
                     

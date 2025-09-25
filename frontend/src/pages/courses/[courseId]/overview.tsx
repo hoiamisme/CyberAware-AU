@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Header from '../../../components/MainHeader';
 import { useAuth } from '../../../contexts/AuthContext';
 import { getValidToken } from '../../../utils/tokenUtils';
+import { getLevelLabel } from '../../../utils/courseUtils';
 
 interface Course {
   id: number;
@@ -209,7 +210,7 @@ export default function CourseOverview() {
                 <div className="bg-gradient-to-r from-yellow-500/20 to-orange-500/20 backdrop-blur-sm rounded-2xl p-6 border border-yellow-500/40 text-center">
                   <div className="text-4xl mb-3">📊</div>
                   <div className="text-yellow-200 font-bold mb-1">Difficulty</div>
-                  <div className="text-cyan-300 text-xl font-semibold">{course.level}</div>
+                  <div className="text-cyan-300 text-xl font-semibold">{getLevelLabel(course.level)}</div>
                 </div>
                 <div className="bg-gradient-to-r from-blue-500/20 to-cyan-500/20 backdrop-blur-sm rounded-2xl p-6 border border-blue-500/40 text-center">
                   <div className="text-4xl mb-3">⏰</div>

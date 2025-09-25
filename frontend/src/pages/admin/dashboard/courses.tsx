@@ -4,12 +4,13 @@ import MainHeader from '../../../components/MainHeader';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import { getLevelConfig, getLevelLabel } from '../../../utils/courseUtils';
 
 interface Course {
   id: number;
   title: string;
   category: string;
-  level: 'Beginner' | 'Intermediate' | 'Advanced';
+  level: 'beginner' | 'intermediate' | 'expert';
   duration: string;
   status: 'published' | 'draft' | 'archived';
   enrollments: number;
@@ -28,7 +29,7 @@ export default function AdminCoursesDetail() {
       id: 1,
       title: "Dasar-dasar Cyber Security",
       category: "Fundamental",
-      level: "Beginner",
+      level: "beginner",
       duration: "2 hours",
       status: "published",
       enrollments: 45,
@@ -41,7 +42,7 @@ export default function AdminCoursesDetail() {
       id: 2,
       title: "Network Security Essentials",
       category: "Network",
-      level: "Intermediate",
+      level: "intermediate",
       duration: "3 hours",
       status: "published",
       enrollments: 38,
@@ -54,7 +55,7 @@ export default function AdminCoursesDetail() {
       id: 3,
       title: "Digital Forensics Analysis",
       category: "Forensics",
-      level: "Advanced",
+      level: "expert",
       duration: "4 hours",
       status: "published",
       enrollments: 22,
@@ -67,7 +68,7 @@ export default function AdminCoursesDetail() {
       id: 4,
       title: "Incident Response Planning",
       category: "Response",
-      level: "Intermediate",
+      level: "intermediate",
       duration: "2.5 hours",
       status: "published",
       enrollments: 31,
@@ -80,7 +81,7 @@ export default function AdminCoursesDetail() {
       id: 5,
       title: "Advanced Malware Analysis",
       category: "Analysis",
-      level: "Advanced",
+      level: "expert",
       duration: "5 hours",
       status: "draft",
       enrollments: 0,
@@ -121,12 +122,8 @@ export default function AdminCoursesDetail() {
   };
 
   const getLevelColor = (level: string) => {
-    switch (level) {
-      case 'Beginner': return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
-      case 'Intermediate': return 'bg-orange-500/20 text-orange-400 border-orange-500/30';
-      case 'Advanced': return 'bg-red-500/20 text-red-400 border-red-500/30';
-      default: return 'bg-gray-500/20 text-gray-400 border-gray-500/30';
-    }
+    const config = getLevelConfig(level);
+    return `${config.bgColor} ${config.color} border-current/30`;
   };
 
   return (
@@ -254,7 +251,7 @@ export default function AdminCoursesDetail() {
                       </td>
                       <td className="px-6 py-4">
                         <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${getLevelColor(course.level)}`}>
-                          {course.level}
+                          {getLevelLabel(course.level).toUpperCase()}
                         </span>
                       </td>
                       <td className="px-6 py-4">

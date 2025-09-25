@@ -5,6 +5,7 @@ import { useRouter } from 'next/router'
 import MainHeader from '../../components/MainHeader'
 import { useAuth } from '../../contexts/AuthContext'
 import { getValidToken } from '../../utils/tokenUtils'
+import { getLevelLabel } from '../../utils/courseUtils'
 
 // Custom CSS for scrollbar
 const customScrollbarStyles = {
@@ -139,7 +140,7 @@ const Dashboard: React.FC = () => {
           status: enrollment.progressPct === 100 ? 'completed' : 
                   enrollment.progressPct > 0 ? 'active' : 'active',
           category: 'Cyber Security',
-          level: 'Pemula',
+          level: 'beginner',
           enrolledAt: enrollment.enrolledAt || new Date().toISOString()
         }))
         
@@ -182,7 +183,7 @@ const Dashboard: React.FC = () => {
             id: course.id,
             title: course.title,
             description: course.description,
-            level: 'Pemula',
+            level: 'beginner',
             category: 'Cyber Security'
           }))
           
@@ -442,28 +443,40 @@ const Dashboard: React.FC = () => {
               font-weight: bold;
             }
             .footer {
-              margin-top: 20px;
+              margin-top: 40px;
             }
             .date {
               font-size: 12px;
               color: #6b7280;
-              margin-bottom: 15px;
+              margin-bottom: 40px;
             }
             .signature-section {
-              display: grid;
-              grid-template-columns: 1fr 1fr;
-              gap: 20px;
-              margin-top: 15px;
+              display: flex;
+              justify-content: center;
+              margin-top: 30px;
             }
             .signature {
               text-align: center;
               border-top: 2px solid #374151;
-              padding-top: 8px;
+              padding-top: 15px;
               font-size: 12px;
+              width: 250px;
+              margin: 0 auto;
             }
             .signature-title {
               font-weight: bold;
               color: #1e40af;
+              margin-bottom: 8px;
+            }
+            .signature-name {
+              font-weight: bold;
+              color: #374151;
+              margin-bottom: 4px;
+              font-size: 13px;
+            }
+            .signature-rank {
+              color: #6b7280;
+              font-size: 11px;
             }
             .watermark {
               position: absolute;
@@ -516,7 +529,7 @@ const Dashboard: React.FC = () => {
                 <div class="completion-item"><strong>🎯 Progress:</strong> ${course.progress}% (Completed)</div>
                 <div class="completion-item"><strong>🏛️ Unit:</strong> ${user?.unit || 'Skadron 1 Lanud Halim'}</div>
                 <div class="completion-item"><strong>📋 Kategori:</strong> ${course.category}</div>
-                <div class="completion-item"><strong>📊 Level:</strong> ${course.level}</div>
+                <div class="completion-item"><strong>📊 Level:</strong> ${getLevelLabel(course.level)}</div>
               </div>
               
               <div class="motto">"DIRGANTARA CYBER SHIELD"</div>
@@ -530,12 +543,9 @@ const Dashboard: React.FC = () => {
               
               <div class="signature-section">
                 <div class="signature">
-                  <div class="signature-title">Kepala Bagian Pendidikan</div>
-                  <div>TNI AU</div>
-                </div>
-                <div class="signature">
-                  <div class="signature-title">Komandan</div>
-                  <div>CYBER SECURITY AWARENESS TNI AU</div>
+                  <div class="signature-title">Dansatsiberau</div>
+                  <div class="signature-name">I Ketut Sadewa Wahyu Wijaya</div>
+                  <div class="signature-rank">Marsekal Pertama TNI</div>
                 </div>
               </div>
             </div>
@@ -789,7 +799,7 @@ const Dashboard: React.FC = () => {
                             </span>
                             <span className="flex items-center px-3 py-1 bg-purple-500/20 text-purple-400 rounded-full border border-purple-500/30">
                               <span className="mr-1">📊</span>
-                              {course.level}
+                              {getLevelLabel(course.level)}
                             </span>
                             <span className="flex items-center px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full border border-blue-500/30">
                               <span className="mr-1">📅</span>
@@ -1246,7 +1256,7 @@ const Dashboard: React.FC = () => {
                           <div className="flex flex-wrap items-center gap-2 mb-4">
                             <span className="flex items-center px-3 py-1 bg-orange-500/20 text-orange-400 rounded-full border border-orange-500/30 text-sm">
                               <span className="mr-1">📊</span>
-                              {course.level}
+                              {getLevelLabel(course.level)}
                             </span>
                             <span className="flex items-center px-3 py-1 bg-purple-500/20 text-purple-400 rounded-full border border-purple-500/30 text-sm">
                               <span className="mr-1">📂</span>
