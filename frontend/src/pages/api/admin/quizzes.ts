@@ -1,7 +1,7 @@
-// src/pages/api/admin/quizzes.ts
+﻿// src/pages/api/admin/quizzes.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { withAuth } from '../../../lib/auth'
-import { prisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 
 export default withAuth(async function handler(
   req: NextApiRequest,
@@ -15,6 +15,7 @@ export default withAuth(async function handler(
 
   if (req.method === 'GET') {
     try {
+      const prisma = await getPrismaClient();
       const quizzes = await prisma.quiz.findMany({
         include: {
           course: {
@@ -64,6 +65,7 @@ export default withAuth(async function handler(
       }
 
       // Verify course exists
+      const prisma = await getPrismaClient();
       const course = await prisma.course.findUnique({
         where: { id: courseId }
       })
@@ -134,3 +136,4 @@ export default withAuth(async function handler(
     return res.status(405).json({ message: 'Method not allowed' })
   }
 })
+

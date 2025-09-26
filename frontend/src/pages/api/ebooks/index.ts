@@ -1,8 +1,8 @@
-// src/pages/api/ebooks/index.ts
+﻿// src/pages/api/ebooks/index.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../lib/prisma'
 
-const prisma = new PrismaClient()
+
 
 // Fallback data e-book cyber security untuk TNI AU
 const fallbackEbooks = [
@@ -150,6 +150,7 @@ export default async function handler(
       
       try {
         // Try to get ebooks from database
+        const prisma = await getPrismaClient();
         const ebooks = await prisma.ebook.findMany({
           where: {
             isPublished: true
@@ -182,6 +183,7 @@ export default async function handler(
         return res.status(400).json({ message: 'Title, fileName, filePath, dan uploadedBy harus diisi' })
       }
       
+      const prisma = await getPrismaClient();
       const newEbook = await prisma.ebook.create({
         data: {
           title,
@@ -213,3 +215,5 @@ export default async function handler(
     res.status(500).json({ message: 'Internal server error' })
   }
 }
+
+

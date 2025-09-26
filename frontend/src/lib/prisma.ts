@@ -1,23 +1,24 @@
-// lib/prisma.ts - Prisma Client Singleton
-import { PrismaClient } from '@prisma/client'
+﻿import { PrismaClient } from '@prisma/client'
 
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined
+export async function getPrismaClient(): Promise<PrismaClient> {
+  const client = new PrismaClient({
+    datasources: {
+      db: {
+        url: process.env.DATABASE_URL || 'file:./dev.db'
+      }
+    }
+  })
+  
+  await client.$connect()
+  return client
 }
 
-export const prisma = globalForPrisma.prisma ?? new PrismaClient({
-  log: ['warn', 'error'],
+export const prisma = new PrismaClient({
+  datasources: {
+    db: {
+      url: process.env.DATABASE_URL || 'file:./dev.db'
+    }
+  }
 })
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma
-
-// Ensure connection
-export async function connectPrisma() {
-  try {
-    await prisma.$connect()
-    console.log('✅ Database connected successfully')
-  } catch (error) {
-    console.error('❌ Database connection failed:', error)
-    throw error
-  }
-}
+export default prisma

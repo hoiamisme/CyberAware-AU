@@ -1,18 +1,21 @@
 // src/pages/api/test/database.ts - Test Database Connection
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../lib/prisma'
 
-const prisma = new PrismaClient()
+
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
+  let prisma;
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method tidak diizinkan' })
   }
 
   try {
+    // Get connected Prisma client
+    prisma = await getPrismaClient();
     // Test database connection
     const userCount = await prisma.user.count()
     const courseCount = await prisma.course.count()
@@ -48,6 +51,10 @@ export default async function handler(
       error: 'Database connection failed: ' + (error as Error).message 
     })
   } finally {
-    await prisma.$disconnect()
+    if (prisma) { await prisma.$disconnect(); }
   }
 }
+
+
+
+

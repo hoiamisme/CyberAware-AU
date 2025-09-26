@@ -1,6 +1,6 @@
-// src/pages/api/courses/index.ts
+﻿// src/pages/api/courses/index.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { prisma, connectPrisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 
 export default async function handler(
   req: NextApiRequest,
@@ -8,7 +8,7 @@ export default async function handler(
 ) {
   try {
     // Ensure database connection
-    await connectPrisma()
+    const prisma = await getPrismaClient();
     
     if (req.method === 'GET') {
       // Return all courses
@@ -77,3 +77,4 @@ export default async function handler(
     }
   }
 }
+

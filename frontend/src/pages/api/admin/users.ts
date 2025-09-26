@@ -1,12 +1,13 @@
 // src/pages/api/admin/users.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../lib/prisma'
 import jwt from 'jsonwebtoken'
 import bcrypt from 'bcryptjs'
 
-const prisma = new PrismaClient()
+
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   if (req.method === 'GET') {
     return getUsers(req, res)
   } else if (req.method === 'POST') {
@@ -43,6 +44,7 @@ async function getUsers(req: NextApiRequest, res: NextApiResponse) {
     }
 
     // Check if user is admin
+    const prisma = await getPrismaClient();
     const adminUser = await prisma.user.findUnique({
       where: { id: decoded.userId }
     })
@@ -134,6 +136,7 @@ async function createUser(req: NextApiRequest, res: NextApiResponse) {
     }
 
     // Check if user is admin
+    const prisma = await getPrismaClient();
     const adminUser = await prisma.user.findUnique({
       where: { id: decoded.userId }
     })
@@ -220,6 +223,7 @@ async function updateUser(req: NextApiRequest, res: NextApiResponse) {
       return res.status(400).json({ error: 'User ID diperlukan' })
     }
 
+    const prisma = await getPrismaClient();
     const updatedUser = await prisma.user.update({
       where: { id: parseInt(userId) },
       data: {
@@ -264,6 +268,7 @@ async function deleteUser(req: NextApiRequest, res: NextApiResponse) {
       return res.status(400).json({ error: 'User ID diperlukan' })
     }
 
+    const prisma = await getPrismaClient();
     // Don't allow deleting admin users
     const userToDelete = await prisma.user.findUnique({
       where: { id: parseInt(userId) }
@@ -292,3 +297,5 @@ async function deleteUser(req: NextApiRequest, res: NextApiResponse) {
     return res.status(500).json({ error: 'Internal server error' })
   }
 }
+
+

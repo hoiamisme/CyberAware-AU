@@ -1,14 +1,17 @@
 import { NextApiRequest, NextApiResponse } from 'next'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../lib/prisma'
 
-const prisma = new PrismaClient()
+
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method tidak diizinkan' })
   }
 
   try {
+    // Get connected Prisma client
+    prisma = await getPrismaClient();
     // Ambil semua user tanpa password
     const users = await prisma.user.findMany({
       select: {
@@ -34,6 +37,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       error: 'Gagal mengambil data user: ' + (error.message || 'Unknown error')
     })
   } finally {
-    await prisma.$disconnect()
+    if (prisma) { await prisma.$disconnect(); }
   }
 }
+
+
+
+

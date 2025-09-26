@@ -1,6 +1,6 @@
-// src/pages/api/admin/access-logs.ts
+﻿// src/pages/api/admin/access-logs.ts
 import { NextApiRequest, NextApiResponse } from 'next'
-import { prisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 
 interface AccessLog {
   id: number
@@ -85,3 +85,4 @@ async function logAccess(data: any) {
   // Implementasi logging ke database atau file
   console.log('Access logged:', data)
 }
+

@@ -1,9 +1,9 @@
 // src/pages/api/admin/courses/[id].ts - Update & Delete Course API
 import { NextApiRequest, NextApiResponse } from 'next'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../../lib/prisma'
 import { withAuth } from '../../../../lib/auth'
 
-const prisma = new PrismaClient()
+// Prisma client initialized via getPrismaClient
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   // Security headers
@@ -23,6 +23,7 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     return res.status(403).json({ error: 'Access denied. Admin only.' })
   }
 
+  let prisma;
   if (req.method === 'GET') {
     return getCourse(req, res, courseId)
   } else if (req.method === 'PUT') {
@@ -49,6 +50,7 @@ async function getCourse(req: NextApiRequest, res: NextApiResponse, courseId: nu
   try {
     console.log(`🔍 Fetching course with ID: ${courseId}`)
 
+    const prisma = await getPrismaClient();
     const course = await prisma.course.findUnique({
       where: { id: courseId },
       include: {
@@ -88,35 +90,43 @@ async function getCourse(req: NextApiRequest, res: NextApiResponse, courseId: nu
 async function updateCourse(req: NextApiRequest, res: NextApiResponse, courseId: number) {
   try {
     console.log(`✏️ Updating course with ID: ${courseId}`)
+    console.log('Request body:', req.body)
 
+    const prisma = await getPrismaClient();
     // Check if course exists
     const existingCourse = await prisma.course.findUnique({
       where: { id: courseId }
     })
 
     if (!existingCourse) {
+      console.log(`❌ Course not found with ID: ${courseId}`)
       return res.status(404).json({ error: 'Kursus tidak ditemukan' })
     }
 
     const { title, description, level, duration } = req.body
+    console.log('Parsed fields:', { title, description, level, duration })
 
     // Validation
     if (!title || !description || !level || !duration) {
+      console.log('❌ Validation failed: Missing required fields')
       return res.status(400).json({ 
         error: 'Semua field wajib diisi (title, description, level, duration)' 
       })
     }
 
     if (title.length < 3) {
+      console.log('❌ Validation failed: Title too short')
       return res.status(400).json({ error: 'Judul minimal 3 karakter' })
     }
 
     if (description.length < 10) {
+      console.log('❌ Validation failed: Description too short')
       return res.status(400).json({ error: 'Deskripsi minimal 10 karakter' })
     }
 
-    const validLevels = ['Beginner', 'Intermediate', 'Advanced', 'Expert', 'Pemula', 'Menengah', 'Lanjutan']
+    const validLevels = ['Beginner', 'Intermediate', 'Advanced', 'Expert', 'Pemula', 'Menengah', 'Lanjutan', 'beginner', 'intermediate', 'advanced', 'expert']
     if (!validLevels.includes(level)) {
+      console.log(`❌ Validation failed: Invalid level '${level}'. Valid levels:`, validLevels)
       return res.status(400).json({ error: 'Level tidak valid' })
     }
 
@@ -131,8 +141,11 @@ async function updateCourse(req: NextApiRequest, res: NextApiResponse, courseId:
     })
 
     if (duplicateCourse) {
+      console.log(`❌ Validation failed: Duplicate title '${title}' found in course ID: ${duplicateCourse.id}`)
       return res.status(400).json({ error: 'Kursus dengan judul tersebut sudah ada' })
     }
+
+    console.log('✅ All validations passed, updating course...')
 
     const updatedCourse = await prisma.course.update({
       where: { id: courseId },
@@ -163,10 +176,10 @@ async function updateCourse(req: NextApiRequest, res: NextApiResponse, courseId:
       }
     })
 
-    console.log(`✅ Course updated: ${updatedCourse.title} (ID: ${updatedCourse.id})`)
+    console.log(`✅ Course updated successfully: ${updatedCourse.title} (ID: ${updatedCourse.id})`)
     res.status(200).json(updatedCourse)
   } catch (error) {
-    console.error('Error updating course:', error)
+    console.error('❌ Error updating course:', error)
     res.status(500).json({ error: 'Gagal memperbarui kursus' })
   }
 }
@@ -176,6 +189,7 @@ async function deleteCourse(req: NextApiRequest, res: NextApiResponse, courseId:
   try {
     console.log(`🗑️ Deleting course with ID: ${courseId}`)
 
+    const prisma = await getPrismaClient();
     // Check if course exists
     const existingCourse = await prisma.course.findUnique({
       where: { id: courseId },

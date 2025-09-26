@@ -127,6 +127,7 @@ export default function CourseDetail() {
   const [showResult, setShowResult] = useState(false);
   const [quizStep, setQuizStep] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
+  const [score, setScore] = useState(0);
   const [timer, setTimer] = useState(90);
   const [userNotes, setUserNotes] = useState<{[key: number]: string}>({});
   const [isEnrolled, setIsEnrolled] = useState(false);
@@ -140,6 +141,8 @@ export default function CourseDetail() {
   const [cooldownTimer, setCooldownTimer] = useState<number>(0);
   const [randomizedQuiz, setRandomizedQuiz] = useState<QuizSessionData | null>(null);
   const [currentQuizSession, setCurrentQuizSession] = useState<string | null>(null);
+  const [quizTotalQuestions, setQuizTotalQuestions] = useState<number>(0);
+  const [quizDetailResults, setQuizDetailResults] = useState<any[] | null>(null);
   const studyStartTime = useRef<Date | null>(null);
   const { isAuthenticated, user } = useAuth();
 
@@ -207,6 +210,8 @@ export default function CourseDetail() {
       const token = getValidToken();
       if (!token) return;
       
+      console.log('🔍 Checking quiz status for course:', course.id);
+      
       const response = await fetch(`/api/quiz-attempts/status?courseId=${course.id}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -216,12 +221,19 @@ export default function CourseDetail() {
       
       if (response.ok) {
         const status = await response.json();
+        console.log('📊 Quiz status received:', status);
         setQuizStatus(status);
         
         // If there's a cooldown, start the countdown timer
         if (!status.canAttemptQuiz && status.cooldownRemaining > 0) {
+          console.log('⏰ Setting cooldown timer:', status.cooldownRemaining, 'seconds');
           setCooldownTimer(status.cooldownRemaining);
+        } else {
+          console.log('✅ No cooldown active or user can attempt quiz');
+          setCooldownTimer(0);
         }
+      } else {
+        console.error('❌ Failed to check quiz status:', response.status);
       }
     } catch (error) {
       console.error('Error checking quiz status:', error);
@@ -271,6 +283,17 @@ export default function CourseDetail() {
   const startRandomizedQuiz = async () => {
     if (!course) return;
     
+    console.log('🚀 Attempting to start quiz...');
+    console.log('📊 Current quiz status:', quizStatus);
+    console.log('⏰ Current cooldown timer:', cooldownTimer);
+    
+    // Check cooldown status first
+    if (quizStatus && !quizStatus.canAttemptQuiz) {
+      console.log('🔒 Quiz blocked by cooldown');
+      alert('Quiz masih dalam cooldown. Tunggu hingga cooldown selesai.');
+      return;
+    }
+    
     try {
       const token = getValidToken();
       if (!token) return;
@@ -286,9 +309,11 @@ export default function CourseDetail() {
       
       if (response.ok) {
         const quizData = await response.json();
+        console.log('✅ Quiz started successfully');
         setRandomizedQuiz(quizData);
         setCurrentQuizSession(quizData.sessionId);
         setAnswers(Array(quizData.questions.length).fill(null));
+        setScore(0); // Reset score
         setShowQuiz(true);
         setShowResult(false);
         setQuizStep(0);
@@ -301,6 +326,15 @@ export default function CourseDetail() {
       } else {
         const error = await response.json();
         console.error('Failed to start randomized quiz:', error);
+        
+        // If cooldown error, update status and show appropriate message
+        if (response.status === 429) {
+          await checkQuizStatus(); // Refresh quiz status
+          if (error.cooldownRemaining) {
+            setCooldownTimer(error.cooldownRemaining);
+          }
+        }
+        
         alert('Gagal memulai quiz: ' + error.message);
       }
     } catch (error) {
@@ -331,6 +365,11 @@ export default function CourseDetail() {
       
       if (response.ok) {
         const result = await response.json();
+        
+        // Set the actual score and quiz data from API
+        setScore(result.score);
+        setQuizTotalQuestions(result.totalQuestions);
+        setQuizDetailResults(result.detailedResults);
         
         // Update quiz status
         await checkQuizStatus();
@@ -712,39 +751,51 @@ export default function CourseDetail() {
     if (quizStep < totalQuestions - 1) {
       setQuizStep(quizStep + 1);
     } else {
-      setShowResult(true);
-      // Handle quiz completion
-      if (course && isEnrolled) {
-        if (randomizedQuiz && currentQuizSession) {
-          // Use randomized quiz submission
-          submitRandomizedQuiz();
-        } else {
-          // Fallback to old quiz system
-          const quizScore = answers.filter((ans, i) => ans === course.quizzes[i]?.answer).length;
-          const totalQuestions = course.quizzes.length;
-          const passed = (quizScore / totalQuestions) >= 0.7;
-          const perfectScore = quizScore === totalQuestions;
-          const finalProgress = passed ? 100 : Math.max(enrollmentProgress, 90);
+      // Calculate correct score first
+      let correctAnswers = 0;
+      
+      if (randomizedQuiz && currentQuizSession) {
+        // For randomized quiz, we'll get the score from API response
+        setShowResult(true);
+        submitRandomizedQuiz();
+      } else {
+        // For legacy quiz system, calculate score properly
+        if (course?.quizzes) {
+          correctAnswers = answers.filter((ans, i) => ans === course.quizzes[i]?.answer).length;
           
+          // Set the calculated score before showing result
+          setScore(correctAnswers);
           console.log('Quiz completion (legacy):', {
-            quizScore,
-            totalQuestions,
-            passed,
-            perfectScore,
-            finalProgress,
-            currentProgress: enrollmentProgress,
-            enrollmentId
+            answers,
+            correctAnswers,
+            totalQuestions: course.quizzes.length,
+            quizData: course.quizzes.map((q, i) => ({
+              question: q.question,
+              userAnswer: answers[i],
+              correctAnswer: q.answer,
+              isCorrect: answers[i] === q.answer
+            }))
           });
+        }
+        
+        setShowResult(true);
+        
+        // Handle quiz completion for enrolled users
+        if (course && isEnrolled) {
+          const totalQuestions = course.quizzes.length;
+          const passed = (correctAnswers / totalQuestions) >= 0.7;
+          const perfectScore = correctAnswers === totalQuestions;
+          const finalProgress = passed ? 100 : Math.max(enrollmentProgress, 90);
           
           setEnrollmentProgress(finalProgress);
           updateProgress(finalProgress);
           
           // Submit quiz attempt and handle cooldown
-          submitQuizAttempt(quizScore, totalQuestions);
+          submitQuizAttempt(correctAnswers, totalQuestions);
           
           // Generate certificate for perfect score
           if (perfectScore) {
-            generateCertificate(quizScore, totalQuestions);
+            generateCertificate(correctAnswers, totalQuestions);
           }
         }
       }
@@ -770,16 +821,15 @@ export default function CourseDetail() {
   // Calculate score for quiz results display
   const calculateScore = () => {
     if (randomizedQuiz) {
-      // For randomized quiz, score calculation is handled server-side
-      // This is just for display purposes during quiz
-      return answers.filter(ans => ans !== null).length; // Show answered questions
+      // For randomized quiz, score will be set from API response
+      return score;
     } else {
       // Legacy quiz system
       return course?.quizzes ? answers.filter((ans, i) => ans === course.quizzes[i]?.answer).length : 0;
     }
   };
 
-  const score = calculateScore();
+  const currentScore = showResult ? score : calculateScore();
 
   return (
     <>
@@ -981,27 +1031,44 @@ export default function CourseDetail() {
                     )}
 
                     <button
-                      className={`w-full p-5 rounded-xl font-bold transition-all duration-300 transform hover:scale-105 text-lg ${
-                        canAccessQuiz() && (!quizStatus || quizStatus.canAttemptQuiz)
-                          ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:from-orange-600 hover:to-red-700 shadow-xl border border-orange-400/50'
-                          : 'bg-gradient-to-r from-gray-600/30 to-gray-700/30 text-gray-400 cursor-not-allowed border border-gray-500/30'
+                      className={`w-full p-5 rounded-xl font-bold transition-all duration-300 transform text-lg ${
+                        canAccessQuiz() && (!quizStatus || quizStatus.canAttemptQuiz) && cooldownTimer === 0
+                          ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white hover:from-orange-600 hover:to-red-700 shadow-xl border border-orange-400/50 hover:scale-105'
+                          : 'bg-gradient-to-r from-gray-600/30 to-gray-700/30 text-gray-400 cursor-not-allowed border border-gray-500/30 opacity-50'
                       }`}
                       onClick={() => {
-                        if (canAccessQuiz() && (!quizStatus || quizStatus.canAttemptQuiz)) {
+                        console.log('🎯 Quiz button clicked');
+                        console.log('✅ canAccessQuiz():', canAccessQuiz());
+                        console.log('📊 quizStatus:', quizStatus);
+                        console.log('🔓 canAttemptQuiz:', quizStatus?.canAttemptQuiz);
+                        console.log('⏰ cooldownTimer:', cooldownTimer);
+                        
+                        if (canAccessQuiz() && (!quizStatus || quizStatus.canAttemptQuiz) && cooldownTimer === 0) {
+                          console.log('🚀 Starting quiz...');
                           startRandomizedQuiz();
+                        } else {
+                          console.log('🔒 Quiz access blocked - cooldown active or no access');
+                          if (cooldownTimer > 0) {
+                            alert(`⏰ Quiz masih dalam cooldown! Tunggu ${Math.floor(cooldownTimer / 60)}:${(cooldownTimer % 60).toString().padStart(2, '0')} lagi.`);
+                          }
                         }
                       }}
-                      disabled={!canAccessQuiz() || (quizStatus ? !quizStatus.canAttemptQuiz : false)}
+                      disabled={!canAccessQuiz() || (quizStatus && !quizStatus.canAttemptQuiz) || cooldownTimer > 0}
                     >
                       {!canAccessQuiz() ? (
                         <div className="flex items-center justify-center gap-3">
                           <span className="text-3xl">🔒</span>
                           <span>Quiz Terkunci</span>
                         </div>
-                      ) : quizStatus && !quizStatus.canAttemptQuiz ? (
+                      ) : cooldownTimer > 0 ? (
                         <div className="flex items-center justify-center gap-3">
                           <span className="text-3xl">⏰</span>
                           <span>Cooldown {Math.floor(cooldownTimer / 60)}:{(cooldownTimer % 60).toString().padStart(2, '0')}</span>
+                        </div>
+                      ) : quizStatus && !quizStatus.canAttemptQuiz ? (
+                        <div className="flex items-center justify-center gap-3">
+                          <span className="text-3xl">⏰</span>
+                          <span>Quiz Tidak Tersedia</span>
                         </div>
                       ) : (
                         <div className="flex items-center justify-center gap-3">
@@ -1172,20 +1239,41 @@ export default function CourseDetail() {
                       const isLastChapter = currentIndex === (course.chapters?.length || 0) - 1;
                       
                       if (isLastChapter && course.quizzes && course.quizzes.length > 0) {
+                        const canStartQuiz = canAccessQuiz() && (!quizStatus || quizStatus.canAttemptQuiz) && cooldownTimer === 0;
+                        
                         return (
                           <button
-                            className="flex items-center gap-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-8 py-4 rounded-xl hover:from-green-600 hover:to-emerald-700 font-bold transform hover:scale-105 transition-all duration-300 shadow-xl"
+                            className={`flex items-center gap-3 px-8 py-4 rounded-xl font-bold transform transition-all duration-300 shadow-xl ${
+                              canStartQuiz
+                                ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700 hover:scale-105'
+                                : 'bg-gradient-to-r from-gray-600/30 to-gray-700/30 text-gray-400 cursor-not-allowed opacity-50'
+                            }`}
+                            disabled={!canStartQuiz}
                             onClick={() => {
-                              setShowQuiz(true);
-                              setShowResult(false);
-                              setQuizStep(0);
-                              setAnswers(Array(course.quizzes.length).fill(null));
-                              const timeByLevel = course.level === 'Pemula' ? 90 : course.level === 'Menengah' ? 60 : 45;
-                              setTimer(timeByLevel);
+                              console.log('🎯 Chapter Quiz button clicked');
+                              console.log('✅ canAccessQuiz():', canAccessQuiz());
+                              console.log('📊 quizStatus:', quizStatus);
+                              console.log('🔓 canAttemptQuiz:', quizStatus?.canAttemptQuiz);
+                              console.log('⏰ cooldownTimer:', cooldownTimer);
+                              
+                              if (canStartQuiz) {
+                                console.log('🚀 Starting quiz from chapter...');
+                                startRandomizedQuiz();
+                              } else {
+                                console.log('🔒 Quiz access blocked from chapter');
+                                if (cooldownTimer > 0) {
+                                  alert(`⏰ Quiz masih dalam cooldown! Tunggu ${Math.floor(cooldownTimer / 60)}:${(cooldownTimer % 60).toString().padStart(2, '0')} lagi.`);
+                                }
+                              }
                             }}
                           >
-                            <span className="text-2xl">🎯</span>
-                            <span className="text-lg">Start Quiz Challenge</span>
+                            <span className="text-2xl">{canStartQuiz ? '🎯' : '⏰'}</span>
+                            <span className="text-lg">
+                              {cooldownTimer > 0 
+                                ? `Cooldown ${Math.floor(cooldownTimer / 60)}:${(cooldownTimer % 60).toString().padStart(2, '0')}`
+                                : 'Start Quiz Challenge'
+                              }
+                            </span>
                           </button>
                         );
                       } else {
@@ -1419,34 +1507,34 @@ export default function CourseDetail() {
                           
                           <div className="relative">
                             <div className="text-5xl font-bold mb-3 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400">
-                              {score} / {course.quizzes.length}
+                              {currentScore} / {randomizedQuiz ? quizTotalQuestions : course.quizzes.length}
                             </div>
                             
                             <div className="text-2xl font-bold text-white mb-3">
-                              Skor: {Math.round((score / course.quizzes.length) * 100)}%
+                              Skor: {Math.round((currentScore / (randomizedQuiz ? quizTotalQuestions : course.quizzes.length)) * 100)}%
                             </div>
                             
                             <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold ${
-                              (score / course.quizzes.length) >= 0.7 
+                              (currentScore / (randomizedQuiz ? quizTotalQuestions : course.quizzes.length)) >= 0.7 
                                 ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/40 text-green-300' 
                                 : 'bg-gradient-to-r from-red-500/20 to-pink-500/20 border border-red-500/40 text-red-300'
                             }`}>
                               <span className="text-xl">
-                                {(score / course.quizzes.length) >= 0.7 ? '🏆' : '💪'}
+                                {(currentScore / (randomizedQuiz ? quizTotalQuestions : course.quizzes.length)) >= 0.7 ? '🏆' : '💪'}
                               </span>
                               <span>
-                                {(score / course.quizzes.length) >= 0.7 ? 'MISI BERHASIL!' : 'HAMPIR BERHASIL!'}
+                                {(currentScore / (randomizedQuiz ? quizTotalQuestions : course.quizzes.length)) >= 0.7 ? 'MISI BERHASIL!' : 'HAMPIR BERHASIL!'}
                               </span>
                             </div>
                             
                             <div className={`text-sm mt-2 ${
-                              (score / course.quizzes.length) >= 0.7 ? 'text-green-400' : 'text-red-400'
+                              (currentScore / (randomizedQuiz ? quizTotalQuestions : course.quizzes.length)) >= 0.7 ? 'text-green-400' : 'text-red-400'
                             }`}>
-                              {(score / course.quizzes.length) >= 0.7 ? 'Status: LULUS (≥70%)' : 'Status: BELUM LULUS (minimal 70%)'}
+                              {(currentScore / (randomizedQuiz ? quizTotalQuestions : course.quizzes.length)) >= 0.7 ? 'Status: LULUS (≥70%)' : 'Status: BELUM LULUS (minimal 70%)'}
                             </div>
 
                             {/* Cooldown notification for non-perfect scores */}
-                            {score !== course.quizzes.length && (
+                            {currentScore !== (randomizedQuiz ? quizTotalQuestions : course.quizzes.length) && (
                               <div className="mt-4 p-3 bg-gradient-to-r from-orange-500/20 to-red-500/20 backdrop-blur-sm border border-orange-500/40 rounded-lg">
                                 <div className="text-orange-300 text-sm font-semibold mb-1">
                                   ⏰ Cooldown Quiz Aktif
@@ -1460,7 +1548,7 @@ export default function CourseDetail() {
                         </div>
                         
                         {/* Perfect Score Certificate Message */}
-                        {score === course.quizzes.length && (
+                        {currentScore === (randomizedQuiz ? quizTotalQuestions : course.quizzes.length) && (
                           <div className="mt-4 bg-gradient-to-r from-yellow-500/20 to-orange-500/20 backdrop-blur-sm border border-yellow-500/40 rounded-xl p-4 relative overflow-hidden">
                             <div className="absolute inset-0 bg-gradient-to-r from-yellow-500/5 to-orange-500/5 animate-pulse"></div>
                             <div className="relative">
@@ -1484,48 +1572,59 @@ export default function CourseDetail() {
                         </h3>
                         
                         <div className="space-y-3">
-                          {course.quizzes.map((q, i) => (
-                            <div key={i} className="bg-gradient-to-r from-gray-800/60 to-gray-700/60 backdrop-blur-sm rounded-xl p-4 border border-gray-600/30">
-                              <div className="flex items-start gap-3">
-                                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
-                                  answers[i] === q.answer 
-                                    ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white' 
-                                    : 'bg-gradient-to-r from-red-500 to-pink-600 text-white'
-                                }`}>
-                                  {i + 1}
-                                </div>
-                                
-                                <div className="flex-1">
-                                  <div className="font-semibold text-white mb-2"
-                                       style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
-                                    {q.question}
+                          {(randomizedQuiz ? randomizedQuiz.questions : course.quizzes).map((q, i) => {
+                            // Type-safe access untuk correctAnswerIndex
+                            const correctAnswerIndex = randomizedQuiz ? 
+                              (q as RandomizedQuizQuestion).correctAnswerIndex : 
+                              (q as QuizQuestion).answer;
+                            
+                            const isCorrect = randomizedQuiz ? 
+                              (quizDetailResults ? quizDetailResults[i]?.isCorrect : answers[i] === correctAnswerIndex) :
+                              answers[i] === correctAnswerIndex;
+                            
+                            return (
+                              <div key={randomizedQuiz ? q.id : i} className="bg-gradient-to-r from-gray-800/60 to-gray-700/60 backdrop-blur-sm rounded-xl p-4 border border-gray-600/30">
+                                <div className="flex items-start gap-3">
+                                  <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
+                                    isCorrect
+                                      ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white' 
+                                      : 'bg-gradient-to-r from-red-500 to-pink-600 text-white'
+                                  }`}>
+                                    {i + 1}
                                   </div>
                                   
-                                  <div className="space-y-1 text-sm">
-                                    <div className={`flex items-center gap-2 ${
-                                      answers[i] === q.answer ? 'text-green-300' : 'text-red-300'
-                                    }`}>
-                                      <span className="font-semibold">Anda:</span>
-                                      <span style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
-                                        {answers[i] !== null ? q.options[answers[i]!]?.text : '(Tidak dijawab)'}
-                                      </span>
-                                      <span>{answers[i] === q.answer ? '✅' : '❌'}</span>
+                                  <div className="flex-1">
+                                    <div className="font-semibold text-white mb-2"
+                                         style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
+                                      {q.question}
                                     </div>
                                     
-                                    {answers[i] !== q.answer && (
-                                      <div className="flex items-center gap-2 text-green-400">
-                                        <span className="font-semibold">Benar:</span>
+                                    <div className="space-y-1 text-sm">
+                                      <div className={`flex items-center gap-2 ${
+                                        isCorrect ? 'text-green-300' : 'text-red-300'
+                                      }`}>
+                                        <span className="font-semibold">Anda:</span>
                                         <span style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
-                                          {q.options[q.answer]?.text}
+                                          {answers[i] !== null ? q.options[answers[i]!]?.text : '(Tidak dijawab)'}
                                         </span>
-                                        <span>💡</span>
+                                        <span>{isCorrect ? '✅' : '❌'}</span>
                                       </div>
-                                    )}
+                                      
+                                      {!isCorrect && (
+                                        <div className="flex items-center gap-2 text-green-400">
+                                          <span className="font-semibold">Benar:</span>
+                                          <span style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
+                                            {q.options[correctAnswerIndex]?.text}
+                                          </span>
+                                          <span>💡</span>
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
                                 </div>
                               </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
                     </div>
@@ -1539,7 +1638,8 @@ export default function CourseDetail() {
                             setShowResult(false);
                             setShowQuiz(false);
                             setQuizStep(0);
-                            setAnswers(Array(course.quizzes.length).fill(null));
+                            const totalQuestions = randomizedQuiz ? quizTotalQuestions : course.quizzes.length;
+                            setAnswers(Array(totalQuestions).fill(null));
                           }}
                         >
                           <div className="flex items-center gap-2">
@@ -1549,26 +1649,32 @@ export default function CourseDetail() {
                         </button>
                         
                         {/* Show retry button only if perfect score or no cooldown */}
-                        {(score / course.quizzes.length) < 0.7 && score === course.quizzes.length && (
-                          <button
-                            className="group px-6 py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold rounded-xl transform transition-all duration-300 hover:scale-105 shadow-xl hover:shadow-orange-500/50 border border-orange-400/50"
-                            onClick={() => {
-                              setShowResult(false);
-                              setQuizStep(0);
-                              setAnswers(Array(course.quizzes.length).fill(null));
-                              const timeByLevel = course.level === 'Pemula' ? 90 : course.level === 'Menengah' ? 60 : 45;
-                              setTimer(timeByLevel);
-                            }}
-                          >
-                            <div className="flex items-center gap-2">
-                              <span className="group-hover:animate-bounce">🔄</span>
-                              <span>COBA LAGI</span>
-                            </div>
-                          </button>
-                        )}
+                        {(() => {
+                          const totalQuestions = randomizedQuiz ? quizTotalQuestions : course.quizzes.length;
+                          const scorePercentage = score / totalQuestions;
+                          const isPerfectScore = score === totalQuestions;
+                          
+                          return scorePercentage < 0.7 && isPerfectScore && (
+                            <button
+                              className="group px-6 py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold rounded-xl transform transition-all duration-300 hover:scale-105 shadow-xl hover:shadow-orange-500/50 border border-orange-400/50"
+                              onClick={() => {
+                                setShowResult(false);
+                                setQuizStep(0);
+                                setAnswers(Array(totalQuestions).fill(null));
+                                const timeByLevel = course.level === 'Pemula' ? 90 : course.level === 'Menengah' ? 60 : 45;
+                                setTimer(timeByLevel);
+                              }}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="group-hover:animate-bounce">🔄</span>
+                                <span>COBA LAGI</span>
+                              </div>
+                            </button>
+                          );
+                        })()}
 
                         {/* Show cooldown message for imperfect scores */}
-                        {(score / course.quizzes.length) < 0.7 && score !== course.quizzes.length && (
+                        {(score / (randomizedQuiz ? quizTotalQuestions : course.quizzes.length)) < 0.7 && score !== (randomizedQuiz ? quizTotalQuestions : course.quizzes.length) && (
                           <div className="px-6 py-3 bg-gradient-to-r from-orange-500/20 to-red-500/20 border border-orange-500/40 rounded-xl">
                             <div className="flex items-center gap-2 text-orange-300">
                               <span>⏰</span>

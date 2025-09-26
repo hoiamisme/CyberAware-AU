@@ -1,7 +1,7 @@
 // src/pages/api/admin/chapters.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { withAuth } from '../../../lib/auth'
-import { prisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 
 export default withAuth(async function handler(
   req: NextApiRequest,
@@ -18,9 +18,11 @@ export default withAuth(async function handler(
   }
 
   try {
+    // Get connected Prisma client
+    const prisma = await getPrismaClient();
     const { title, content, order, courseId, videoUrl } = req.body
 
-    console.log(`📖 Creating chapter for course ID: ${courseId}`)
+    console.log(`ðŸ“– Creating chapter for course ID: ${courseId}`)
 
     if (!title || !courseId) {
       return res.status(400).json({ message: 'Title dan courseId harus diisi' })
@@ -45,7 +47,7 @@ export default withAuth(async function handler(
       }
     })
 
-    console.log(`✅ Chapter created: ${chapter.title} (ID: ${chapter.id})`)
+    console.log(`âœ… Chapter created: ${chapter.title} (ID: ${chapter.id})`)
     res.status(201).json(chapter)
 
   } catch (error) {
@@ -56,3 +58,4 @@ export default withAuth(async function handler(
     })
   }
 })
+

@@ -1,15 +1,18 @@
 // src/pages/api/auth/refresh-token.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
 import jwt from 'jsonwebtoken'
-import { prisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 import { extractTokenFromRequest } from '../../../utils/tokenUtils'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   if (req.method !== 'POST') {
     return res.status(405).json({ message: 'Method not allowed' })
   }
 
   try {
+    // Get connected Prisma client
+    prisma = await getPrismaClient();
     const token = extractTokenFromRequest(req);
     
     if (!token) {
@@ -104,3 +107,4 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     })
   }
 }
+

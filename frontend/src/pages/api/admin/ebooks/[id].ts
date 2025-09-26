@@ -1,11 +1,11 @@
 // src/pages/api/admin/ebooks/[id].ts
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../../lib/prisma'
 import fs from 'fs'
 import path from 'path'
 import jwt from 'jsonwebtoken'
 
-const prisma = new PrismaClient()
+// Prisma client initialized via getPrismaClient
 
 export default async function handler(
   req: NextApiRequest,
@@ -35,6 +35,7 @@ export default async function handler(
     }
 
     // Check if user is admin
+    const prisma = await getPrismaClient();
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId }
     });

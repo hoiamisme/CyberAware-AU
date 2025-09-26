@@ -1,15 +1,18 @@
 // src/pages/api/admin/stats.ts
 import { NextApiRequest, NextApiResponse } from 'next';
-import { PrismaClient } from '@prisma/client';
+import { getPrismaClient } from '../../../lib/prisma';
 
-const prisma = new PrismaClient();
+
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   if (req.method !== 'GET') {
     return res.status(405).json({ message: 'Method not allowed' });
   }
 
   try {
+    // Get connected Prisma client
+    prisma = await getPrismaClient();
     // Get the token from Authorization header
     const token = req.headers.authorization?.replace('Bearer ', '');
     
@@ -91,6 +94,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     console.error('Error fetching admin stats:', error);
     res.status(500).json({ message: 'Internal server error' });
   } finally {
-    await prisma.$disconnect();
+    if (prisma) { await prisma.$disconnect(); }
   }
 }
+
+

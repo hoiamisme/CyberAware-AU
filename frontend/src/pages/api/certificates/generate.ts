@@ -1,15 +1,18 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { PrismaClient } from '@prisma/client';
+import { getPrismaClient } from '../../../lib/prisma';
 import { withAuth, AuthenticatedRequest } from '../../../lib/auth';
 
-const prisma = new PrismaClient();
+
 
 async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  let prisma;
   try {
+    // Get connected Prisma client
+    prisma = await getPrismaClient();
     // User is already authenticated by middleware
     const userId = req.getUserId?.();
     
@@ -91,8 +94,12 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     console.error('Error generating certificate:', error);
     return res.status(500).json({ error: 'Internal server error' });
   } finally {
-    await prisma.$disconnect();
+    if (prisma) { await prisma.$disconnect(); }
   }
 }
 
 export default withAuth(handler);
+
+
+
+

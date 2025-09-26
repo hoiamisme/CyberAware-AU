@@ -1,6 +1,6 @@
 // src/pages/api/courses/[id].ts
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { prisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 
 export default async function handler(
   req: NextApiRequest,
@@ -10,6 +10,7 @@ export default async function handler(
 
   if (req.method === 'GET') {
     try {
+      const prisma = await getPrismaClient()
       const course = await prisma.course.findUnique({
         where: { id: parseInt(id as string) },
         include: {

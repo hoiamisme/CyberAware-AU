@@ -1,19 +1,22 @@
 // src/pages/api/simple/profile.ts - Simple Profile Update API
 import type { NextApiRequest, NextApiResponse } from 'next'
 import jwt from 'jsonwebtoken'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../lib/prisma'
 
-const prisma = new PrismaClient()
+
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
+  let prisma;
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method tidak diizinkan' })
   }
 
   try {
+    // Get connected Prisma client
+    prisma = await getPrismaClient();
     // Get token from header
     const authHeader = req.headers.authorization
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -101,6 +104,10 @@ export default async function handler(
       error: 'Gagal memperbarui profil: ' + (error as Error).message 
     })
   } finally {
-    await prisma.$disconnect()
+    if (prisma) { await prisma.$disconnect(); }
   }
 }
+
+
+
+

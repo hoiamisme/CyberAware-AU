@@ -1,7 +1,7 @@
 // src/pages/api/enrollments/[id]/progress.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
 import jwt from 'jsonwebtoken'
-import { prisma } from '../../../../lib/prisma'
+import { getPrismaClient } from '../../../../lib/prisma'
 
 export default async function handler(
   req: NextApiRequest,
@@ -14,6 +14,8 @@ export default async function handler(
   }
 
   try {
+    // Get connected Prisma client
+    const prisma = await getPrismaClient();
     // Get token from header
     const authHeader = req.headers.authorization
     if (!authHeader) {

@@ -1,13 +1,11 @@
 // src/pages/api/user/upload-photo.ts
 import { NextApiRequest, NextApiResponse } from 'next'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../lib/prisma'
 import jwt from 'jsonwebtoken'
 import formidable from 'formidable'
 import fs from 'fs'
 import path from 'path'
 import { applySecurityHeaders } from '../../../lib/security'
-
-const prisma = new PrismaClient()
 
 export const config = {
   api: {
@@ -16,6 +14,7 @@ export const config = {
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   // Apply security headers
   applySecurityHeaders(res)
   
@@ -25,6 +24,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
+    // Get connected Prisma client
+    const prisma = await getPrismaClient();
     const token = req.headers.authorization?.replace('Bearer ', '')
     
     if (!token) {
@@ -106,3 +107,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.status(500).json({ error: 'Gagal mengupload foto' })
   }
 }
+
+

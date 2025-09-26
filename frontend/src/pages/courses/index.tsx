@@ -300,25 +300,7 @@ export default function Courses() {
         )}
       </div>
 
-      {/* CTA Section */}
-      <div className="bg-gradient-to-r from-yellow-500/20 to-yellow-400/20 backdrop-blur-md border-t border-white/20 py-16 relative z-10">
-        <div className="container mx-auto px-4 text-center">
-          <h3 className="text-3xl font-bold mb-4 text-white">Butuh Bantuan Memilih Kursus?</h3>
-          <p className="text-blue-200 mb-8 max-w-2xl mx-auto leading-relaxed">
-            Tim ahli kami siap membantu Anda menemukan kursus yang paling sesuai dengan kebutuhan dan tingkat kemampuan Anda
-          </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <Link href="/my-courses">
-              <button className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-8 py-4 rounded-xl font-semibold hover:from-blue-600 hover:to-blue-700 transform hover:scale-105 transition-all duration-300 shadow-lg">
-                📖 Kursus Saya
-              </button>
-            </Link>
-            <button className="border-2 border-yellow-400 text-yellow-400 px-8 py-4 rounded-xl font-semibold hover:bg-yellow-400 hover:text-blue-900 transform hover:scale-105 transition-all duration-300">
-              📞 Hubungi Admin
-            </button>
-          </div>
-        </div>
-      </div>
+
     </div>
   )
 }

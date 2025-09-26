@@ -1,12 +1,13 @@
 // src/pages/api/admin/statistics.ts - Admin Statistics API
 import { NextApiRequest, NextApiResponse } from 'next'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../lib/prisma'
 import jwt from 'jsonwebtoken'
 import { applySecurityHeaders } from '../../../lib/security'
 
-const prisma = new PrismaClient()
+// Prisma client initialized via getPrismaClient
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   // Apply security headers
   applySecurityHeaders(res)
   
@@ -40,6 +41,7 @@ async function verifyAdmin(req: NextApiRequest): Promise<{ userId: number } | nu
       }
     }
     
+    const prisma = await getPrismaClient();
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
       select: { id: true, role: true }
@@ -63,6 +65,8 @@ async function getStatistics(req: NextApiRequest, res: NextApiResponse) {
       return res.status(401).json({ error: 'Unauthorized - Admin access required' })
     }
 
+    const prisma = await getPrismaClient();
+    
     // Get overview statistics
     const [
       totalUsers,
@@ -235,3 +239,4 @@ async function getStatistics(req: NextApiRequest, res: NextApiResponse) {
     res.status(500).json({ error: 'Gagal memuat data statistik' })
   }
 }
+

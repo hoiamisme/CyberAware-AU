@@ -1,7 +1,7 @@
 // src/pages/api/admin/clear-data.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
 import jwt from 'jsonwebtoken'
-import { prisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 
 export default async function handler(
   req: NextApiRequest,
@@ -11,7 +11,10 @@ export default async function handler(
     return res.status(405).json({ message: 'Method not allowed' })
   }
 
+  let prisma;
   try {
+    // Get connected Prisma client
+    prisma = await getPrismaClient();
     // Verify admin token
     const authHeader = req.headers.authorization
     if (!authHeader) {
@@ -35,35 +38,35 @@ export default async function handler(
       }
     }
 
-    console.log('🧹 Starting data cleanup by admin...')
+    console.log('ðŸ§¹ Starting data cleanup by admin...')
     
     // Clear data in correct order (foreign keys)
     await prisma.certificate.deleteMany({})
-    console.log('✅ Certificates cleared')
+    console.log('âœ… Certificates cleared')
     
     await prisma.enrollment.deleteMany({})
-    console.log('✅ Enrollments cleared')
+    console.log('âœ… Enrollments cleared')
     
     await prisma.quizOption.deleteMany({})
-    console.log('✅ Quiz options cleared')
+    console.log('âœ… Quiz options cleared')
     
     await prisma.quiz.deleteMany({})
-    console.log('✅ Quizzes cleared')
+    console.log('âœ… Quizzes cleared')
     
     await prisma.chapter.deleteMany({})
-    console.log('✅ Chapters cleared')
+    console.log('âœ… Chapters cleared')
     
     await prisma.course.deleteMany({})
-    console.log('✅ Courses cleared')
+    console.log('âœ… Courses cleared')
     
     await prisma.ebook.deleteMany({})
-    console.log('✅ Ebooks cleared')
+    console.log('âœ… Ebooks cleared')
     
     // Get remaining users count
     const userCount = await prisma.user.count()
     
-    console.log('🎉 Data dummy cleared successfully!')
-    console.log(`👥 Users preserved: ${userCount}`)
+    console.log('ðŸŽ‰ Data dummy cleared successfully!')
+    console.log(`ðŸ‘¥ Users preserved: ${userCount}`)
 
     res.status(200).json({
       message: 'Data dummy berhasil dihapus',
@@ -90,3 +93,4 @@ export default async function handler(
     })
   }
 }
+

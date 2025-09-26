@@ -3,14 +3,7 @@
   "/_error": "pages/_error.js",
   "/_document": "pages/_document.js",
   "/login": "pages/login.js",
-  "/admin/reports": "pages/admin/reports.js",
-  "/api/enrollments": "pages/api/enrollments.js",
-  "/api/auth/login": "pages/api/auth/login.js",
-  "/dashboard": "pages/dashboard.js",
-  "/api/user/profile": "pages/api/user/profile.js",
-  "/api/enrollments/me": "pages/api/enrollments/me.js",
-  "/api/study-sessions/stats": "pages/api/study-sessions/stats.js",
-  "/api/ebooks": "pages/api/ebooks.js",
-  "/api/courses": "pages/api/courses.js",
-  "/": "pages/index.js"
+  "/admin/dashboard": "pages/admin/dashboard.js",
+  "/api/admin/system-status": "pages/api/admin/system-status.js",
+  "/dashboard": "pages/dashboard.js"
 }

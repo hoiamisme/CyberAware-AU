@@ -1,13 +1,14 @@
 // src/pages/api/user/change-password.ts
 import { NextApiRequest, NextApiResponse } from 'next'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../lib/prisma'
 import jwt from 'jsonwebtoken'
 import bcrypt from 'bcryptjs'
 import { applySecurityHeaders } from '../../../lib/security'
 
-const prisma = new PrismaClient()
+
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   // Apply security headers
   applySecurityHeaders(res)
   
@@ -17,6 +18,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
+    // Get connected Prisma client
+    const prisma = await getPrismaClient();
     const token = req.headers.authorization?.replace('Bearer ', '')
     
     if (!token) {
@@ -80,3 +83,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.status(500).json({ error: 'Gagal mengubah password' })
   }
 }
+
+
+

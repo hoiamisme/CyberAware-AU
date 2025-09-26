@@ -1,10 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { PrismaClient } from '@prisma/client';
+import { getPrismaClient } from '../../../lib/prisma';
 import { withAuth, AuthenticatedRequest } from '../../../lib/auth';
 
-const prisma = new PrismaClient();
+
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
@@ -13,6 +14,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 }
 
 async function updateProgress(req: AuthenticatedRequest, res: NextApiResponse) {
+  let prisma;
   try {
     const userId = req.user!.userId;
     const { courseId, chapterId, progress } = req.body;
@@ -22,6 +24,7 @@ async function updateProgress(req: AuthenticatedRequest, res: NextApiResponse) {
     }
 
     // First, check if enrollment exists
+    prisma = await getPrismaClient();
     let enrollment = await prisma.enrollment.findFirst({
       where: {
         userId: userId,
@@ -59,6 +62,8 @@ async function updateProgress(req: AuthenticatedRequest, res: NextApiResponse) {
     console.error('Error updating progress:', error);
     return res.status(500).json({ error: 'Internal server error' });
   } finally {
-    await prisma.$disconnect();
+    if (prisma) { await prisma.$disconnect(); }
   }
 }
+
+

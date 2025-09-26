@@ -543,6 +543,8 @@ export default function EditCourse() {
       setError('');
       setSuccessMessage('');
       
+      console.log('Saving course with data:', courseForm);
+      
       const token = localStorage.getItem('cyber_token');
       const response = await fetch(`/api/admin/courses/${id}`, {
         method: 'PUT',
@@ -553,12 +555,17 @@ export default function EditCourse() {
         body: JSON.stringify(courseForm)
       });
 
+      console.log('Response status:', response.status);
+      
       if (response.ok) {
+        const result = await response.json();
+        console.log('Update successful:', result);
         setSuccessMessage('Kursus berhasil diperbarui!');
         setTimeout(() => setSuccessMessage(''), 3000);
       } else {
         const errorData = await response.json();
-        setError(errorData.message || 'Gagal memperbarui kursus');
+        console.error('Update failed:', errorData);
+        setError(errorData.error || errorData.message || 'Gagal memperbarui kursus');
       }
     } catch (error) {
       console.error('Error saving course:', error);

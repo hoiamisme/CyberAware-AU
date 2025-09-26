@@ -1,6 +1,6 @@
-// src/pages/api/admin/ebooks/upload.ts
+﻿// src/pages/api/admin/ebooks/upload.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { prisma } from '../../../../lib/prisma'
+import { getPrismaClient } from '../../../../lib/prisma'
 import { withAuth } from '../../../../lib/auth'
 import formidable from 'formidable'
 import fs from 'fs'
@@ -77,6 +77,7 @@ export default withAuth(async function handler(
     // Save to database
     console.log('Creating ebook with uploadedBy:', user.id) // Debug log
     
+    const prisma = await getPrismaClient();
     const ebook = await prisma.ebook.create({
       data: {
         title: title || '',
@@ -105,3 +106,4 @@ export default withAuth(async function handler(
     res.status(500).json({ message: 'Gagal upload file' })
   }
 })
+

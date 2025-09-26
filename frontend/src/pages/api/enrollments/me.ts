@@ -1,9 +1,10 @@
 // src/pages/api/enrollments/me.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { prisma, connectPrisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 import { withAuth, AuthenticatedRequest } from '../../../lib/auth'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   if (req.method !== 'GET') {
     return res.status(405).json({ message: 'Method not allowed' })
   }
@@ -14,7 +15,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 async function getMyEnrollments(req: AuthenticatedRequest, res: NextApiResponse) {
   try {
     // Ensure database connection
-    await connectPrisma()
+    const prisma = await getPrismaClient();
     
     const userId = req.user!.userId
     
@@ -75,3 +76,4 @@ async function getMyEnrollments(req: AuthenticatedRequest, res: NextApiResponse)
     res.status(500).json({ message: 'Gagal memuat data kursus' })
   }
 }
+

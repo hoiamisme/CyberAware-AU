@@ -1,12 +1,13 @@
 // src/pages/api/admin/courses/index.ts - Admin Courses CRUD API
 import { NextApiRequest, NextApiResponse } from 'next'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../../lib/prisma'
 import jwt from 'jsonwebtoken'
 import { applySecurityHeaders } from '../../../../lib/security'
 
-const prisma = new PrismaClient()
+
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   // Apply security headers
   applySecurityHeaders(res)
   
@@ -46,6 +47,7 @@ async function verifyAdmin(req: NextApiRequest): Promise<{ userId: number } | nu
       }
     }
     
+    const prisma = await getPrismaClient();
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
       select: { id: true, role: true }
@@ -69,6 +71,7 @@ async function getCourses(req: NextApiRequest, res: NextApiResponse) {
       return res.status(401).json({ error: 'Unauthorized - Admin access required' })
     }
 
+    const prisma = await getPrismaClient();
     const courses = await prisma.course.findMany({
       include: {
         chapters: {
@@ -139,6 +142,7 @@ async function createCourse(req: NextApiRequest, res: NextApiResponse) {
     }
 
     // Check for duplicate title
+    const prisma = await getPrismaClient();
     const existingCourse = await prisma.course.findFirst({
       where: {
         title: title.trim()
@@ -184,7 +188,7 @@ async function createCourse(req: NextApiRequest, res: NextApiResponse) {
       }
     })
 
-    console.log(`✅ New course created: ${newCourse.title} (ID: ${newCourse.id})`)
+    console.log(`âœ… New course created: ${newCourse.title} (ID: ${newCourse.id})`)
     res.status(201).json(newCourse)
   } catch (error) {
     console.error('Error creating course:', error)
@@ -221,6 +225,7 @@ async function updateCourse(req: NextApiRequest, res: NextApiResponse) {
     }
 
     // Check if course exists
+    const prisma = await getPrismaClient();
     const existingCourse = await prisma.course.findUnique({
       where: { id: Number(id) }
     })
@@ -281,7 +286,7 @@ async function updateCourse(req: NextApiRequest, res: NextApiResponse) {
       }
     })
 
-    console.log(`✅ Course updated: ${updatedCourse.title} (ID: ${updatedCourse.id})`)
+    console.log(`âœ… Course updated: ${updatedCourse.title} (ID: ${updatedCourse.id})`)
     res.status(200).json(updatedCourse)
   } catch (error) {
     console.error('Error updating course:', error)
@@ -304,6 +309,7 @@ async function deleteCourse(req: NextApiRequest, res: NextApiResponse) {
     }
 
     // Check if course exists
+    const prisma = await getPrismaClient();
     const existingCourse = await prisma.course.findUnique({
       where: { id: Number(id) },
       select: { id: true, title: true }
@@ -350,7 +356,7 @@ async function deleteCourse(req: NextApiRequest, res: NextApiResponse) {
       })
     })
 
-    console.log(`🗑️ Course deleted: ${existingCourse.title} (ID: ${existingCourse.id})`)
+    console.log(`ðŸ—‘ï¸ Course deleted: ${existingCourse.title} (ID: ${existingCourse.id})`)
     res.status(200).json({ 
       message: 'Kursus berhasil dihapus',
       deletedCourse: existingCourse
@@ -360,3 +366,5 @@ async function deleteCourse(req: NextApiRequest, res: NextApiResponse) {
     res.status(500).json({ error: 'Gagal menghapus kursus' })
   }
 }
+
+

@@ -77,6 +77,16 @@ export default function AdminReports() {
   });
 
   const [userRegistrationData, setUserRegistrationData] = useState<{date: string, count: number}[]>([]);
+  const [userRegistrationDetails, setUserRegistrationDetails] = useState<{
+    id: number;
+    name: string;
+    email: string;
+    rank: string;
+    unit: string;
+    role: string;
+    registrationDate: string;
+    formattedDate: string;
+  }[]>([]);
   const [courseCompletionData, setCourseCompletionData] = useState<{courseTitle: string, completionRate: number}[]>([]);
 
   // Fetch statistics data
@@ -157,6 +167,23 @@ export default function AdminReports() {
       } else {
         const errorData = await courseCompResponse.json();
         console.error('Error fetching course completion stats:', errorData);
+      }
+
+      // Fetch user registration details
+      const userRegDetailsResponse = await fetch('/api/admin/user-registration-details', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (userRegDetailsResponse.ok) {
+        const userRegDetailsData = await userRegDetailsResponse.json();
+        setUserRegistrationDetails(userRegDetailsData);
+      } else {
+        const errorData = await userRegDetailsResponse.json();
+        console.error('Error fetching user registration details:', errorData);
       }
     } catch (error) {
       console.error('Error fetching chart data:', error);
@@ -290,54 +317,88 @@ export default function AdminReports() {
         yPos += 10;
       }
       
-      // User Registration Section - Monthly Summary only
-      if (userRegistrationData.length > 0) {
-        // Always add new page for user registration section
-        pdf.addPage();
-        yPos = 20;
-        
-        pdf.setFontSize(14);
-        pdf.setFont('helvetica', 'bold');
-        pdf.text('STATISTIK PENDAFTARAN PENGGUNA (BULANAN)', 20, yPos);
-        yPos += 15;
-        
-        pdf.setFontSize(10);
-        pdf.setFont('helvetica', 'normal');
-        
-        // Group daily data into monthly data
-        const monthlyData: { [key: string]: number } = {};
-        
-        userRegistrationData.forEach((data) => {
-          const date = new Date(data.date);
-          const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-          monthlyData[monthKey] = (monthlyData[monthKey] || 0) + data.count;
-        });
-        
-        // Convert to array and sort by month
-        const monthlyArray = Object.entries(monthlyData)
-          .map(([month, count]) => ({ month, count }))
-          .sort((a, b) => a.month.localeCompare(b.month));
-        
-        // Display monthly statistics
-        monthlyArray.forEach((data) => {
-          const date = new Date(data.month + '-01');
-          const monthName = date.toLocaleDateString('id-ID', { 
-            year: 'numeric', 
-            month: 'long' 
+        // User Registration Section - Show user names and registration dates
+        if (userRegistrationDetails.length > 0) {
+          // Always add new page for user registration section
+          pdf.addPage();
+          yPos = 20;
+          
+          pdf.setFontSize(14);
+          pdf.setFont('helvetica', 'bold');
+          pdf.text('DAFTAR PENDAFTARAN PENGGUNA (30 HARI TERAKHIR)', 20, yPos);
+          yPos += 15;
+          
+          pdf.setFontSize(10);
+          pdf.setFont('helvetica', 'normal');
+          pdf.text(`Total: ${userRegistrationDetails.length} pengguna baru`, 20, yPos);
+          yPos += 15;
+          
+          // Table header for user list
+          pdf.setFillColor(230, 230, 230);
+          pdf.rect(20, yPos - 5, 40, 10, 'F'); // No
+          pdf.rect(60, yPos - 5, 60, 10, 'F'); // Nama
+          pdf.rect(120, yPos - 5, 50, 10, 'F'); // Pangkat
+          pdf.rect(170, yPos - 5, 20, 10, 'F'); // Tanggal
+          
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(9);
+          pdf.text('No', 25, yPos);
+          pdf.text('Nama', 65, yPos);
+          pdf.text('Pangkat/Unit', 125, yPos);
+          pdf.text('Tanggal', 175, yPos);
+          yPos += 12;
+          
+          // User list data
+          pdf.setFont('helvetica', 'normal');
+          pdf.setFontSize(8);
+          
+          userRegistrationDetails.forEach((user, index) => {
+            if (yPos > pageHeight - 20) {
+              pdf.addPage();
+              yPos = 20;
+              
+              // Repeat header on new page
+              pdf.setFillColor(230, 230, 230);
+              pdf.rect(20, yPos - 5, 40, 10, 'F');
+              pdf.rect(60, yPos - 5, 60, 10, 'F');
+              pdf.rect(120, yPos - 5, 50, 10, 'F');
+              pdf.rect(170, yPos - 5, 20, 10, 'F');
+              
+              pdf.setFont('helvetica', 'bold');
+              pdf.setFontSize(9);
+              pdf.text('No', 25, yPos);
+              pdf.text('Nama', 65, yPos);
+              pdf.text('Pangkat/Unit', 125, yPos);
+              pdf.text('Tanggal', 175, yPos);
+              yPos += 12;
+              
+              pdf.setFont('helvetica', 'normal');
+              pdf.setFontSize(8);
+            }
+            
+            const regDate = new Date(user.registrationDate);
+            const formattedDate = regDate.toLocaleDateString('id-ID', {
+              day: '2-digit',
+              month: '2-digit',
+              year: '2-digit'
+            });
+            
+            // Draw borders for table
+            pdf.setDrawColor(200, 200, 200);
+            pdf.rect(20, yPos - 5, 40, 8); // No
+            pdf.rect(60, yPos - 5, 60, 8); // Nama  
+            pdf.rect(120, yPos - 5, 50, 8); // Pangkat
+            pdf.rect(170, yPos - 5, 20, 8); // Tanggal
+            
+            pdf.text((index + 1).toString(), 25, yPos);
+            pdf.text(user.name.length > 20 ? user.name.substring(0, 20) + '...' : user.name, 65, yPos);
+            pdf.text(`${user.rank || 'N/A'} - ${user.unit || 'N/A'}`.substring(0, 18), 125, yPos);
+            pdf.text(formattedDate, 175, yPos);
+            
+            yPos += 10;
           });
           
-          pdf.text(`${monthName}: ${data.count} pengguna baru`, 25, yPos);
-          yPos += 8;
-        });
-        
-        // Add total summary
-        yPos += 5;
-        pdf.setFont('helvetica', 'bold');
-        const totalUsers = monthlyArray.reduce((sum, d) => sum + d.count, 0);
-        pdf.text(`Total Pengguna Baru: ${totalUsers}`, 25, yPos);
-        yPos += 20;
-        
-        // Add detailed user activity report
+          yPos += 10;        // Add detailed user activity report
         pdf.setFontSize(14);
         pdf.setFont('helvetica', 'bold');
         pdf.text('LAPORAN AKTIVITAS PENGGUNA DETAIL', 20, yPos);
@@ -863,25 +924,30 @@ export default function AdminReports() {
                     Pendaftaran Pengguna (30 hari)
                   </h3>
                   <div className="h-64 relative">
-                    {userRegistrationData.length > 0 ? (
-                      <div className="space-y-3 h-full overflow-y-auto">
-                        {userRegistrationData.slice(0, 8).map((data, index) => (
-                          <div key={index} className="flex items-center justify-between p-3 bg-slate-700/30 rounded-lg hover:bg-slate-600/30 transition-colors">
-                            <span className="text-gray-300 text-sm">{new Date(data.date).toLocaleDateString('id-ID')}</span>
-                            <div className="flex items-center space-x-3">
-                              <div className="w-24 bg-slate-600 rounded-full h-2">
-                                <div 
-                                  className="bg-gradient-to-r from-blue-400 to-blue-600 h-2 rounded-full"
-                                  style={{ width: `${Math.min((data.count / Math.max(...userRegistrationData.map(d => d.count))) * 100, 100)}%` }}
-                                ></div>
+                    {userRegistrationDetails.length > 0 ? (
+                      <div className="space-y-2 h-full overflow-y-auto">
+                        {userRegistrationDetails.map((user, index) => (
+                          <div key={user.id} className="flex items-center justify-between p-3 bg-slate-700/30 rounded-lg hover:bg-slate-600/30 transition-colors">
+                            <div className="flex-1">
+                              <div className="flex items-center space-x-3">
+                                <div className="w-8 h-8 bg-gradient-to-r from-blue-400 to-blue-600 rounded-full flex items-center justify-center">
+                                  <span className="text-white text-xs font-semibold">{user.name.charAt(0).toUpperCase()}</span>
+                                </div>
+                                <div>
+                                  <p className="text-white font-medium text-sm">{user.name}</p>
+                                  <p className="text-gray-400 text-xs">{user.rank} - {user.unit}</p>
+                                </div>
                               </div>
-                              <span className="text-blue-400 font-semibold text-sm w-8">{data.count}</span>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-blue-400 font-semibold text-sm">{user.formattedDate}</p>
+                              <p className="text-gray-500 text-xs">{user.role}</p>
                             </div>
                           </div>
                         ))}
-                        <div className="text-center pt-4">
+                        <div className="text-center pt-4 border-t border-slate-600/30 mt-4">
                           <p className="text-gray-400 text-sm">
-                            Total: {userRegistrationData.reduce((sum, d) => sum + d.count, 0)} pengguna baru
+                            Total: {userRegistrationDetails.length} pengguna mendaftar dalam 30 hari terakhir
                           </p>
                         </div>
                       </div>

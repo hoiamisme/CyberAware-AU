@@ -1,6 +1,6 @@
 // src/pages/api/ebooks/[id]/download.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { prisma } from '../../../../lib/prisma'
+import { getPrismaClient } from '../../../../lib/prisma'
 
 export default async function handler(
   req: NextApiRequest,
@@ -10,6 +10,7 @@ export default async function handler(
 
   if (req.method === 'POST') {
     try {
+      const prisma = await getPrismaClient()
       // Update download count
       const ebook = await prisma.ebook.update({
         where: { id: parseInt(id as string) },

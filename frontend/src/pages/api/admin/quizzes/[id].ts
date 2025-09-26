@@ -1,7 +1,7 @@
 // src/pages/api/admin/quizzes/[id].ts
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { withAuth } from '../../../../lib/auth'
-import { prisma } from '../../../../lib/prisma'
+import { getPrismaClient } from '../../../../lib/prisma'
 
 export default withAuth(async function handler(
   req: NextApiRequest,
@@ -19,6 +19,8 @@ export default withAuth(async function handler(
   if (!user || user.role !== 'admin') {
     return res.status(403).json({ message: 'Access denied. Admin only.' })
   }
+
+  const prisma = await getPrismaClient()
 
   if (req.method === 'PUT') {
     try {

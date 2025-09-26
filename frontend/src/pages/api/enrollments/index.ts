@@ -1,6 +1,6 @@
-// src/pages/api/enrollments/index.ts
+﻿// src/pages/api/enrollments/index.ts
 import type { NextApiResponse } from 'next'
-import { prisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 import { withAuth, AuthenticatedRequest } from '../../../lib/auth'
 
 async function handler(
@@ -22,6 +22,7 @@ async function handler(
       }
 
       // Check if course exists
+      const prisma = await getPrismaClient();
       const course = await prisma.course.findUnique({
         where: { id: courseId }
       })
@@ -67,6 +68,7 @@ async function handler(
 
     } else if (req.method === 'GET') {
       // Get user enrollments
+      const prisma = await getPrismaClient();
       const enrollments = await prisma.enrollment.findMany({
         where: { userId: userId },
         include: {
@@ -104,3 +106,4 @@ async function handler(
 }
 
 export default withAuth(handler)
+

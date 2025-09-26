@@ -1,6 +1,6 @@
 // src/pages/api/user/profile.ts
 import { NextApiRequest, NextApiResponse } from 'next'
-import { prisma, connectPrisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 import { withAuth, AuthenticatedRequest } from '../../../lib/auth'
 import { applySecurityHeaders } from '../../../lib/security'
 
@@ -20,11 +20,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
 async function getProfile(req: AuthenticatedRequest, res: NextApiResponse) {
   try {
-    // Ensure database connection
-    await connectPrisma()
-    
-    const userId = req.user!.userId
-    
+    // Get connected Prisma client
+    const prisma = await getPrismaClient();
+
+    const userId = req.user!.userId;
     const user = await prisma.user.findUnique({
       where: { id: userId },
       include: {
@@ -72,8 +71,7 @@ async function getProfile(req: AuthenticatedRequest, res: NextApiResponse) {
 
 async function updateProfile(req: AuthenticatedRequest, res: NextApiResponse) {
   try {
-    // Ensure database connection
-    await connectPrisma()
+    const prisma = await getPrismaClient();
     
     const userId = req.user!.userId
     const { name, rank, unit } = req.body
@@ -132,3 +130,4 @@ async function updateProfile(req: AuthenticatedRequest, res: NextApiResponse) {
     res.status(500).json({ error: 'Gagal memperbarui profil: ' + (error as Error).message })
   }
 }
+

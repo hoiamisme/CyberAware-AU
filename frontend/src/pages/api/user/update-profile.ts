@@ -1,9 +1,7 @@
 // src/pages/api/user/update-profile.ts
 import { NextApiRequest, NextApiResponse } from 'next';
-import { PrismaClient } from '@prisma/client';
+import { getPrismaClient } from '../../../lib/prisma';
 import jwt from 'jsonwebtoken';
-
-const prisma = new PrismaClient();
 
 interface UserPayload {
   userId: number;
@@ -12,11 +10,14 @@ interface UserPayload {
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   if (req.method !== 'PUT') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
+    // Get connected Prisma client
+    prisma = await getPrismaClient();
     // Verify JWT token
     const token = req.headers.authorization?.replace('Bearer ', '');
     if (!token) {
@@ -67,6 +68,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     res.status(500).json({ error: 'Terjadi kesalahan server' });
   } finally {
-    await prisma.$disconnect();
+    if (prisma) { await prisma.$disconnect(); }
   }
 }
+
+
+

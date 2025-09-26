@@ -1,9 +1,9 @@
-// src/pages/api/admin/ebooks/index.ts
+﻿// src/pages/api/admin/ebooks/index.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../../lib/prisma'
 import jwt from 'jsonwebtoken'
 
-const prisma = new PrismaClient()
+
 
 export default async function handler(
   req: NextApiRequest,
@@ -39,6 +39,7 @@ export default async function handler(
 
       console.log('Token decoded:', decoded)
       
+      const prisma = await getPrismaClient();
       const user = await prisma.user.findUnique({
         where: { id: decoded.userId },
         select: { id: true, role: true, name: true }
@@ -86,3 +87,5 @@ export default async function handler(
     })
   }
 }
+
+

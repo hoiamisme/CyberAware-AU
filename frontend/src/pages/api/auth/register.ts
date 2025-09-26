@@ -1,7 +1,7 @@
 // src/pages/api/auth/register.ts
 import type { NextApiRequest, NextApiResponse } from 'next'
 import bcrypt from 'bcryptjs'
-import { prisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 
 export default async function handler(
   req: NextApiRequest,
@@ -12,6 +12,8 @@ export default async function handler(
   }
 
   try {
+    // Get connected Prisma client
+    const prisma = await getPrismaClient();
     const { name, email, password, rank, unit } = req.body
 
     if (!name || !email || !password) {
@@ -75,3 +77,5 @@ export default async function handler(
     res.status(500).json({ message: 'Internal server error' })
   }
 }
+
+

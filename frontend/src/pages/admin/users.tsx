@@ -28,6 +28,7 @@ export default function AdminUsers() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddUser, setShowAddUser] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
   const [stats, setStats] = useState({
     total: 0,
     active: 0,
@@ -51,6 +52,15 @@ export default function AdminUsers() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showErrorPopup, setShowErrorPopup] = useState(false);
   const [errorField, setErrorField] = useState('');
+
+  // Form data for editing user
+  const [editFormData, setEditFormData] = useState({
+    name: '',
+    email: '',
+    role: 'user',
+    rank: '',
+    unit: ''
+  });
 
   // Fetch users data from API
   const fetchUsers = async () => {
@@ -269,6 +279,84 @@ export default function AdminUsers() {
         console.error('Error deleting user:', error)
         alert('Error deleting user')
       }
+    }
+  };
+
+  // Handle edit user form input changes
+  const handleEditChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setEditFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  // Handle user edit
+  const handleEditUser = (user: User) => {
+    setSelectedUser(user);
+    setEditFormData({
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      rank: user.rank,
+      unit: user.unit
+    });
+  };
+
+  // Handle update user submit
+  const handleUpdateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUser) return;
+
+    setIsUpdating(true);
+    setError('');
+
+    try {
+      const token = localStorage.getItem('cyber_token');
+      const response = await fetch('/api/admin/users', {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          userId: selectedUser.id,
+          name: editFormData.name,
+          email: editFormData.email,
+          role: editFormData.role,
+          rank: editFormData.rank,
+          unit: editFormData.unit
+        })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        console.log('User updated successfully:', result);
+        
+        // Update user in local state
+        setUsers(users.map(u => 
+          u.id === selectedUser.id 
+            ? {
+                ...u,
+                name: editFormData.name,
+                email: editFormData.email,
+                role: editFormData.role as 'admin' | 'user',
+                rank: editFormData.rank,
+                unit: editFormData.unit
+              }
+            : u
+        ));
+        
+        setSelectedUser(null);
+        // Optionally refresh user list
+        await fetchUsers();
+      } else {
+        const errorData = await response.json();
+        console.error('Update failed:', errorData);
+        setError(errorData.error || 'Gagal memperbarui user');
+      }
+    } catch (error) {
+      console.error('Error updating user:', error);
+      setError('Terjadi kesalahan saat memperbarui user');
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -506,7 +594,7 @@ export default function AdminUsers() {
                         </select>
                       </div>
                       <button
-                        onClick={() => setSelectedUser(u)}
+                        onClick={() => handleEditUser(u)}
                         className="group relative bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/30"
                       >
                         <span className="relative z-10">✏️ Edit</span>
@@ -817,14 +905,17 @@ export default function AdminUsers() {
                 <p className="text-gray-300">Update data {selectedUser.name}</p>
               </div>
               
-              <form className="space-y-4">
+              <form onSubmit={handleUpdateUser} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-purple-300 mb-2">Nama Lengkap</label>
                   <div className="relative group">
                     <input 
-                      type="text" 
-                      defaultValue={selectedUser.name}
-                      className="relative w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-400 focus:shadow-lg focus:shadow-purple-500/20 transition-all duration-300" 
+                      type="text"
+                      name="name"
+                      value={editFormData.name}
+                      onChange={handleEditChange}
+                      className="relative w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-400 focus:shadow-lg focus:shadow-purple-500/20 transition-all duration-300"
+                      required
                     />
                   </div>
                 </div>
@@ -833,9 +924,12 @@ export default function AdminUsers() {
                   <label className="block text-sm font-medium text-purple-300 mb-2">Email</label>
                   <div className="relative group">
                     <input 
-                      type="email" 
-                      defaultValue={selectedUser.email}
-                      className="relative w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-400 focus:shadow-lg focus:shadow-purple-500/20 transition-all duration-300" 
+                      type="email"
+                      name="email"
+                      value={editFormData.email}
+                      onChange={handleEditChange}
+                      className="relative w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-400 focus:shadow-lg focus:shadow-purple-500/20 transition-all duration-300"
+                      required
                     />
                   </div>
                 </div>
@@ -844,21 +938,42 @@ export default function AdminUsers() {
                   <div>
                     <label className="block text-sm font-medium text-purple-300 mb-2">Pangkat</label>
                     <select 
-                      defaultValue={selectedUser.rank}
+                      name="rank"
+                      value={editFormData.rank}
+                      onChange={handleEditChange}
                       className="w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-400 transition-all duration-300"
+                      required
                     >
-                      <option className="bg-gray-800">Letnan</option>
-                      <option className="bg-gray-800">Kapten</option>
-                      <option className="bg-gray-800">Mayor</option>
-                      <option className="bg-gray-800">Kolonel</option>
+                      <option value="" className="bg-gray-800">-- Pilih Pangkat --</option>
+                      <option value="Prajurit" className="bg-gray-800">Prajurit</option>
+                      <option value="Kopral" className="bg-gray-800">Kopral</option>
+                      <option value="Sersan" className="bg-gray-800">Sersan</option>
+                      <option value="Serka" className="bg-gray-800">Serka</option>
+                      <option value="Serda" className="bg-gray-800">Serda</option>
+                      <option value="Sertu" className="bg-gray-800">Sertu</option>
+                      <option value="Lettu" className="bg-gray-800">Lettu</option>
+                      <option value="Letda" className="bg-gray-800">Letda</option>
+                      <option value="Kapten" className="bg-gray-800">Kapten</option>
+                      <option value="Mayor" className="bg-gray-800">Mayor</option>
+                      <option value="Letkol" className="bg-gray-800">Letkol</option>
+                      <option value="Kolonel" className="bg-gray-800">Kolonel</option>
+                      <option value="Brigjen" className="bg-gray-800">Brigjen</option>
+                      <option value="Mayjen" className="bg-gray-800">Mayjen</option>
+                      <option value="Letjen" className="bg-gray-800">Letjen</option>
+                      <option value="Marsekal Muda" className="bg-gray-800">Marsekal Muda</option>
+                      <option value="Marsekal Madya" className="bg-gray-800">Marsekal Madya</option>
+                      <option value="Marsekal" className="bg-gray-800">Marsekal</option>
                     </select>
                   </div>
                   
                   <div>
                     <label className="block text-sm font-medium text-purple-300 mb-2">Role</label>
                     <select 
-                      defaultValue={selectedUser.role}
+                      name="role"
+                      value={editFormData.role}
+                      onChange={handleEditChange}
                       className="w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-400 transition-all duration-300"
+                      required
                     >
                       <option value="user" className="bg-gray-800">👤 User</option>
                       <option value="admin" className="bg-gray-800">👑 Admin</option>
@@ -869,18 +984,29 @@ export default function AdminUsers() {
                 <div>
                   <label className="block text-sm font-medium text-purple-300 mb-2">Unit</label>
                   <input 
-                    type="text" 
-                    defaultValue={selectedUser.unit}
-                    className="w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-400 focus:shadow-lg focus:shadow-purple-500/20 transition-all duration-300" 
+                    type="text"
+                    name="unit"
+                    value={editFormData.unit}
+                    onChange={handleEditChange}
+                    className="w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-400 focus:shadow-lg focus:shadow-purple-500/20 transition-all duration-300"
+                    placeholder="Skuadron / Wing / Unit..."
+                    required
                   />
                 </div>
+
+                {error && (
+                  <div className="p-3 bg-red-500/20 border border-red-500/30 rounded-xl text-red-300 text-sm">
+                    {error}
+                  </div>
+                )}
                 
                 <div className="flex space-x-4 pt-6">
                   <button 
-                    type="submit" 
-                    className="flex-1 bg-gradient-to-r from-purple-500 to-purple-600 text-white py-3 rounded-xl font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-purple-500/30"
+                    type="submit"
+                    disabled={isUpdating}
+                    className="flex-1 bg-gradient-to-r from-purple-500 to-purple-600 text-white py-3 rounded-xl font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-purple-500/30 disabled:opacity-50"
                   >
-                    💾 Update
+                    {isUpdating ? '💾 Menyimpan...' : '💾 Update'}
                   </button>
                   <button 
                     type="button" 

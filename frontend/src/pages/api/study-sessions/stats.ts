@@ -1,15 +1,18 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { PrismaClient } from '@prisma/client';
+import { getPrismaClient } from '../../../lib/prisma';
 import { validateServerTokenDetailed, extractTokenFromRequest } from '../../../utils/tokenUtils';
 
-const prisma = new PrismaClient();
+
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   if (req.method !== 'GET') {
     return res.status(405).json({ message: 'Method not allowed' });
   }
 
   try {
+    // Get connected Prisma client
+    const prisma = await getPrismaClient();
     const token = extractTokenFromRequest(req);
     
     console.log('API Debug - Token extracted:', {
@@ -105,3 +108,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(500).json({ message: 'Internal server error' });
   }
 }
+
+

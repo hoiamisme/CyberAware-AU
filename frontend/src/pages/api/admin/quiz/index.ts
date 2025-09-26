@@ -1,12 +1,13 @@
 // src/pages/api/admin/quiz/index.ts - Admin Quiz CRUD API
 import { NextApiRequest, NextApiResponse } from 'next'
-import { PrismaClient } from '@prisma/client'
+import { getPrismaClient } from '../../../../lib/prisma'
 import jwt from 'jsonwebtoken'
 import { applySecurityHeaders } from '../../../../lib/security'
 
-const prisma = new PrismaClient()
+// Prisma client initialized via getPrismaClient
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   // Apply security headers
   applySecurityHeaders(res)
   
@@ -46,6 +47,7 @@ async function verifyAdmin(req: NextApiRequest): Promise<{ userId: number } | nu
       }
     }
     
+    const prisma = await getPrismaClient();
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
       select: { id: true, role: true }
@@ -69,6 +71,7 @@ async function getQuizzes(req: NextApiRequest, res: NextApiResponse) {
       return res.status(401).json({ error: 'Unauthorized - Admin access required' })
     }
 
+    const prisma = await getPrismaClient();
     const quizzes = await prisma.quiz.findMany({
       include: {
         course: {
@@ -136,6 +139,7 @@ async function createQuiz(req: NextApiRequest, res: NextApiResponse) {
     }
 
     // Check if course exists
+    const prisma = await getPrismaClient();
     const course = await prisma.course.findUnique({
       where: { id: Number(courseId) }
     })
@@ -182,7 +186,7 @@ async function createQuiz(req: NextApiRequest, res: NextApiResponse) {
       }
     })
 
-    console.log(`✅ New quiz created for course: ${course.title} (Quiz ID: ${newQuiz.id})`)
+    console.log(`âœ… New quiz created for course: ${course.title} (Quiz ID: ${newQuiz.id})`)
     res.status(201).json(newQuiz)
   } catch (error) {
     console.error('Error creating quiz:', error)
@@ -205,6 +209,7 @@ async function updateQuiz(req: NextApiRequest, res: NextApiResponse) {
     }
 
     // Check if quiz exists
+    const prisma = await getPrismaClient();
     const existingQuiz = await prisma.quiz.findUnique({
       where: { id: Number(id) },
       include: { options: true }
@@ -289,7 +294,7 @@ async function updateQuiz(req: NextApiRequest, res: NextApiResponse) {
       })
     })
 
-    console.log(`✅ Quiz updated: ${updatedQuiz.question.substring(0, 50)}... (ID: ${updatedQuiz.id})`)
+    console.log(`âœ… Quiz updated: ${updatedQuiz.question.substring(0, 50)}... (ID: ${updatedQuiz.id})`)
     res.status(200).json(updatedQuiz)
   } catch (error) {
     console.error('Error updating quiz:', error)
@@ -312,6 +317,7 @@ async function deleteQuiz(req: NextApiRequest, res: NextApiResponse) {
     }
 
     // Check if quiz exists
+    const prisma = await getPrismaClient();
     const existingQuiz = await prisma.quiz.findUnique({
       where: { id: Number(id) },
       select: { id: true, question: true }
@@ -334,7 +340,7 @@ async function deleteQuiz(req: NextApiRequest, res: NextApiResponse) {
       })
     })
 
-    console.log(`🗑️ Quiz deleted: ${existingQuiz.question.substring(0, 50)}... (ID: ${existingQuiz.id})`)
+    console.log(`ðŸ—‘ï¸ Quiz deleted: ${existingQuiz.question.substring(0, 50)}... (ID: ${existingQuiz.id})`)
     res.status(200).json({ 
       message: 'Quiz berhasil dihapus',
       deletedQuiz: existingQuiz
@@ -344,3 +350,4 @@ async function deleteQuiz(req: NextApiRequest, res: NextApiResponse) {
     res.status(500).json({ error: 'Gagal menghapus quiz' })
   }
 }
+

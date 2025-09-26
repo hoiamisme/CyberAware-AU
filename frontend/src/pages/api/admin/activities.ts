@@ -1,15 +1,27 @@
 // src/pages/api/admin/activities.ts
-import { NextApiRequest, NextApiResponse } from 'next';
-import { PrismaClient } from '@prisma/client';
+import { NextApiRequest, NextApiResponse } fro    // Add user registrations
+    recentUsers.forEach((user: any) => {
+      activities.push({
+        type: 'user_registration',
+        title: 'User baru mendaftar',
+        description: `${user.name} - ${getTimeAgo(user.createdAt)}`,
+        icon: '🔐',
+        color: 'blue'
+      });
+    });
+import { getPrismaClient } from '../../../lib/prisma';
 
-const prisma = new PrismaClient();
+// Prisma client initialized via getPrismaClient
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     return res.status(405).json({ message: 'Method not allowed' });
   }
 
+  let prisma;
   try {
+    // Get connected Prisma client
+    prisma = await getPrismaClient();
     // Get the token from Authorization header
     const token = req.headers.authorization?.replace('Bearer ', '');
     
@@ -85,7 +97,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         type: 'user_registration',
         title: 'User baru mendaftar',
         description: `${user.name} - ${getTimeAgo(user.createdAt)}`,
-        icon: '👤',
+        icon: 'ðŸ‘¤',
         color: 'blue'
       });
     });
@@ -97,7 +109,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           type: 'course_completed',
           title: 'Kursus diselesaikan',
           description: `${enrollment.course.title} - ${enrollment.user.name}`,
-          icon: '✅',
+          icon: 'âœ…',
           color: 'green'
         });
       } else {
@@ -105,7 +117,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           type: 'quiz_submission',
           title: 'Quiz submission',
           description: `${enrollment.course.title} - ${enrollment.user.name}`,
-          icon: '📝',
+          icon: 'ðŸ“',
           color: 'yellow'
         });
       }
@@ -120,7 +132,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         type: 'no_activity',
         title: 'Belum ada aktivitas',
         description: 'Sistem siap menerima pengguna baru',
-        icon: '💤',
+        icon: 'ðŸ’¤',
         color: 'gray'
       });
     }
@@ -130,7 +142,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     console.error('Error fetching admin activities:', error);
     res.status(500).json({ message: 'Internal server error' });
   } finally {
-    await prisma.$disconnect();
+    if (prisma) { await prisma.$disconnect(); }
   }
 }
 
@@ -149,3 +161,5 @@ function getTimeAgo(date: Date): string {
     return `${diffInDays} hari lalu`;
   }
 }
+
+

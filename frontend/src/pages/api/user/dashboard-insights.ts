@@ -1,6 +1,6 @@
 // src/pages/api/user/dashboard-insights.ts
 import { NextApiRequest, NextApiResponse } from 'next';
-import { prisma } from '../../../lib/prisma';
+import { getPrismaClient } from '../../../lib/prisma';
 import jwt from 'jsonwebtoken';
 
 const DAILY_TIPS = [
@@ -25,31 +25,31 @@ const CYBER_THREAT_VIDEOS = [
   {
     title: "Waspada Ransomware: Cara Melindungi Data Anda",
     description: "Pelajari cara mengenali dan mencegah serangan ransomware yang dapat mengenkripsi data penting Anda.",
-    thumbnail: "🔒",
+    thumbnail: "ðŸ”’",
     url: "#"
   },
   {
     title: "Phishing Attack: Cara Mengenali Email Palsu",
     description: "Tips mengenali email phishing dan cara melindungi diri dari penipuan online.",
-    thumbnail: "🎣",
+    thumbnail: "ðŸŽ£",
     url: "#"
   },
   {
     title: "Social Engineering: Manipulasi Psikologis dalam Cyber Attack",
     description: "Memahami teknik social engineering dan cara melindungi diri dari manipulasi.",
-    thumbnail: "🎭",
+    thumbnail: "ðŸŽ­",
     url: "#"
   },
   {
     title: "Malware Terbaru: Ancaman yang Perlu Diwaspadai",
     description: "Update tentang jenis malware terbaru dan cara pencegahannya.",
-    thumbnail: "🦠",
+    thumbnail: "ðŸ¦ ",
     url: "#"
   },
   {
     title: "Keamanan WiFi: Risiko Jaringan Publik",
     description: "Bahaya menggunakan WiFi publik dan cara browsing aman di jaringan tidak terpercaya.",
-    thumbnail: "📶",
+    thumbnail: "ðŸ“¶",
     url: "#"
   }
 ];
@@ -76,11 +76,14 @@ function getTodaysCyberThreatVideo() {
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   if (req.method !== 'GET') {
     return res.status(405).json({ message: 'Method not allowed' });
   }
 
   try {
+    // Get connected Prisma client
+    const prisma = await getPrismaClient();
     const token = req.headers.authorization?.replace('Bearer ', '');
     
     if (!token) {
@@ -176,3 +179,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.status(500).json({ message: 'Internal server error' });
   }
 }
+
+

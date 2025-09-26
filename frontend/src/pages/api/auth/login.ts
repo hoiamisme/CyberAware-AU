@@ -2,7 +2,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import { prisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 
 export default async function handler(
   req: NextApiRequest,
@@ -12,7 +12,11 @@ export default async function handler(
     return res.status(405).json({ message: 'Method not allowed' })
   }
 
+  let prisma;
   try {
+    // Get connected Prisma client
+    prisma = await getPrismaClient();
+    
     const { email, password } = req.body
 
     if (!email || !password) {
@@ -70,5 +74,12 @@ export default async function handler(
   } catch (error) {
     console.error('Login error:', error)
     res.status(500).json({ message: 'Internal server error' })
+  } finally {
+    if (prisma) {
+      await prisma.$disconnect();
+    }
   }
 }
+
+
+

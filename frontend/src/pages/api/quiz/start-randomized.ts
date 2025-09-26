@@ -1,16 +1,19 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { PrismaClient } from '@prisma/client';
+import { getPrismaClient } from '../../../lib/prisma';
 import { extractTokenFromRequest, validateServerTokenDetailed } from '../../../utils/tokenUtils';
 import { randomizeQuiz, generateSessionId, OriginalQuizQuestion } from '../../../utils/quizRandomizer';
 
-const prisma = new PrismaClient();
+
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  let prisma;
   if (req.method !== 'POST') {
     return res.status(405).json({ message: 'Method not allowed' });
   }
 
   try {
+    // Get connected Prisma client
+    const prisma = await getPrismaClient();
     const token = extractTokenFromRequest(req);
     if (!token) {
       return res.status(401).json({ message: 'No token provided' });
@@ -27,6 +30,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     
     if (!courseId) {
       return res.status(400).json({ message: 'Course ID is required' });
+    }
+
+    // Check if user can attempt quiz (cooldown check)
+    const now = new Date();
+    const latestAttempt = await prisma.quizAttempt.findFirst({
+      where: {
+        userId: userId,
+        courseId: parseInt(courseId)
+      },
+      orderBy: {
+        attemptedAt: 'desc'
+      }
+    });
+
+    // If latest attempt is not perfect score and cooldown is still active
+    if (latestAttempt && !latestAttempt.isPerfectScore && 
+        latestAttempt.cooldownUntil && latestAttempt.cooldownUntil > now) {
+      const cooldownRemaining = Math.ceil((latestAttempt.cooldownUntil.getTime() - now.getTime()) / 1000);
+      return res.status(429).json({ 
+        message: 'Quiz masih dalam cooldown',
+        cooldownRemaining: cooldownRemaining,
+        canAttemptQuiz: false
+      });
     }
 
     // Get course with quizzes and options
@@ -153,3 +179,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(500).json({ message: 'Internal server error' });
   }
 }
+
+

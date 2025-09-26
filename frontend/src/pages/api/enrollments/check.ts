@@ -1,6 +1,6 @@
 // src/pages/api/enrollments/check.ts
 import { NextApiRequest, NextApiResponse } from 'next'
-import { prisma } from '../../../lib/prisma'
+import { getPrismaClient } from '../../../lib/prisma'
 import { withAuth, AuthenticatedRequest } from '../../../lib/auth'
 
 async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
@@ -9,6 +9,8 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   }
 
   try {
+    // Get connected Prisma client
+    const prisma = await getPrismaClient();
     const userId = req.getUserId?.() || req.user?.userId
     if (!userId) {
       return res.status(401).json({ message: 'User ID not found' })
@@ -72,3 +74,5 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
 }
 
 export default withAuth(handler)
+
+
