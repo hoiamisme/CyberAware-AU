@@ -7,6 +7,7 @@ import Captcha from '../components/Captcha'
 import PasswordStrength from '../components/PasswordStrength'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
+import { SECURITY_QUESTIONS, validateSecurityAnswer } from '../utils/securityQuestions'
 
 export default function Register() {
   const [formData, setFormData] = useState({
@@ -15,7 +16,13 @@ export default function Register() {
     password: '',
     confirmPassword: '',
     rank: '',
-    unit: ''
+    unit: '',
+    securityQuestion1: '',
+    securityAnswer1: '',
+    securityQuestion2: '',
+    securityAnswer2: '',
+    securityQuestion3: '',
+    securityAnswer3: ''
   })
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -50,11 +57,13 @@ export default function Register() {
     // Basic validation
     if (!formData.name.trim()) {
       setError('Nama lengkap harus diisi')
+      scrollToTop()
       return false
     }
 
     if (!formData.email.trim()) {
       setError('Email harus diisi')
+      scrollToTop()
       return false
     }
 
@@ -62,27 +71,72 @@ export default function Register() {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex.test(formData.email)) {
       setError('Format email tidak valid')
+      scrollToTop()
       return false
     }
 
     // Password validation
     if (!passwordValid) {
       setError('Password tidak memenuhi persyaratan keamanan')
+      scrollToTop()
       return false
     }
 
     if (formData.password !== formData.confirmPassword) {
       setError('Password dan konfirmasi password tidak sama')
+      scrollToTop()
+      return false
+    }
+
+    // Security Questions Validation
+    if (!formData.securityQuestion1 || !formData.securityQuestion2 || !formData.securityQuestion3) {
+      setError('⚠️ PENTING: Anda harus memilih 3 Pertanyaan Keamanan yang berbeda. Scroll ke bawah untuk melihat bagian "Pertanyaan Keamanan".')
+      scrollToTop()
+      return false
+    }
+
+    // Check for duplicate questions
+    const questions = [formData.securityQuestion1, formData.securityQuestion2, formData.securityQuestion3]
+    const uniqueQuestions = new Set(questions)
+    if (uniqueQuestions.size !== 3) {
+      setError('Ketiga pertanyaan keamanan harus berbeda. Pilih pertanyaan yang berbeda untuk setiap dropdown.')
+      scrollToTop()
+      return false
+    }
+
+    // Validate security answers
+    const answer1Valid = validateSecurityAnswer(formData.securityAnswer1)
+    const answer2Valid = validateSecurityAnswer(formData.securityAnswer2)
+    const answer3Valid = validateSecurityAnswer(formData.securityAnswer3)
+
+    if (!answer1Valid.valid) {
+      setError(`Pertanyaan Keamanan 1 - ${answer1Valid.message}`)
+      scrollToTop()
+      return false
+    }
+    if (!answer2Valid.valid) {
+      setError(`Pertanyaan Keamanan 2 - ${answer2Valid.message}`)
+      scrollToTop()
+      return false
+    }
+    if (!answer3Valid.valid) {
+      setError(`Pertanyaan Keamanan 3 - ${answer3Valid.message}`)
+      scrollToTop()
       return false
     }
 
     // Captcha validation
     if (!captchaVerified) {
-      setError('Silakan verifikasi captcha terlebih dahulu')
+      setError('Silakan verifikasi captcha terlebih dahulu (scroll ke bawah)')
+      scrollToTop()
       return false
     }
 
     return true
+  }
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -102,11 +156,22 @@ export default function Register() {
           email: formData.email,
           password: formData.password,
           rank: formData.rank,
-          unit: formData.unit
+          unit: formData.unit,
+          securityQuestion1: formData.securityQuestion1,
+          securityAnswer1: formData.securityAnswer1,
+          securityQuestion2: formData.securityQuestion2,
+          securityAnswer2: formData.securityAnswer2,
+          securityQuestion3: formData.securityQuestion3,
+          securityAnswer3: formData.securityAnswer3
         })
       })
 
-      if (response.user) {
+      console.log('Registration response:', response);
+
+      // Check if registration was successful
+      // Success if: response.user exists OR message contains "berhasil"
+      if (response.user || (response.message && response.message.toLowerCase().includes('berhasil'))) {
+        console.log('✅ Registration successful!');
         setSuccess(true)
         setTimeout(() => {
           router.push('/login')
@@ -118,6 +183,7 @@ export default function Register() {
           setShowErrorPopup(true)
         }
         setError(response.message || 'Terjadi kesalahan saat mendaftar')
+        scrollToTop()
       }
     } catch (error: any) {
       // Handle API error response
@@ -367,6 +433,168 @@ export default function Register() {
                       placeholder="Contoh: Squadron 14, Kodiklatau"
                     />
                     <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-green-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Security Questions Section */}
+              <div className="mt-8">
+                <div className="backdrop-blur-sm bg-gradient-to-r from-yellow-500/20 to-orange-500/20 border-2 border-yellow-400 rounded-2xl p-6 mb-6 animate-pulse">
+                  <div className="flex items-center mb-3">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-r from-yellow-400 to-orange-400 flex items-center justify-center mr-3 animate-bounce">
+                      <span className="text-white text-lg">🔐</span>
+                    </div>
+                    <h3 className="font-bold text-yellow-300 text-xl">Pertanyaan Keamanan (WAJIB DIISI) *</h3>
+                  </div>
+                  <p className="text-white font-semibold text-base leading-relaxed mb-2 bg-red-500/30 p-3 rounded-lg border border-red-400">
+                    ⚠️ PENTING: Anda HARUS mengisi 3 pertanyaan keamanan di bawah ini untuk melanjutkan registrasi!
+                  </p>
+                  <p className="text-gray-200 text-sm leading-relaxed mb-2">
+                    Pilih 3 pertanyaan berbeda dan jawab dengan benar. Jawaban ini akan digunakan untuk pemulihan password jika lupa.
+                  </p>
+                  <p className="text-yellow-300 text-xs italic">
+                    💡 Tips: Pilih pertanyaan yang mudah Anda ingat tapi sulit ditebak orang lain
+                  </p>
+                </div>
+
+                {/* Question 1 */}
+                <div className="grid md:grid-cols-2 gap-6 mb-6">
+                  <div className="group">
+                    <label className="block text-purple-300 text-base font-semibold mb-3 flex items-center">
+                      <span className="w-2 h-2 bg-yellow-400 rounded-full mr-2 animate-pulse"></span>
+                      Pertanyaan Keamanan 1 *
+                      {formData.securityQuestion1 && <span className="ml-2 text-green-400">✓</span>}
+                    </label>
+                    <div className="relative">
+                      <select
+                        name="securityQuestion1"
+                        value={formData.securityQuestion1}
+                        onChange={handleChange}
+                        className={`w-full px-4 py-4 bg-gray-800/50 border ${formData.securityQuestion1 ? 'border-green-500/50' : 'border-red-500/50'} rounded-xl text-white focus:outline-none focus:border-yellow-400 focus:bg-gray-800/70 transition-all duration-300 backdrop-blur-sm appearance-none text-base`}
+                        required
+                      >
+                        <option value="" className="bg-gray-800">Pilih Pertanyaan 1</option>
+                        {SECURITY_QUESTIONS.map((q, idx) => (
+                          <option key={idx} value={q} className="bg-gray-800">{q}</option>
+                        ))}
+                      </select>
+                      <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                        <svg className="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="group">
+                    <label className="block text-purple-300 text-base font-semibold mb-3 flex items-center">
+                      <span className="w-2 h-2 bg-yellow-400 rounded-full mr-2 animate-pulse"></span>
+                      Jawaban 1 *
+                      {formData.securityAnswer1 && formData.securityAnswer1.length >= 2 && <span className="ml-2 text-green-400">✓</span>}
+                    </label>
+                    <input
+                      type="text"
+                      name="securityAnswer1"
+                      value={formData.securityAnswer1}
+                      onChange={handleChange}
+                      className={`w-full px-4 py-4 bg-gray-800/50 border ${formData.securityAnswer1 && formData.securityAnswer1.length >= 2 ? 'border-green-500/50' : 'border-red-500/50'} rounded-xl text-white placeholder-gray-300 focus:outline-none focus:border-yellow-400 focus:bg-gray-800/70 transition-all duration-300 backdrop-blur-sm text-base`}
+                      placeholder="Jawaban Anda (2-100 karakter)"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Question 2 */}
+                <div className="grid md:grid-cols-2 gap-6 mb-6">
+                  <div className="group">
+                    <label className="block text-purple-300 text-base font-semibold mb-3 flex items-center">
+                      <span className="w-2 h-2 bg-orange-400 rounded-full mr-2 animate-pulse"></span>
+                      Pertanyaan Keamanan 2 *
+                      {formData.securityQuestion2 && <span className="ml-2 text-green-400">✓</span>}
+                    </label>
+                    <div className="relative">
+                      <select
+                        name="securityQuestion2"
+                        value={formData.securityQuestion2}
+                        onChange={handleChange}
+                        className={`w-full px-4 py-4 bg-gray-800/50 border ${formData.securityQuestion2 ? 'border-green-500/50' : 'border-red-500/50'} rounded-xl text-white focus:outline-none focus:border-orange-400 focus:bg-gray-800/70 transition-all duration-300 backdrop-blur-sm appearance-none text-base`}
+                        required
+                      >
+                        <option value="" className="bg-gray-800">Pilih Pertanyaan 2</option>
+                        {SECURITY_QUESTIONS.map((q, idx) => (
+                          <option key={idx} value={q} className="bg-gray-800">{q}</option>
+                        ))}
+                      </select>
+                      <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                        <svg className="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="group">
+                    <label className="block text-purple-300 text-base font-semibold mb-3 flex items-center">
+                      <span className="w-2 h-2 bg-orange-400 rounded-full mr-2 animate-pulse"></span>
+                      Jawaban 2 *
+                      {formData.securityAnswer2 && formData.securityAnswer2.length >= 2 && <span className="ml-2 text-green-400">✓</span>}
+                    </label>
+                    <input
+                      type="text"
+                      name="securityAnswer2"
+                      value={formData.securityAnswer2}
+                      onChange={handleChange}
+                      className={`w-full px-4 py-4 bg-gray-800/50 border ${formData.securityAnswer2 && formData.securityAnswer2.length >= 2 ? 'border-green-500/50' : 'border-red-500/50'} rounded-xl text-white placeholder-gray-300 focus:outline-none focus:border-orange-400 focus:bg-gray-800/70 transition-all duration-300 backdrop-blur-sm text-base`}
+                      placeholder="Jawaban Anda (2-100 karakter)"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Question 3 */}
+                <div className="grid md:grid-cols-2 gap-6 mb-6">
+                  <div className="group">
+                    <label className="block text-purple-300 text-base font-semibold mb-3 flex items-center">
+                      <span className="w-2 h-2 bg-pink-400 rounded-full mr-2 animate-pulse"></span>
+                      Pertanyaan Keamanan 3 *
+                      {formData.securityQuestion3 && <span className="ml-2 text-green-400">✓</span>}
+                    </label>
+                    <div className="relative">
+                      <select
+                        name="securityQuestion3"
+                        value={formData.securityQuestion3}
+                        onChange={handleChange}
+                        className={`w-full px-4 py-4 bg-gray-800/50 border ${formData.securityQuestion3 ? 'border-green-500/50' : 'border-red-500/50'} rounded-xl text-white focus:outline-none focus:border-pink-400 focus:bg-gray-800/70 transition-all duration-300 backdrop-blur-sm appearance-none text-base`}
+                        required
+                      >
+                        <option value="" className="bg-gray-800">Pilih Pertanyaan 3</option>
+                        {SECURITY_QUESTIONS.map((q, idx) => (
+                          <option key={idx} value={q} className="bg-gray-800">{q}</option>
+                        ))}
+                      </select>
+                      <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                        <svg className="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="group">
+                    <label className="block text-purple-300 text-base font-semibold mb-3 flex items-center">
+                      <span className="w-2 h-2 bg-pink-400 rounded-full mr-2 animate-pulse"></span>
+                      Jawaban 3 *
+                      {formData.securityAnswer3 && formData.securityAnswer3.length >= 2 && <span className="ml-2 text-green-400">✓</span>}
+                    </label>
+                    <input
+                      type="text"
+                      name="securityAnswer3"
+                      value={formData.securityAnswer3}
+                      onChange={handleChange}
+                      className={`w-full px-4 py-4 bg-gray-800/50 border ${formData.securityAnswer3 && formData.securityAnswer3.length >= 2 ? 'border-green-500/50' : 'border-red-500/50'} rounded-xl text-white placeholder-gray-300 focus:outline-none focus:border-pink-400 focus:bg-gray-800/70 transition-all duration-300 backdrop-blur-sm text-base`}
+                      placeholder="Jawaban Anda (2-100 karakter)"
+                      required
+                    />
                   </div>
                 </div>
               </div>

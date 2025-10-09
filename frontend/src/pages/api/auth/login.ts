@@ -3,12 +3,21 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { getPrismaClient } from '../../../lib/prisma'
+import { loggers } from '../../../lib/logger'
+import { metricsHelpers } from '../../../lib/metrics'
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
+  const startTime = Date.now();
+  const ip = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || 'Unknown';
+  
+  // Log API request
+  loggers.api.request('POST', '/api/auth/login', undefined, ip);
+
   if (req.method !== 'POST') {
+    loggers.api.response('POST', '/api/auth/login', 405, Date.now() - startTime);
     return res.status(405).json({ message: 'Method not allowed' })
   }
 
@@ -20,6 +29,7 @@ export default async function handler(
     const { email, password } = req.body
 
     if (!email || !password) {
+      loggers.api.response('POST', '/api/auth/login', 400, Date.now() - startTime);
       return res.status(400).json({ message: 'Email dan password harus diisi' })
     }
 
@@ -29,12 +39,17 @@ export default async function handler(
     })
 
     if (!user) {
+      loggers.user.failed_login(email, ip);
+      loggers.api.response('POST', '/api/auth/login', 401, Date.now() - startTime);
       return res.status(401).json({ message: 'Email atau password salah' })
     }
 
     // Check password
     const isPasswordValid = await bcrypt.compare(password, user.password)
     if (!isPasswordValid) {
+      loggers.user.failed_login(email, ip);
+      loggers.security.suspicious_activity(user.id, 'invalid_password', ip);
+      loggers.api.response('POST', '/api/auth/login', 401, Date.now() - startTime);
       return res.status(401).json({ message: 'Email atau password salah' })
     }
 
@@ -57,9 +72,13 @@ export default async function handler(
       { expiresIn: '7d' } // 7 hari untuk development
     )
 
+    // Log successful login
+    loggers.user.login(user.id, ip);
+
     // Return user data without password
     const { password: _, ...userWithoutPassword } = user
 
+    loggers.api.response('POST', '/api/auth/login', 200, Date.now() - startTime);
     res.status(200).json({
       message: 'Login berhasil',
       user: userWithoutPassword,
@@ -72,7 +91,8 @@ export default async function handler(
       }
     })
   } catch (error) {
-    console.error('Login error:', error)
+    loggers.api.error('POST', '/api/auth/login', error);
+    loggers.api.response('POST', '/api/auth/login', 500, Date.now() - startTime);
     res.status(500).json({ message: 'Internal server error' })
   } finally {
     if (prisma) {

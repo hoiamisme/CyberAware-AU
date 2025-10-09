@@ -31,10 +31,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    const isPerfectScore = score === totalQuestions;
+    // Passing score is 80% (8 out of 10 questions)
+    const passingScore = Math.ceil(totalQuestions * 0.8);
+    const isPerfectScore = score >= passingScore;
     const now = new Date();
     
-    // If not perfect score, set cooldown for 10 minutes
+    // If not passing score (below 80%), set cooldown for 10 minutes
     const cooldownUntil = isPerfectScore ? null : new Date(now.getTime() + 10 * 60 * 1000);
 
     // Record the quiz attempt

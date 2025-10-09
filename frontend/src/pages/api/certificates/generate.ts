@@ -26,9 +26,14 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    // Check if score is perfect (100%)
-    if (score < totalQuestions) {
-      return res.status(400).json({ error: 'Perfect score required for certificate' });
+    // Check if score meets passing requirement (80%)
+    const passingScore = Math.ceil(totalQuestions * 0.8);
+    if (score < passingScore) {
+      return res.status(400).json({ 
+        error: `Passing score required for certificate. Minimum: ${passingScore}/${totalQuestions} (80%)`,
+        minimumScore: passingScore,
+        yourScore: score
+      });
     }
 
     // Check if user is enrolled in the course

@@ -19,8 +19,6 @@ async function getMyEnrollments(req: AuthenticatedRequest, res: NextApiResponse)
     
     const userId = req.user!.userId
     
-    console.log('Fetching enrollments for user:', userId)
-    
     const enrollments = await prisma.enrollment.findMany({
       where: {
         userId: userId
@@ -57,18 +55,36 @@ async function getMyEnrollments(req: AuthenticatedRequest, res: NextApiResponse)
       }
     })
 
-    // Transform data for frontend compatibility
-    const transformedEnrollments = enrollments.map((enrollment: any) => ({
-      id: enrollment.id,
-      courseId: enrollment.courseId,
-      course: enrollment.course,
-      progressPct: enrollment.progress,
-      status: enrollment.status,
-      enrolledAt: enrollment.enrolledAt,
-      updatedAt: new Date() // Add updatedAt for consistency
-    }))
+    // Fetch certificates separately for this user
+    const userCertificates = await prisma.certificate.findMany({
+      where: {
+        userId: userId
+      },
+      select: {
+        id: true,
+        courseId: true,
+        issuedAt: true
+      }
+    })
 
-    console.log('Found enrollments:', transformedEnrollments.length)
+    // Create a Set of courseIds that have certificates
+    const courseIdsWithCerts = new Set(userCertificates.map(cert => cert.courseId))
+
+    // Transform data for frontend compatibility
+    const transformedEnrollments = enrollments.map((enrollment: any) => {
+      const hasCert = courseIdsWithCerts.has(enrollment.courseId)
+      
+      return {
+        id: enrollment.id,
+        courseId: enrollment.courseId,
+        course: enrollment.course,
+        progressPct: enrollment.progress,
+        status: enrollment.status,
+        enrolledAt: enrollment.enrolledAt,
+        updatedAt: new Date(),
+        hasCertificate: hasCert
+      }
+    })
     
     res.status(200).json(transformedEnrollments)
   } catch (error) {

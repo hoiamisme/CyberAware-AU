@@ -28,6 +28,7 @@ interface CourseProgress {
   lastAccessedAt: string
   enrolledAt: string
   status: 'active' | 'completed' | 'paused'
+  hasCertificate?: boolean
 }
 
 interface Stats {
@@ -98,7 +99,9 @@ function MyCourses() {
             lastAccessedAt: new Date().toISOString(),
             enrolledAt: enrollment.enrolledAt || new Date().toISOString(),
             status: enrollment.progressPct === 100 ? 'completed' : 
-                    enrollment.progressPct > 0 ? 'active' : 'active'
+                    enrollment.progressPct > 0 ? 'active' : 'active',
+            // Only show certificate if progress is 100% AND hasCertificate is true
+            hasCertificate: (enrollment.progressPct === 100 && enrollment.hasCertificate) || false
           }
         })
 
@@ -359,7 +362,7 @@ function MyCourses() {
                       </button>
                     </Link>
 
-                    {enrollment.status === 'completed' && (
+                    {enrollment.hasCertificate && enrollment.status === 'completed' && enrollment.progress === 100 && (
                       <button 
                         onClick={() => handleShowCertificate(enrollment)}
                         className="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-white py-3 rounded-xl font-semibold hover:from-yellow-600 hover:to-yellow-700 transform hover:scale-105 transition-all duration-300 shadow-lg flex items-center justify-center gap-2 group"

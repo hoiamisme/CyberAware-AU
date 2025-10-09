@@ -248,6 +248,8 @@ export default function CourseDetail() {
       const token = getValidToken();
       if (!token) return;
       
+      console.log('📤 Submitting quiz attempt:', { score, totalQuestions });
+      
       const response = await fetch('/api/quiz-attempts/submit', {
         method: 'POST',
         headers: {
@@ -263,12 +265,18 @@ export default function CourseDetail() {
       
       if (response.ok) {
         const result = await response.json();
+        console.log('✅ Quiz attempt submitted:', result);
         
         // Update quiz status
         await checkQuizStatus();
         
-        // If not perfect score, show cooldown message
-        if (!result.isPerfectScore && result.nextAttemptIn > 0) {
+        // If passing score (80%+), clear cooldown
+        if (result.isPerfectScore) {
+          console.log('✅ Passing score, clearing cooldown');
+          setCooldownTimer(0);
+        } else if (result.nextAttemptIn > 0) {
+          // If not passing score, set cooldown
+          console.log('⏰ Non-passing score, setting cooldown:', result.nextAttemptIn);
           setCooldownTimer(result.nextAttemptIn);
         }
         
@@ -318,8 +326,9 @@ export default function CourseDetail() {
         setShowResult(false);
         setQuizStep(0);
         
-        // Set timer based on level
-        const timeByLevel = course.level === 'Pemula' ? 90 : course.level === 'Menengah' ? 60 : 45;
+        // Set timer based on level (diperpanjang untuk memberi waktu berpikir)
+        // Pemula: 5 menit, Menengah: 4 menit, Advanced: 3 menit
+        const timeByLevel = course.level === 'Pemula' ? 300 : course.level === 'Menengah' ? 240 : 180;
         setTimer(timeByLevel);
         
         console.log('Randomized quiz started:', quizData.sessionId);
@@ -377,21 +386,39 @@ export default function CourseDetail() {
         // Update progress if needed
         if (course && isEnrolled) {
           const passed = (result.score / result.totalQuestions) >= 0.7;
-          const perfectScore = result.isPerfectScore;
+          const passingScore = result.isPerfectScore; // isPerfectScore now means 80%+
           const finalProgress = passed ? 100 : Math.max(enrollmentProgress, 90);
+          
+          console.log('📊 Randomized quiz completion:', {
+            score: result.score,
+            totalQuestions: result.totalQuestions,
+            passed,
+            passingScore: result.isPerfectScore,
+            percentage: Math.round((result.score / result.totalQuestions) * 100)
+          });
           
           setEnrollmentProgress(finalProgress);
           updateProgress(finalProgress);
           
-          // Generate certificate for perfect score
-          if (perfectScore) {
-            generateCertificate(result.score, result.totalQuestions);
+          // Generate certificate for passing score (80%+) - use async IIFE
+          if (passingScore) {
+            console.log('🎓 Calling generateCertificate for randomized quiz...');
+            // Call async function immediately
+            (async () => {
+              await generateCertificate(result.score, result.totalQuestions);
+            })();
+          } else {
+            console.log('❌ Score below 80%, no certificate generated');
           }
         }
         
-        // If not perfect score, show cooldown message
+        // If not passing score (below 80%), show cooldown message
         if (!result.isPerfectScore && result.nextAttemptIn > 0) {
+          console.log('⏰ Setting cooldown timer:', result.nextAttemptIn, 'seconds');
           setCooldownTimer(result.nextAttemptIn);
+        } else if (result.isPerfectScore) {
+          console.log('✅ Passing score achieved, no cooldown');
+          setCooldownTimer(0);
         }
         
         return result;
@@ -689,6 +716,14 @@ export default function CourseDetail() {
       return;
     }
 
+    console.log('🎓 Generating certificate for:', {
+      courseId: course.id,
+      courseTitle: course.title,
+      score: score,
+      totalQuestions: totalQuestions,
+      percentage: Math.round((score / totalQuestions) * 100)
+    });
+
     try {
       const token = getValidToken();
       if (!token) {
@@ -712,19 +747,43 @@ export default function CourseDetail() {
 
       if (response.ok) {
         const result = await response.json();
-        console.log('Certificate generated successfully:', result);
+        console.log('✅ Certificate generated successfully:', result);
         setCertificate(result.certificate);
-        
-        // Show certificate after a short delay to let user see the perfect score first
-        setTimeout(() => {
-          setShowCertificate(true);
-        }, 2000);
       } else {
         const error = await response.json();
-        console.error('Failed to generate certificate:', error);
+        console.error('❌ Failed to generate certificate:', error);
+        
+        // If certificate already exists, that's okay - we still want to show modal
+        if (error.error && error.error.includes('already exists')) {
+          console.log('ℹ️ Certificate already exists, will show modal anyway');
+          // Fetch existing certificate
+          const existingCert = await fetch(`/api/certificates?courseId=${course.id}`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (existingCert.ok) {
+            const certData = await existingCert.json();
+            setCertificate(certData);
+          }
+        } else {
+          // Show error only if it's not a duplicate
+          alert(`Gagal generate sertifikat: ${error.error || 'Unknown error'}`);
+        }
       }
+      
+      // IMPORTANT: Always show certificate modal after 2 seconds for passing score
+      setTimeout(() => {
+        console.log('📜 Showing certificate modal...');
+        setShowCertificate(true);
+      }, 2000);
+      
     } catch (error) {
-      console.error('Error generating certificate:', error);
+      console.error('💥 Error generating certificate:', error);
+      
+      // Even on error, show modal if user passed (certificate might already exist)
+      setTimeout(() => {
+        console.log('📜 Showing certificate modal despite error...');
+        setShowCertificate(true);
+      }, 2000);
     }
   };
 
@@ -784,19 +843,33 @@ export default function CourseDetail() {
         if (course && isEnrolled) {
           const totalQuestions = course.quizzes.length;
           const passed = (correctAnswers / totalQuestions) >= 0.7;
-          const perfectScore = correctAnswers === totalQuestions;
+          const passingScore = correctAnswers >= Math.ceil(totalQuestions * 0.8); // 80% = passing
           const finalProgress = passed ? 100 : Math.max(enrollmentProgress, 90);
+          
+          console.log('📊 Quiz completion:', {
+            totalQuestions,
+            correctAnswers,
+            passed,
+            passingScore,
+            percentage: Math.round((correctAnswers / totalQuestions) * 100)
+          });
           
           setEnrollmentProgress(finalProgress);
           updateProgress(finalProgress);
           
-          // Submit quiz attempt and handle cooldown
-          submitQuizAttempt(correctAnswers, totalQuestions);
-          
-          // Generate certificate for perfect score
-          if (perfectScore) {
-            generateCertificate(correctAnswers, totalQuestions);
-          }
+          // IMPORTANT: Use async IIFE to properly await quiz submission and certificate generation
+          (async () => {
+            // Submit quiz attempt first
+            await submitQuizAttempt(correctAnswers, totalQuestions);
+            
+            // Generate certificate for passing score (80%+)
+            if (passingScore) {
+              console.log('🎓 Calling generateCertificate...');
+              await generateCertificate(correctAnswers, totalQuestions);
+            } else {
+              console.log('❌ Score below 80%, no certificate generated');
+            }
+          })();
         }
       }
     }
@@ -1009,6 +1082,11 @@ export default function CourseDetail() {
                         <div className="text-blue-300 text-sm">
                           Skor: {quizStatus.lastAttemptScore}/{quizStatus.totalQuestions} 
                           ({Math.round(((quizStatus.lastAttemptScore || 0) / (quizStatus.totalQuestions || 1)) * 100)}%)
+                          {quizStatus.totalQuestions && (
+                            <span className="ml-2 text-yellow-300">
+                              • Minimal untuk sertifikat: {Math.ceil(quizStatus.totalQuestions * 0.8)}/{quizStatus.totalQuestions} (80%)
+                            </span>
+                          )}
                         </div>
                       </div>
                     )}
@@ -1533,35 +1611,43 @@ export default function CourseDetail() {
                               {(currentScore / (randomizedQuiz ? quizTotalQuestions : course.quizzes.length)) >= 0.7 ? 'Status: LULUS (≥70%)' : 'Status: BELUM LULUS (minimal 70%)'}
                             </div>
 
-                            {/* Cooldown notification for non-perfect scores */}
-                            {currentScore !== (randomizedQuiz ? quizTotalQuestions : course.quizzes.length) && (
-                              <div className="mt-4 p-3 bg-gradient-to-r from-orange-500/20 to-red-500/20 backdrop-blur-sm border border-orange-500/40 rounded-lg">
-                                <div className="text-orange-300 text-sm font-semibold mb-1">
-                                  ⏰ Cooldown Quiz Aktif
+                            {/* Cooldown notification for scores below 80% */}
+                            {(() => {
+                              const totalQs = randomizedQuiz ? quizTotalQuestions : course.quizzes.length;
+                              const passingScore = Math.ceil(totalQs * 0.8);
+                              return currentScore < passingScore && (
+                                <div className="mt-4 p-3 bg-gradient-to-r from-orange-500/20 to-red-500/20 backdrop-blur-sm border border-orange-500/40 rounded-lg">
+                                  <div className="text-orange-300 text-sm font-semibold mb-1">
+                                    ⏰ Cooldown Quiz Aktif
+                                  </div>
+                                  <div className="text-orange-400 text-xs">
+                                    Nilai minimal untuk sertifikat adalah {passingScore}/{totalQs} (80%). Tunggu 10 menit sebelum mengulang quiz. Gunakan waktu ini untuk mempelajari materi lagi!
+                                  </div>
                                 </div>
-                                <div className="text-orange-400 text-xs">
-                                  Tunggu 10 menit sebelum mengulang quiz. Gunakan waktu ini untuk mempelajari materi lagi!
-                                </div>
-                              </div>
-                            )}
+                              );
+                            })()}
                           </div>
                         </div>
                         
-                        {/* Perfect Score Certificate Message */}
-                        {currentScore === (randomizedQuiz ? quizTotalQuestions : course.quizzes.length) && (
-                          <div className="mt-4 bg-gradient-to-r from-yellow-500/20 to-orange-500/20 backdrop-blur-sm border border-yellow-500/40 rounded-xl p-4 relative overflow-hidden">
-                            <div className="absolute inset-0 bg-gradient-to-r from-yellow-500/5 to-orange-500/5 animate-pulse"></div>
-                            <div className="relative">
-                              <div className="text-3xl mb-2 animate-bounce">🏆</div>
-                              <div className="text-xl font-bold text-yellow-300 mb-1">
-                                PERFECT SCORE!
-                              </div>
-                              <div className="text-yellow-400 text-sm">
-                                Sertifikat digital tersedia!
+                        {/* Passing Score Certificate Message (80%+) */}
+                        {(() => {
+                          const totalQs = randomizedQuiz ? quizTotalQuestions : course.quizzes.length;
+                          const passingScore = Math.ceil(totalQs * 0.8);
+                          return currentScore >= passingScore && (
+                            <div className="mt-4 bg-gradient-to-r from-yellow-500/20 to-orange-500/20 backdrop-blur-sm border border-yellow-500/40 rounded-xl p-4 relative overflow-hidden">
+                              <div className="absolute inset-0 bg-gradient-to-r from-yellow-500/5 to-orange-500/5 animate-pulse"></div>
+                              <div className="relative">
+                                <div className="text-3xl mb-2 animate-bounce">🏆</div>
+                                <div className="text-xl font-bold text-yellow-300 mb-1">
+                                  SELAMAT! ANDA LULUS!
+                                </div>
+                                <div className="text-yellow-400 text-sm">
+                                  Nilai Anda {currentScore}/{totalQs} ({Math.round((currentScore/totalQs)*100)}%) - Sertifikat digital tersedia!
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        )}
+                          );
+                        })()}
                       </div>
 
                       {/* Quiz Review */}
@@ -1648,20 +1734,25 @@ export default function CourseDetail() {
                           </div>
                         </button>
                         
-                        {/* Show retry button only if perfect score or no cooldown */}
+                        {/* Show retry button only if passing score (80%+) OR no cooldown */}
                         {(() => {
                           const totalQuestions = randomizedQuiz ? quizTotalQuestions : course.quizzes.length;
                           const scorePercentage = score / totalQuestions;
-                          const isPerfectScore = score === totalQuestions;
+                          const passingScore = score >= Math.ceil(totalQuestions * 0.8); // 80%+
                           
-                          return scorePercentage < 0.7 && isPerfectScore && (
+                          // Show retry button ONLY if:
+                          // 1. User achieved passing score (80%+) OR
+                          // 2. User didn't pass but there's NO cooldown active
+                          const canRetry = passingScore || (cooldownTimer === 0 && (!quizStatus || quizStatus.canAttemptQuiz));
+                          
+                          return canRetry && (
                             <button
                               className="group px-6 py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold rounded-xl transform transition-all duration-300 hover:scale-105 shadow-xl hover:shadow-orange-500/50 border border-orange-400/50"
                               onClick={() => {
                                 setShowResult(false);
                                 setQuizStep(0);
                                 setAnswers(Array(totalQuestions).fill(null));
-                                const timeByLevel = course.level === 'Pemula' ? 90 : course.level === 'Menengah' ? 60 : 45;
+                                const timeByLevel = course.level === 'Pemula' ? 300 : course.level === 'Menengah' ? 240 : 180;
                                 setTimer(timeByLevel);
                               }}
                             >
@@ -1673,15 +1764,31 @@ export default function CourseDetail() {
                           );
                         })()}
 
-                        {/* Show cooldown message for imperfect scores */}
-                        {(score / (randomizedQuiz ? quizTotalQuestions : course.quizzes.length)) < 0.7 && score !== (randomizedQuiz ? quizTotalQuestions : course.quizzes.length) && (
-                          <div className="px-6 py-3 bg-gradient-to-r from-orange-500/20 to-red-500/20 border border-orange-500/40 rounded-xl">
-                            <div className="flex items-center gap-2 text-orange-300">
-                              <span>⏰</span>
-                              <span className="font-bold text-sm">Cooldown 10 menit untuk mengulang</span>
+                        {/* Show cooldown message for scores below 80% */}
+                        {(() => {
+                          const totalQs = randomizedQuiz ? quizTotalQuestions : course.quizzes.length;
+                          const passingScore = score >= Math.ceil(totalQs * 0.8);
+                          const hasCooldown = cooldownTimer > 0 || (quizStatus && !quizStatus.canAttemptQuiz);
+                          
+                          // Show cooldown message if user didn't pass AND there's active cooldown
+                          return !passingScore && hasCooldown && (
+                            <div className="px-6 py-3 bg-gradient-to-r from-orange-500/20 to-red-500/20 border border-orange-500/40 rounded-xl">
+                              <div className="flex flex-col gap-2">
+                                <div className="flex items-center gap-2 text-orange-300">
+                                  <span>⏰</span>
+                                  <span className="font-bold text-sm">Cooldown Aktif</span>
+                                </div>
+                                <div className="text-orange-400 text-xs">
+                                  {cooldownTimer > 0 ? (
+                                    <span>Tunggu {Math.ceil(cooldownTimer / 60)} menit lagi untuk mengulang quiz</span>
+                                  ) : (
+                                    <span>Tunggu 10 menit sebelum mengulang quiz</span>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
@@ -1701,13 +1808,17 @@ export default function CourseDetail() {
         </div>
       </div>
 
-      {/* Certificate Modal */}
-      {showCertificate && certificate && course && (
+      {/* Certificate Modal - Show when passing score achieved */}
+      {showCertificate && course && (
         <Certificate
           courseTitle={course.title}
-          completedDate={new Date().toISOString()}
+          completedDate={certificate?.issuedAt || new Date().toISOString()}
           courseId={course.id}
-          onClose={() => setShowCertificate(false)}
+          onClose={() => {
+            setShowCertificate(false);
+            // Refresh quiz status after closing to update cooldown state
+            checkQuizStatus();
+          }}
         />
       )}
 

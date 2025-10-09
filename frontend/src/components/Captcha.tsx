@@ -1,30 +1,39 @@
 // src/components/Captcha.tsx
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 
 interface CaptchaProps {
   onVerify: (isValid: boolean) => void
   onReset?: () => void
+  theme?: 'default' | 'dark' // Add theme support
 }
 
-export default function Captcha({ onVerify, onReset }: CaptchaProps) {
+export default function Captcha({ onVerify, onReset, theme = 'default' }: CaptchaProps) {
   const [captchaText, setCaptchaText] = useState('')
   const [userInput, setUserInput] = useState('')
   const [isVerified, setIsVerified] = useState(false)
   const [attempts, setAttempts] = useState(0)
+  
+  // Use ref to avoid re-creating generateCaptcha on every render
+  const onVerifyRef = useRef(onVerify)
+  
+  // Update ref when onVerify changes
+  useEffect(() => {
+    onVerifyRef.current = onVerify
+  }, [onVerify])
 
   const generateCaptcha = useCallback(() => {
     // Menggunakan karakter yang mudah dibedakan
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
     let result = ''
-    for (let i = 0; i < 5; i++) { // Mengurangi menjadi 5 karakter
+    for (let i = 0; i < 5; i++) { // 5 karakter
       result += chars.charAt(Math.floor(Math.random() * chars.length))
     }
     setCaptchaText(result)
     setUserInput('')
     setIsVerified(false)
-    onVerify(false)
-    console.log('Generated captcha:', result) // Debug log
-  }, [onVerify])
+    onVerifyRef.current(false)
+    console.log('🎯 Generated captcha:', result) // Debug log
+  }, []) // ✅ Remove onVerify from dependencies
 
   useEffect(() => {
     generateCaptcha()
@@ -34,38 +43,64 @@ export default function Captcha({ onVerify, onReset }: CaptchaProps) {
   useEffect(() => {
     if (userInput.length === captchaText.length && userInput.length > 0) {
       const isValid = userInput.toUpperCase() === captchaText.toUpperCase()
+      console.log('🔍 Checking captcha:', {
+        userInput: userInput.toUpperCase(),
+        captchaText: captchaText.toUpperCase(),
+        isValid
+      })
+      
       setIsVerified(isValid)
-      onVerify(isValid)
+      onVerifyRef.current(isValid)
       
       if (!isValid) {
         setAttempts(prev => prev + 1)
         // Generate captcha baru setelah 3 attempts gagal
         if (attempts >= 2) {
+          console.log('⚠️ Too many failed attempts, generating new captcha...')
           setTimeout(() => {
             generateCaptcha()
             setAttempts(0)
           }, 1500)
         }
+      } else {
+        console.log('✅ Captcha verified successfully!')
       }
     } else {
-      setIsVerified(false)
-      onVerify(false)
+      // Only set to false if not yet fully typed
+      if (userInput.length < captchaText.length) {
+        setIsVerified(false)
+        onVerifyRef.current(false)
+      }
     }
-  }, [userInput, captchaText, onVerify, attempts, generateCaptcha])
+  }, [userInput, captchaText, attempts, generateCaptcha])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Don't allow input change if already verified
+    if (isVerified) {
+      console.log('⚠️ Captcha already verified, ignoring input change')
+      return
+    }
+    
     const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') // Hanya huruf dan angka
     setUserInput(value)
   }
 
   const handleRefresh = () => {
+    console.log('🔄 Refreshing captcha...')
     generateCaptcha()
     setAttempts(0)
   }
 
+  // Theme-based styles
+  const isDark = theme === 'dark'
+  const labelClass = isDark ? 'text-purple-300' : 'text-gray-700'
+  const inputBgClass = isDark ? 'bg-gray-800/50 border-purple-500/30 text-white placeholder-gray-300' : 'bg-white border-gray-300'
+  const inputFocusClass = isDark ? 'focus:border-cyan-400 focus:bg-gray-800/70' : 'focus:border-blue-500'
+  const helpBgClass = isDark ? 'bg-purple-900/30 border-purple-500/30 text-purple-200' : 'bg-blue-50 border-blue-200 text-blue-700'
+
   return (
     <div className="space-y-4">
-      <label className="block text-sm font-medium text-gray-700">
+      <label className={`block text-sm font-medium ${labelClass}`}>
         Verifikasi Keamanan (Captcha) *
       </label>
       
@@ -94,7 +129,8 @@ export default function Captcha({ onVerify, onReset }: CaptchaProps) {
         <button
           type="button"
           onClick={handleRefresh}
-          className="bg-gray-500 text-white p-3 rounded-lg hover:bg-gray-600 transition-all duration-300 transform hover:scale-105"
+          disabled={isVerified} // Don't allow refresh if verified
+          className={`${isDark ? 'bg-purple-600 hover:bg-purple-700' : 'bg-gray-500 hover:bg-gray-600'} text-white p-3 rounded-lg transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed`}
           title="Generate captcha baru"
         >
           🔄
@@ -107,12 +143,13 @@ export default function Captcha({ onVerify, onReset }: CaptchaProps) {
           type="text"
           value={userInput}
           onChange={handleInputChange}
-          className={`w-full px-4 py-3 border-2 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-300 text-center text-xl font-mono tracking-widest ${
+          disabled={isVerified} // Lock input when verified
+          className={`w-full px-4 py-3 border-2 rounded-lg focus:ring-2 focus:ring-blue-500 transition-all duration-300 text-center text-xl font-mono tracking-widest ${inputBgClass} ${inputFocusClass} ${
             isVerified 
-              ? 'border-green-500 bg-green-50 text-green-800' 
+              ? 'border-green-500 bg-green-50 text-green-800 cursor-not-allowed' 
               : userInput && userInput.length === captchaText.length && !isVerified
                 ? 'border-red-500 bg-red-50 text-red-800' 
-                : 'border-gray-300 bg-white'
+                : ''
           }`}
           placeholder="Ketik kode di atas..."
           maxLength={5}
@@ -122,13 +159,13 @@ export default function Captcha({ onVerify, onReset }: CaptchaProps) {
 
         {/* Status Messages */}
         <div className="text-center">
-          {!userInput && (
-            <div className="text-sm text-gray-500">
+          {!userInput && !isVerified && (
+            <div className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
               💡 Ketik {captchaText.length} karakter kode di atas
             </div>
           )}
           
-          {userInput && userInput.length < captchaText.length && (
+          {userInput && userInput.length < captchaText.length && !isVerified && (
             <div className="text-sm text-blue-600">
               ⏳ Masukkan {captchaText.length - userInput.length} karakter lagi...
             </div>
@@ -152,10 +189,10 @@ export default function Captcha({ onVerify, onReset }: CaptchaProps) {
       </div>
 
       {/* Help Text */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-        <div className="text-xs text-blue-700">
+      <div className={`border rounded-lg p-3 ${helpBgClass}`}>
+        <div className="text-xs">
           <strong>Tips:</strong> Ketik persis seperti yang terlihat. Huruf besar/kecil tidak berpengaruh.
-          Jika sulit dibaca, klik tombol 🔄 untuk captcha baru.
+          {!isVerified && ' Jika sulit dibaca, klik tombol 🔄 untuk captcha baru.'}
         </div>
       </div>
     </div>

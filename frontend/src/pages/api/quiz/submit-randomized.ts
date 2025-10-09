@@ -62,10 +62,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Validate answers
     const validation = validateQuizAnswers(answers, questionMapping);
     
-    const isPerfectScore = validation.score === validation.totalQuestions;
+    // Passing score is 80% (not 100%)
+    const passingScore = Math.ceil(validation.totalQuestions * 0.8);
+    const isPerfectScore = validation.score >= passingScore; // TRUE if ≥80%
     const now = new Date();
     
-    // If not perfect score, set cooldown for 10 minutes
+    // If not passing score (below 80%), set cooldown for 10 minutes
     const cooldownUntil = isPerfectScore ? null : new Date(now.getTime() + 10 * 60 * 1000);
 
     // Mark quiz session as completed

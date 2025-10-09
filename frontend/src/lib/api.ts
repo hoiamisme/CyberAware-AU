@@ -108,12 +108,24 @@ export async function apiFetch(path: string, opts: RequestInit = {}) {
       }
     }
     
+    // Parse response
     const text = await res.text();
+    let data;
     try { 
-      return JSON.parse(text || '{}'); 
+      data = JSON.parse(text || '{}'); 
     } catch { 
-      return text; 
+      data = text; 
     }
+    
+    // If response is not OK and it's JSON, return it (contains error info)
+    // If response is not OK and it's not JSON, throw error
+    if (!res.ok) {
+      console.warn(`API request failed: ${res.status} ${res.statusText}`, data);
+      // Return the error response (don't throw) so caller can handle it
+      return data;
+    }
+    
+    return data;
   } catch (error) {
     console.error('API fetch error:', error);
     throw error;

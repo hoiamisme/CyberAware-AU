@@ -5,6 +5,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { getValidToken } from '../../utils/tokenUtils';
+import MonitoringWidget from '../../components/admin/MonitoringWidget';
+import MetricsChart from '../../components/admin/MetricsChart';
+import SystemStatusIndicator from '../../components/admin/SystemStatusIndicator';
+import AlertsPanel from '../../components/admin/AlertsPanel';
 
 interface AdminStats {
   totalUsers: number;
@@ -495,169 +499,17 @@ export default function AdminDashboard() {
 
             {/* Futuristic Sidebar */}
             <div className="space-y-8">
-              {/* Real-time System Status */}
-              <div className="relative bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/30">
-                <h3 className="text-xl font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent mb-6">⚡ Status Sistem</h3>
-                {systemStatus ? (
-                  <div className="space-y-4">
-                    {/* Server Status */}
-                    <div className="flex items-center justify-between p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                      <span className="text-gray-300 flex items-center">
-                        <span className={`w-2 h-2 rounded-full mr-3 animate-pulse ${
-                          systemStatus.server.status === 'Online' ? 'bg-green-400' : 'bg-red-400'
-                        }`}></span>
-                        Server Status
-                      </span>
-                      <div className="text-right">
-                        <span className={`font-medium ${
-                          systemStatus.server.status === 'Online' ? 'text-green-400' : 'text-red-400'
-                        }`}>
-                          {systemStatus.server.status}
-                        </span>
-                        <p className="text-xs text-gray-400">{systemStatus.server.info}</p>
-                      </div>
-                    </div>
+              {/* Monitoring Widget */}
+              <MonitoringWidget />
 
-                    {/* Database Status */}
-                    <div className="flex items-center justify-between p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                      <span className="text-gray-300 flex items-center">
-                        <span className={`w-2 h-2 rounded-full mr-3 animate-pulse ${
-                          systemStatus.database.status === 'Healthy' ? 'bg-green-400' : 'bg-red-400'
-                        }`}></span>
-                        Database
-                      </span>
-                      <div className="text-right">
-                        <span className={`font-medium ${
-                          systemStatus.database.status === 'Healthy' ? 'text-green-400' : 'text-red-400'
-                        }`}>
-                          {systemStatus.database.status}
-                        </span>
-                        <p className="text-xs text-gray-400">{systemStatus.database.info}</p>
-                      </div>
-                    </div>
+              {/* System Status Indicator */}
+              <SystemStatusIndicator />
 
-                    {/* Storage Status */}
-                    <div className="flex items-center justify-between p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                      <span className="text-gray-300 flex items-center">
-                        <span className={`w-2 h-2 rounded-full mr-3 animate-pulse ${
-                          systemStatus.storage.status.includes('Error') ? 'bg-red-400' :
-                          parseFloat(systemStatus.storage.status) > 80 ? 'bg-red-400' :
-                          parseFloat(systemStatus.storage.status) > 60 ? 'bg-yellow-400' : 'bg-green-400'
-                        }`}></span>
-                        Storage
-                      </span>
-                      <div className="text-right">
-                        <span className={`font-medium ${
-                          systemStatus.storage.status.includes('Error') ? 'text-red-400' :
-                          parseFloat(systemStatus.storage.status) > 80 ? 'text-red-400' :
-                          parseFloat(systemStatus.storage.status) > 60 ? 'text-yellow-400' : 'text-green-400'
-                        }`}>
-                          {systemStatus.storage.status}
-                        </span>
-                        <p className="text-xs text-gray-400">{systemStatus.storage.info}</p>
-                      </div>
-                    </div>
+              {/* Real-time Metrics Chart */}
+              <MetricsChart />
 
-                    {/* Backup Status */}
-                    <div className="flex items-center justify-between p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                      <span className="text-gray-300 flex items-center">
-                        <span className={`w-2 h-2 rounded-full mr-3 animate-pulse ${
-                          systemStatus.backup.status === 'Up to date' ? 'bg-green-400' :
-                          systemStatus.backup.status === 'Warning' ? 'bg-yellow-400' : 'bg-red-400'
-                        }`}></span>
-                        Backup
-                      </span>
-                      <div className="text-right">
-                        <span className={`font-medium ${
-                          systemStatus.backup.status === 'Up to date' ? 'text-green-400' :
-                          systemStatus.backup.status === 'Warning' ? 'text-yellow-400' : 'text-red-400'
-                        }`}>
-                          {systemStatus.backup.status}
-                        </span>
-                        <p className="text-xs text-gray-400">{systemStatus.backup.info}</p>
-                      </div>
-                    </div>
-
-                    {/* Last Updated */}
-                    <div className="mt-4 pt-4 border-t border-slate-600/30">
-                      <p className="text-xs text-gray-400 text-center">
-                        Last updated: {new Date(systemStatus.timestamp).toLocaleString('id-ID')}
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="animate-pulse p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                      <div className="h-4 bg-slate-600/50 rounded w-3/4 mb-2"></div>
-                      <div className="h-3 bg-slate-700/50 rounded w-1/2"></div>
-                    </div>
-                    <div className="animate-pulse p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                      <div className="h-4 bg-slate-600/50 rounded w-2/3 mb-2"></div>
-                      <div className="h-3 bg-slate-700/50 rounded w-1/3"></div>
-                    </div>
-                    <div className="animate-pulse p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                      <div className="h-4 bg-slate-600/50 rounded w-3/4 mb-2"></div>
-                      <div className="h-3 bg-slate-700/50 rounded w-1/2"></div>
-                    </div>
-                    <div className="animate-pulse p-3 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                      <div className="h-4 bg-slate-600/50 rounded w-2/3 mb-2"></div>
-                      <div className="h-3 bg-slate-700/50 rounded w-1/3"></div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Futuristic Active Users */}
-              <div className="relative bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/30">
-                <h3 className="text-xl font-bold bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent mb-6">� User yang Sedang Aktif</h3>
-                {isLoading ? (
-                  <div className="space-y-4">
-                    <div key="loading-1" className="animate-pulse p-4 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                      <div className="h-4 bg-slate-600/50 rounded w-3/4 mb-2"></div>
-                      <div className="h-3 bg-slate-700/50 rounded w-1/2"></div>
-                    </div>
-                    <div key="loading-2" className="animate-pulse p-4 bg-slate-700/20 rounded-xl border border-slate-600/30">
-                      <div className="h-4 bg-slate-600/50 rounded w-2/3 mb-2"></div>
-                      <div className="h-3 bg-slate-700/50 rounded w-1/3"></div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {stats.activeUsers > 0 ? (
-                      <>
-                        <div className="p-4 bg-gradient-to-r from-green-500/20 to-emerald-500/20 rounded-xl border border-green-500/30">
-                          <div className="flex items-center space-x-3">
-                            <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
-                            <div>
-                              <p className="text-sm font-medium text-white">{stats.activeUsers} pengguna aktif</p>
-                              <p className="text-xs text-green-300">Sedang mengikuti kursus</p>
-                            </div>
-                          </div>
-                        </div>
-                        {stats.totalUsers > stats.activeUsers && (
-                          <div className="p-4 bg-gradient-to-r from-blue-500/20 to-cyan-500/20 rounded-xl border border-blue-500/30">
-                            <div className="flex items-center space-x-3">
-                              <span className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></span>
-                              <div>
-                                <p className="text-sm font-medium text-white">{stats.totalUsers - stats.activeUsers} pengguna terdaftar</p>
-                                <p className="text-xs text-blue-300">Belum memulai kursus</p>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="text-center py-8">
-                        <div className="w-16 h-16 bg-yellow-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                          <span className="text-3xl">😴</span>
-                        </div>
-                        <p className="text-yellow-400 text-lg font-medium mb-2">Belum ada user aktif</p>
-                        <p className="text-gray-400 text-sm">Promote kursus untuk menarik minat</p>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+              {/* Alerts Panel */}
+              <AlertsPanel />
             </div>
           </div>
         </div>

@@ -80,6 +80,7 @@ const Dashboard: React.FC = () => {
   const [courseDetails, setCourseDetails] = useState<CourseDetail[]>([])
   const [recommendedCourses, setRecommendedCourses] = useState<RecommendedCourse[]>([])
   const [weeklyGoals, setWeeklyGoals] = useState<WeeklyGoal[]>([])
+  const [totalAvailableCourses, setTotalAvailableCourses] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [downloadingCertificate, setDownloadingCertificate] = useState<number | null>(null)
 
@@ -173,6 +174,9 @@ const Dashboard: React.FC = () => {
         const allCoursesResponse = await fetch('/api/courses')
         if (allCoursesResponse.ok) {
           const allCourses = await allCoursesResponse.json()
+          
+          // Set total available courses count
+          setTotalAvailableCourses(allCourses.length)
           
           // Filter courses that user hasn't enrolled in yet
           const enrolledCourseIds = enrollments.map((e: any) => e.courseId)
@@ -627,7 +631,7 @@ const Dashboard: React.FC = () => {
         {/* Enhanced Stats Cards - Responsive Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
           {/* Kursus Diikuti */}
-          <Link href="/dashboard/courses">
+          <Link href="/my-courses">
             <div className="group relative bg-gradient-to-br from-gray-800/80 to-gray-900/80 backdrop-blur-md p-6 rounded-2xl border border-gray-600/50 hover:border-blue-400/70 transition-all duration-300 hover:shadow-2xl hover:shadow-blue-500/30 cursor-pointer transform hover:-translate-y-2 overflow-hidden">
               {/* Background glow effect */}
               <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-cyan-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
@@ -942,15 +946,15 @@ const Dashboard: React.FC = () => {
                 <svg width="200" height="200" className="transform -rotate-90">
                   {(() => {
                     // Calculate course statistics
-                    const totalAvailableCourses = 10; // Assume 10 total courses available
+                    const totalAvailable = totalAvailableCourses || 1; // Use actual total or 1 to avoid division by zero
                     const completedCourses = stats.completedCourses;
                     const activeCourses = courseDetails.filter(c => c.status === 'active').length;
-                    const notStartedCourses = Math.max(0, totalAvailableCourses - stats.totalCourses);
+                    const notStartedCourses = Math.max(0, totalAvailable - stats.totalCourses);
                     
                     // Calculate percentages
-                    const completedPercentage = (completedCourses / totalAvailableCourses) * 100;
-                    const activePercentage = (activeCourses / totalAvailableCourses) * 100;
-                    const notStartedPercentage = (notStartedCourses / totalAvailableCourses) * 100;
+                    const completedPercentage = (completedCourses / totalAvailable) * 100;
+                    const activePercentage = (activeCourses / totalAvailable) * 100;
+                    const notStartedPercentage = (notStartedCourses / totalAvailable) * 100;
                     
                     // Calculate stroke-dasharray values
                     const radius = 85;
@@ -1097,8 +1101,8 @@ const Dashboard: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-2xl font-bold text-gray-400">{Math.max(0, 10 - stats.totalCourses)}</p>
-                      <p className="text-xs text-gray-300">{Math.round((Math.max(0, 10 - stats.totalCourses) / 10) * 100)}%</p>
+                      <p className="text-2xl font-bold text-gray-400">{Math.max(0, totalAvailableCourses - stats.totalCourses)}</p>
+                      <p className="text-xs text-gray-300">{totalAvailableCourses > 0 ? Math.round((Math.max(0, totalAvailableCourses - stats.totalCourses) / totalAvailableCourses) * 100) : 0}%</p>
                     </div>
                   </div>
                 </div>

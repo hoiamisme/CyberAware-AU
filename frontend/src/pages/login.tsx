@@ -23,6 +23,8 @@ export default function Login() {
     if (isAuthenticated && user) {
       if (user.role === 'admin') {
         router.push('/admin/dashboard')
+      } else if (user.role === 'pimpinan') {
+        router.push('/pimpinan/dashboard')
       } else {
         router.push('/dashboard')
       }
@@ -55,6 +57,21 @@ export default function Login() {
         const demoToken = 'demo-admin-token-12345'
         login(adminUser, demoToken)
         router.push('/admin/dashboard')
+        return
+      }
+      
+      if (formData.email === 'pimpinan@tni.au.mil.id' && formData.password === 'pimpinan123') {
+        const pimpinanUser = {
+          id: 3,
+          name: 'Pimpinan TNI AU',
+          email: 'pimpinan@tni.au.mil.id',
+          role: 'pimpinan',
+          rank: 'Marsekal',
+          unit: 'Mabes TNI AU'
+        }
+        const demoToken = 'demo-pimpinan-token-12345'
+        login(pimpinanUser, demoToken)
+        router.push('/pimpinan/dashboard')
         return
       }
       
@@ -187,9 +204,6 @@ export default function Login() {
                   />
                   <span className="ml-2 text-sm text-blue-200">Ingat saya</span>
                 </label>
-                <Link href="/forgot-password" className="text-sm text-blue-300 hover:text-blue-200 transition-colors">
-                  Lupa password?
-                </Link>
               </div>
 
               <button
@@ -207,7 +221,14 @@ export default function Login() {
                 )}
               </button>
 
-              <div className="text-center">
+              <div className="text-center space-y-3">
+                <Link 
+                  href="/reset-password"
+                  className="block text-cyan-400 hover:text-cyan-300 text-sm font-medium transition-colors"
+                >
+                  🔒 Lupa Password?
+                </Link>
+                
                 <p className="text-blue-200 text-sm">
                   Belum punya akun?{' '}
                   <Link href="/register" className="text-yellow-400 hover:text-yellow-300 font-medium transition-colors">

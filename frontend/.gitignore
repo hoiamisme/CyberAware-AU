@@ -1,0 +1,6 @@
+# Logs directory
+logs/
+
+# Keep the directory but ignore log files
+logs/*
+!logs/.gitkeep

@@ -8,7 +8,7 @@ export class CourseService {
   async findAll() {
     return this.prisma.course.findMany({
       include: {
-        lessons: {
+        chapters: {
           orderBy: { order: 'asc' },
         },
         _count: {
@@ -22,7 +22,7 @@ export class CourseService {
     return this.prisma.course.findUnique({
       where: { id },
       include: {
-        lessons: {
+        chapters: {
           orderBy: { order: 'asc' },
         },
         enrollments: true,

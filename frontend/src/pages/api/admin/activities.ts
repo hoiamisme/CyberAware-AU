@@ -1,17 +1,5 @@
-// src/pages/api/admin/activities.ts
-import { NextApiRequest, NextApiResponse } fro    // Add user registrations
-    recentUsers.forEach((user: any) => {
-      activities.push({
-        type: 'user_registration',
-        title: 'User baru mendaftar',
-        description: `${user.name} - ${getTimeAgo(user.createdAt)}`,
-        icon: '🔐',
-        color: 'blue'
-      });
-    });
+import { NextApiRequest, NextApiResponse } from 'next';
 import { getPrismaClient } from '../../../lib/prisma';
-
-// Prisma client initialized via getPrismaClient
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
@@ -20,16 +8,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   let prisma;
   try {
-    // Get connected Prisma client
     prisma = await getPrismaClient();
-    // Get the token from Authorization header
+    
     const token = req.headers.authorization?.replace('Bearer ', '');
     
     if (!token) {
       return res.status(401).json({ message: 'No token provided' });
     }
 
-    // Find admin user by token
     const user = await prisma.user.findFirst({
       where: {
         role: 'admin'
@@ -40,9 +26,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(403).json({ message: 'Access denied. Admin only.' });
     }
 
-    // Get recent activities from database
     const [recentUsers, recentEnrollments] = await Promise.all([
-      // Recent user registrations
       prisma.user.findMany({
         where: {
           role: 'user'
@@ -59,7 +43,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
       }),
       
-      // Recent enrollments/completions
       prisma.enrollment.findMany({
         include: {
           user: {
@@ -80,7 +63,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       })
     ]);
 
-    // Format activities
     interface Activity {
       type: string;
       title: string;
@@ -91,25 +73,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     
     const activities: Activity[] = [];
 
-    // Add user registrations
     recentUsers.forEach((user: any) => {
       activities.push({
         type: 'user_registration',
         title: 'User baru mendaftar',
         description: `${user.name} - ${getTimeAgo(user.createdAt)}`,
-        icon: 'ðŸ‘¤',
+        icon: '🔐',
         color: 'blue'
       });
     });
 
-    // Add course activities
     recentEnrollments.forEach((enrollment: any) => {
       if (enrollment.status === 'completed') {
         activities.push({
           type: 'course_completed',
           title: 'Kursus diselesaikan',
           description: `${enrollment.course.title} - ${enrollment.user.name}`,
-          icon: 'âœ…',
+          icon: '🛡️',
           color: 'green'
         });
       } else {
@@ -117,22 +97,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           type: 'quiz_submission',
           title: 'Quiz submission',
           description: `${enrollment.course.title} - ${enrollment.user.name}`,
-          icon: 'ðŸ“',
+          icon: '🔒',
           color: 'yellow'
         });
       }
     });
 
-    // Sort by most recent and limit to 3
     const sortedActivities = activities.slice(0, 3);
 
-    // If no real activities, show empty state message
     if (sortedActivities.length === 0) {
       sortedActivities.push({
         type: 'no_activity',
         title: 'Belum ada aktivitas',
         description: 'Sistem siap menerima pengguna baru',
-        icon: 'ðŸ’¤',
+        icon: '🔐',
         color: 'gray'
       });
     }
@@ -142,7 +120,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     console.error('Error fetching admin activities:', error);
     res.status(500).json({ message: 'Internal server error' });
   } finally {
-    if (prisma) { await prisma.$disconnect(); }
+    if (prisma) { 
+      await prisma.$disconnect(); 
+    }
   }
 }
 
@@ -161,5 +141,3 @@ function getTimeAgo(date: Date): string {
     return `${diffInDays} hari lalu`;
   }
 }
-
-

@@ -53,7 +53,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    // If perfect score was achieved, user can always retake
+    // If passing score (80%+) was achieved, user can always retake
     if (latestAttempt.isPerfectScore) {
       return res.status(200).json({
         canAttemptQuiz: true,

@@ -2,8 +2,18 @@
   "/_app": "pages/_app.js",
   "/_error": "pages/_error.js",
   "/_document": "pages/_document.js",
+  "/api/auth/login": "pages/api/auth/login.js",
+  "/api/auth/reset-password/set-new-password": "pages/api/auth/reset-password/set-new-password.js",
   "/login": "pages/login.js",
-  "/admin/dashboard": "pages/admin/dashboard.js",
+  "/api/ebooks": "pages/api/ebooks.js",
+  "/api/enrollments": "pages/api/enrollments.js",
+  "/api/user/profile": "pages/api/user/profile.js",
+  "/api/study-sessions/stats": "pages/api/study-sessions/stats.js",
+  "/api/enrollments/me": "pages/api/enrollments/me.js",
+  "/api/courses": "pages/api/courses.js",
+  "/api/admin/monitoring/summary": "pages/api/admin/monitoring/summary.js",
+  "/api/admin/activities": "pages/api/admin/activities.js",
+  "/api/admin/stats": "pages/api/admin/stats.js",
   "/api/admin/system-status": "pages/api/admin/system-status.js",
-  "/dashboard": "pages/dashboard.js"
+  "/api/admin/users": "pages/api/admin/users.js"
 }

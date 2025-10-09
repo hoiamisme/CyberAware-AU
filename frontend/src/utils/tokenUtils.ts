@@ -55,7 +55,9 @@ export const isValidTokenFormat = (token: string | null): boolean => {
   if (!token || typeof token !== 'string') return false
   
   // Allow demo tokens
-  const isDemoToken = token === 'demo-admin-token-12345' || token === 'demo-user-token-12345'
+  const isDemoToken = token === 'demo-admin-token-12345' || 
+                      token === 'demo-user-token-12345' ||
+                      token === 'demo-pimpinan-token-12345'
   if (isDemoToken) return true
   
   // Regular JWT should have 3 parts
@@ -104,6 +106,18 @@ export const validateServerTokenDetailed = (token: string): TokenValidationResul
         email: 'demo@tni.au.mil.id',
         role: 'user',
         sessionId: 'demo-user-session'
+      }
+    };
+  }
+
+  if (token === 'demo-pimpinan-token-12345') {
+    return {
+      success: true,
+      payload: {
+        userId: 11,
+        email: 'pimpinan@tni.au.mil.id',
+        role: 'pimpinan',
+        sessionId: 'demo-pimpinan-session'
       }
     };
   }
@@ -215,7 +229,9 @@ export const isTokenValid = (): boolean => {
   if (!token) return false;
   
   // Demo tokens are always valid
-  if (token === 'demo-admin-token-12345' || token === 'demo-user-token-12345') {
+  if (token === 'demo-admin-token-12345' || 
+      token === 'demo-user-token-12345' ||
+      token === 'demo-pimpinan-token-12345') {
     return true;
   }
   
