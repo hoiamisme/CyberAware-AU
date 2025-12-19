@@ -25,6 +25,7 @@
     "date-fns": "^4.1.0",
     "express-prometheus-middleware": "^1.2.0",
     "formidable": "^3.5.4",
+    "framer-motion": "^12.23.24",
     "helmet": "^8.1.0",
     "html2canvas": "^1.4.1",
     "ioredis": "^5.8.0",

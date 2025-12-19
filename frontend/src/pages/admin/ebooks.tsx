@@ -318,7 +318,9 @@ export default function AdminEbooks() {
         <div className="container mx-auto px-4">
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 mb-6 shadow-2xl shadow-purple-500/50 animate-pulse">
-              <span className="text-3xl">📚</span>
+              <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
             </div>
             <h1 className="text-6xl font-extrabold mb-4 bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400 bg-clip-text text-transparent animate-pulse">
               E-BOOK MANAGEMENT
@@ -338,7 +340,9 @@ export default function AdminEbooks() {
             <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-purple-500/30 hover:border-purple-400 transition-all duration-300 hover:shadow-2xl hover:shadow-purple-500/20">
               <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative z-10 text-center">
-                <div className="text-4xl mb-2">📖</div>
+                <svg className="w-10 h-10 mx-auto mb-2 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
                 <p className="text-4xl font-bold text-purple-400 mb-1 animate-pulse">{ebooks.length}</p>
                 <p className="text-purple-300 text-sm uppercase tracking-wider">Total E-Books</p>
               </div>
@@ -347,7 +351,9 @@ export default function AdminEbooks() {
             <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-green-500/30 hover:border-green-400 transition-all duration-300 hover:shadow-2xl hover:shadow-green-500/20">
               <div className="absolute inset-0 bg-gradient-to-br from-green-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative z-10 text-center">
-                <div className="text-4xl mb-2">🌟</div>
+                <svg className="w-10 h-10 mx-auto mb-2 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
                 <p className="text-4xl font-bold text-green-400 mb-1 animate-pulse">{ebooks.filter(e => e.isPublished).length}</p>
                 <p className="text-green-300 text-sm uppercase tracking-wider">Published</p>
               </div>
@@ -356,7 +362,9 @@ export default function AdminEbooks() {
             <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-yellow-500/30 hover:border-yellow-400 transition-all duration-300 hover:shadow-2xl hover:shadow-yellow-500/20">
               <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative z-10 text-center">
-                <div className="text-4xl mb-2">📝</div>
+                <svg className="w-10 h-10 mx-auto mb-2 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
                 <p className="text-4xl font-bold text-yellow-400 mb-1 animate-pulse">{ebooks.filter(e => !e.isPublished).length}</p>
                 <p className="text-yellow-300 text-sm uppercase tracking-wider">Draft</p>
               </div>
@@ -365,7 +373,9 @@ export default function AdminEbooks() {
             <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-cyan-500/30 hover:border-cyan-400 transition-all duration-300 hover:shadow-2xl hover:shadow-cyan-500/20">
               <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative z-10 text-center">
-                <div className="text-4xl mb-2">⬇️</div>
+                <svg className="w-10 h-10 mx-auto mb-2 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
                 <p className="text-4xl font-bold text-cyan-400 mb-1 animate-pulse">{ebooks.reduce((sum, e) => sum + e.downloads, 0)}</p>
                 <p className="text-cyan-300 text-sm uppercase tracking-wider">Downloads</p>
               </div>
@@ -379,7 +389,7 @@ export default function AdminEbooks() {
                 <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl blur opacity-30 group-hover:opacity-50 transition-opacity duration-300"></div>
                 <input
                   type="text"
-                  placeholder="🔍 Search e-books, authors, categories..."
+                  placeholder="Search e-books, authors, categories..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="relative w-full px-6 py-4 bg-gray-800/50 backdrop-blur-md border border-purple-500/30 rounded-2xl text-white placeholder-purple-300 focus:outline-none focus:border-purple-400 focus:shadow-2xl focus:shadow-purple-500/20 transition-all duration-300"
@@ -394,9 +404,9 @@ export default function AdminEbooks() {
                   onChange={(e) => setFilter(e.target.value)}
                   className="relative px-6 py-4 bg-gray-800/50 backdrop-blur-md border border-cyan-500/30 rounded-xl text-white focus:outline-none focus:border-cyan-400 focus:shadow-2xl focus:shadow-cyan-500/20 transition-all duration-300"
                 >
-                  <option value="all" className="bg-gray-800">🎯 All Status</option>
-                  <option value="published" className="bg-gray-800">🌟 Published</option>
-                  <option value="draft" className="bg-gray-800">📝 Draft</option>
+                  <option value="all" className="bg-gray-800">All Status</option>
+                  <option value="published" className="bg-gray-800">Published</option>
+                  <option value="draft" className="bg-gray-800">Draft</option>
                 </select>
               </div>
               <button
@@ -404,8 +414,10 @@ export default function AdminEbooks() {
                 className="group relative px-6 py-4 bg-gradient-to-r from-green-500 to-green-600 rounded-xl font-bold text-white transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-green-500/50 border border-green-400/30"
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-green-600 to-green-700 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                <span className="relative z-10 flex items-center">
-                  <span className="mr-2 text-xl">📤</span>
+                <span className="relative z-10 flex items-center gap-2">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                  </svg>
                   UPLOAD NEW
                 </span>
               </button>
@@ -436,16 +448,35 @@ export default function AdminEbooks() {
                 <div className="relative z-10 p-6">
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex-1">
-                      <span className={`inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full border ${
+                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full border ${
                         ebook.isPublished ? 'bg-green-500/20 text-green-400 border-green-500/30' :
                         'bg-yellow-500/20 text-yellow-400 border-yellow-500/30'
                       }`}>
-                        {ebook.isPublished ? '🌟 PUBLISHED' : '📝 DRAFT'}
+                        {ebook.isPublished ? (
+                          <>
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            PUBLISHED
+                          </>
+                        ) : (
+                          <>
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            DRAFT
+                          </>
+                        )}
                       </span>
                     </div>
                     <div className="text-right">
                       <div className="text-cyan-400 text-sm font-semibold">{formatFileSize(ebook.fileSize)}</div>
-                      <div className="text-purple-400 text-xs">⬇️ {ebook.downloads}</div>
+                      <div className="flex items-center gap-1 justify-end text-purple-400 text-xs">
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        {ebook.downloads}
+                      </div>
                     </div>
                   </div>
                   
@@ -458,19 +489,39 @@ export default function AdminEbooks() {
                   
                   <div className="space-y-2 mb-6">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-purple-400">✍️ Author:</span>
+                      <span className="flex items-center gap-1.5 text-purple-400">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        </svg>
+                        Author:
+                      </span>
                       <span className="font-medium text-white">{ebook.author}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-purple-400">📂 Category:</span>
+                      <span className="flex items-center gap-1.5 text-purple-400">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                        </svg>
+                        Category:
+                      </span>
                       <span className="font-medium text-white">{ebook.category}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-purple-400">📅 Created:</span>
+                      <span className="flex items-center gap-1.5 text-purple-400">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        Created:
+                      </span>
                       <span className="font-medium text-white">{formatDate(ebook.createdAt)}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-purple-400">👤 Uploader:</span>
+                      <span className="flex items-center gap-1.5 text-purple-400">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                        Uploader:
+                      </span>
                       <span className="font-medium text-white">{ebook.uploader.rank} {ebook.uploader.name}</span>
                     </div>
                   </div>
@@ -484,20 +535,42 @@ export default function AdminEbooks() {
                           : 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:shadow-green-500/30'
                       }`}
                     >
-                      <span className="relative z-10">
-                        {ebook.isPublished ? '📝 Unpublish' : '🌟 Publish'}
+                      <span className="relative z-10 inline-flex items-center gap-2">
+                        {ebook.isPublished ? (
+                          <>
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            Unpublish
+                          </>
+                        ) : (
+                          <>
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Publish
+                          </>
+                        )}
                       </span>
                     </button>
                     <button
                       className="group relative bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/30"
                     >
-                      <span className="relative z-10">⬇️</span>
+                      <span className="relative z-10">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                      </span>
                     </button>
                     <button
                       onClick={() => handleDelete(ebook.id)}
                       className="group relative bg-gradient-to-r from-red-500 to-red-600 text-white px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-red-500/30"
                     >
-                      <span className="relative z-10">🗑️</span>
+                      <span className="relative z-10">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -510,16 +583,21 @@ export default function AdminEbooks() {
               <div className="relative mx-auto w-32 h-32 mb-8">
                 <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full animate-pulse opacity-30"></div>
                 <div className="relative z-10 flex items-center justify-center w-full h-full">
-                  <span className="text-6xl">📚</span>
+                  <svg className="w-20 h-20 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                  </svg>
                 </div>
               </div>
               <h3 className="text-2xl font-bold text-white mb-3">No E-Books Found</h3>
               <p className="text-purple-300 mb-6">Try adjusting your search filters or keywords</p>
               <button 
                 onClick={() => {setSearchTerm(''); setFilter('all')}}
-                className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-purple-500/30"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-purple-500/30"
               >
-                🔄 Reset Filters
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Reset Filters
               </button>
             </div>
           )}
@@ -531,7 +609,12 @@ export default function AdminEbooks() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-gray-900 rounded-2xl p-8 max-w-md w-full border border-purple-500/30 shadow-2xl">
             <div className="flex justify-between items-center mb-6">
-              <h3 className="text-2xl font-bold text-white">📤 Upload E-Book</h3>
+              <h3 className="flex items-center gap-2 text-2xl font-bold text-white">
+                <svg className="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+                Upload E-Book
+              </h3>
               <button
                 onClick={() => setShowUploadModal(false)}
                 className="text-gray-400 hover:text-white transition-colors"
@@ -543,8 +626,11 @@ export default function AdminEbooks() {
             <div className="space-y-4">
               {/* File Input */}
               <div>
-                <label className="block text-purple-300 text-sm font-semibold mb-2">
-                  📄 File PDF
+                <label className="flex items-center gap-2 text-purple-300 text-sm font-semibold mb-2">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  File PDF
                 </label>
                 <input
                   type="file"
@@ -553,16 +639,22 @@ export default function AdminEbooks() {
                   className="w-full px-4 py-3 bg-gray-800 border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
                 />
                 {selectedFile && (
-                  <p className="text-green-400 text-sm mt-1">
-                    ✅ {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                  <p className="flex items-center gap-2 text-green-400 text-sm mt-1">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
                   </p>
                 )}
               </div>
 
               {/* Title */}
               <div>
-                <label className="block text-purple-300 text-sm font-semibold mb-2">
-                  📚 Judul E-Book *
+                <label className="flex items-center gap-2 text-purple-300 text-sm font-semibold mb-2">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                  </svg>
+                  Judul E-Book *
                 </label>
                 <input
                   type="text"
@@ -575,8 +667,11 @@ export default function AdminEbooks() {
 
               {/* Author */}
               <div>
-                <label className="block text-purple-300 text-sm font-semibold mb-2">
-                  👤 Penulis
+                <label className="flex items-center gap-2 text-purple-300 text-sm font-semibold mb-2">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  Penulis
                 </label>
                 <input
                   type="text"
@@ -589,8 +684,11 @@ export default function AdminEbooks() {
 
               {/* Category */}
               <div>
-                <label className="block text-purple-300 text-sm font-semibold mb-2">
-                  🏷️ Kategori
+                <label className="flex items-center gap-2 text-purple-300 text-sm font-semibold mb-2">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                  </svg>
+                  Kategori
                 </label>
                 <select
                   value={uploadForm.category}
@@ -608,8 +706,11 @@ export default function AdminEbooks() {
 
               {/* Description */}
               <div>
-                <label className="block text-purple-300 text-sm font-semibold mb-2">
-                  📝 Deskripsi
+                <label className="flex items-center gap-2 text-purple-300 text-sm font-semibold mb-2">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Deskripsi
                 </label>
                 <textarea
                   value={uploadForm.description}
@@ -637,7 +738,21 @@ export default function AdminEbooks() {
                     : 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:scale-105 hover:shadow-lg hover:shadow-green-500/30'
                 }`}
               >
-                {isUploading ? '⏳ Uploading...' : '📤 Upload'}
+                {isUploading ? (
+                  <span className="flex items-center gap-2">
+                    <svg className="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Uploading...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                    Upload
+                  </span>
+                )}
               </button>
             </div>
           </div>

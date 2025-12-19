@@ -369,7 +369,9 @@ export default function AdminUsers() {
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 flex items-center justify-center">
         <div className="text-center">
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 mb-6 shadow-2xl shadow-blue-500/50 animate-pulse">
-            <span className="text-3xl">👥</span>
+            <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
           </div>
           <h3 className="text-2xl font-bold text-white mb-4">Loading Users...</h3>
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-400 mx-auto"></div>
@@ -406,7 +408,9 @@ export default function AdminUsers() {
         <div className="container mx-auto px-4">
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 mb-6 shadow-2xl shadow-blue-500/50 animate-pulse">
-              <span className="text-3xl">👥</span>
+              <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
             </div>
             <h1 className="text-6xl font-extrabold mb-4 bg-gradient-to-r from-blue-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent animate-pulse">
               USER MANAGEMENT
@@ -424,7 +428,9 @@ export default function AdminUsers() {
             >
               <div className="absolute inset-0 bg-gradient-to-r from-green-600 to-green-700 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <span className="relative z-10 flex items-center">
-                <span className="mr-3 text-xl">➕</span>
+                <svg className="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                </svg>
                 TAMBAH PERSONEL BARU
               </span>
             </button>
@@ -439,7 +445,11 @@ export default function AdminUsers() {
             <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-blue-500/30 hover:border-blue-400 transition-all duration-300 hover:shadow-2xl hover:shadow-blue-500/20">
               <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative z-10 text-center">
-                <div className="text-4xl mb-2">👥</div>
+                <div className="flex justify-center mb-2">
+                  <svg className="w-12 h-12 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                  </svg>
+                </div>
                 <p className="text-4xl font-bold text-blue-400 mb-1 animate-pulse">{stats.total}</p>
                 <p className="text-blue-300 text-sm uppercase tracking-wider">Total Personnel</p>
               </div>
@@ -448,7 +458,11 @@ export default function AdminUsers() {
             <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-green-500/30 hover:border-green-400 transition-all duration-300 hover:shadow-2xl hover:shadow-green-500/20">
               <div className="absolute inset-0 bg-gradient-to-br from-green-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative z-10 text-center">
-                <div className="text-4xl mb-2">✅</div>
+                <div className="flex justify-center mb-2">
+                  <svg className="w-12 h-12 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
                 <p className="text-4xl font-bold text-green-400 mb-1 animate-pulse">{stats.active}</p>
                 <p className="text-green-300 text-sm uppercase tracking-wider">Active Users</p>
               </div>
@@ -457,7 +471,11 @@ export default function AdminUsers() {
             <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-yellow-500/30 hover:border-yellow-400 transition-all duration-300 hover:shadow-2xl hover:shadow-yellow-500/20">
               <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative z-10 text-center">
-                <div className="text-4xl mb-2">⏳</div>
+                <div className="flex justify-center mb-2">
+                  <svg className="w-12 h-12 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
                 <p className="text-4xl font-bold text-yellow-400 mb-1 animate-pulse">{users.filter(u => u.status === 'pending').length}</p>
                 <p className="text-yellow-300 text-sm uppercase tracking-wider">Pending Approval</p>
               </div>
@@ -466,7 +484,11 @@ export default function AdminUsers() {
             <div className="group relative bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-md p-6 rounded-2xl border border-purple-500/30 hover:border-purple-400 transition-all duration-300 hover:shadow-2xl hover:shadow-purple-500/20">
               <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative z-10 text-center">
-                <div className="text-4xl mb-2">👑</div>
+                <div className="flex justify-center mb-2">
+                  <svg className="w-12 h-12 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                </div>
                 <p className="text-4xl font-bold text-purple-400 mb-1 animate-pulse">{stats.admins}</p>
                 <p className="text-purple-300 text-sm uppercase tracking-wider">Administrators</p>
               </div>
@@ -478,13 +500,18 @@ export default function AdminUsers() {
             <div className="flex-1 max-w-2xl">
               <div className="relative group">
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl blur opacity-30 group-hover:opacity-50 transition-opacity duration-300"></div>
-                <input
-                  type="text"
-                  placeholder="🔍 Search personnel, email, rank, unit..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="relative w-full px-6 py-4 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-2xl text-white placeholder-blue-300 focus:outline-none focus:border-blue-400 focus:shadow-2xl focus:shadow-blue-500/20 transition-all duration-300"
-                />
+                <div className="relative flex items-center">
+                  <svg className="absolute left-6 w-5 h-5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <input
+                    type="text"
+                    placeholder="Search personnel, email, rank, unit..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="relative w-full pl-14 pr-6 py-4 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-2xl text-white placeholder-blue-300 focus:outline-none focus:border-blue-400 focus:shadow-2xl focus:shadow-blue-500/20 transition-all duration-300"
+                  />
+                </div>
               </div>
             </div>
             <div className="flex space-x-4">
@@ -495,10 +522,10 @@ export default function AdminUsers() {
                   onChange={(e) => setFilter(e.target.value)}
                   className="relative px-6 py-4 bg-gray-800/50 backdrop-blur-md border border-purple-500/30 rounded-xl text-white focus:outline-none focus:border-purple-400 focus:shadow-2xl focus:shadow-purple-500/20 transition-all duration-300"
                 >
-                  <option value="all" className="bg-gray-800">🎯 All Status</option>
-                  <option value="active" className="bg-gray-800">✅ Active</option>
-                  <option value="inactive" className="bg-gray-800">❌ Inactive</option>
-                  <option value="pending" className="bg-gray-800">⏳ Pending</option>
+                  <option value="all" className="bg-gray-800">All Status</option>
+                  <option value="active" className="bg-gray-800">Active</option>
+                  <option value="inactive" className="bg-gray-800">Inactive</option>
+                  <option value="pending" className="bg-gray-800">Pending</option>
                 </select>
               </div>
             </div>
@@ -535,7 +562,13 @@ export default function AdminUsers() {
                           ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/30' 
                           : 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg shadow-blue-500/30'
                       }`}>
-                        {u.role === 'admin' ? '👑' : '👤'}
+                        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          {u.role === 'admin' ? (
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                          ) : (
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                          )}
+                        </svg>
                       </div>
                       <div>
                         <h3 className="text-xl font-bold text-white mb-1 group-hover:text-blue-300 transition-colors duration-300">
@@ -543,8 +576,18 @@ export default function AdminUsers() {
                         </h3>
                         <p className="text-gray-300 text-sm mb-1">{u.email}</p>
                         <div className="flex items-center space-x-3 text-sm">
-                          <span className="text-blue-400">🎖️ {u.rank}</span>
-                          <span className="text-purple-400">🏢 {u.unit}</span>
+                          <span className="text-blue-400 flex items-center gap-1">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                            </svg>
+                            {u.rank}
+                          </span>
+                          <span className="text-purple-400 flex items-center gap-1">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                            {u.unit}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -552,13 +595,33 @@ export default function AdminUsers() {
                     {/* Stats */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 flex-1 lg:max-w-md">
                       <div className="text-center">
-                        <div className={`inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full border ${
+                        <div className={`inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-full border ${
                           u.status === 'active' ? 'bg-green-500/20 text-green-400 border-green-500/30' :
                           u.status === 'inactive' ? 'bg-red-500/20 text-red-400 border-red-500/30' :
                           'bg-yellow-500/20 text-yellow-400 border-yellow-500/30'
                         }`}>
-                          {u.status === 'active' ? '✅ ACTIVE' : 
-                           u.status === 'inactive' ? '❌ INACTIVE' : '⏳ PENDING'}
+                          {u.status === 'active' ? (
+                            <>
+                              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                              </svg>
+                              ACTIVE
+                            </>
+                          ) : u.status === 'inactive' ? (
+                            <>
+                              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                              </svg>
+                              INACTIVE
+                            </>
+                          ) : (
+                            <>
+                              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                              </svg>
+                              PENDING
+                            </>
+                          )}
                         </div>
                       </div>
                       <div className="text-center">
@@ -588,22 +651,27 @@ export default function AdminUsers() {
                           onChange={(e) => handleStatusChange(u.id, e.target.value as any)}
                           className="relative px-4 py-2 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-xl text-white text-sm focus:outline-none focus:border-blue-400 transition-all duration-300"
                         >
-                          <option value="active" className="bg-gray-800">✅ Active</option>
-                          <option value="inactive" className="bg-gray-800">❌ Inactive</option>
-                          <option value="pending" className="bg-gray-800">⏳ Pending</option>
+                          <option value="active" className="bg-gray-800">Active</option>
+                          <option value="inactive" className="bg-gray-800">Inactive</option>
+                          <option value="pending" className="bg-gray-800">Pending</option>
                         </select>
                       </div>
                       <button
                         onClick={() => handleEditUser(u)}
-                        className="group relative bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/30"
+                        className="group relative bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/30 inline-flex items-center gap-2"
                       >
-                        <span className="relative z-10">✏️ Edit</span>
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                        <span className="relative z-10">Edit</span>
                       </button>
                       <button
                         onClick={() => handleDeleteUser(u.id)}
                         className="group relative bg-gradient-to-r from-red-500 to-red-600 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-red-500/30"
                       >
-                        <span className="relative z-10">🗑️</span>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
                       </button>
                     </div>
                   </div>
@@ -617,7 +685,9 @@ export default function AdminUsers() {
               <div className="relative mx-auto w-32 h-32 mb-8">
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full animate-pulse opacity-30"></div>
                 <div className="relative z-10 flex items-center justify-center w-full h-full">
-                  <span className="text-6xl">👥</span>
+                  <svg className="w-20 h-20 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                  </svg>
                 </div>
               </div>
               <h3 className="text-2xl font-bold text-white mb-3">
@@ -632,16 +702,22 @@ export default function AdminUsers() {
               {users.length === 0 ? (
                 <button 
                   onClick={() => setShowAddUser(true)}
-                  className="px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-semibold hover:from-green-600 hover:to-green-700 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-green-500/30"
+                  className="px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-semibold hover:from-green-600 hover:to-green-700 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-green-500/30 inline-flex items-center gap-2"
                 >
-                  ➕ Tambah Personel Pertama
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  </svg>
+                  Tambah Personel Pertama
                 </button>
               ) : (
                 <button 
                   onClick={() => {setSearchTerm(''); setFilter('all')}}
-                  className="px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-xl font-semibold hover:from-blue-600 hover:to-purple-600 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/30"
+                  className="px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-xl font-semibold hover:from-blue-600 hover:to-purple-600 transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/30 inline-flex items-center gap-2"
                 >
-                  🔄 Reset Filters
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  Reset Filters
                 </button>
               )}
             </div>
@@ -659,7 +735,9 @@ export default function AdminUsers() {
             <div className="relative z-10">
               <div className="text-center mb-6">
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-green-500 to-green-600 mb-4 shadow-lg shadow-green-500/30">
-                  <span className="text-2xl">➕</span>
+                  <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  </svg>
                 </div>
                 <h3 className="text-2xl font-bold text-white mb-2">Tambah Personel Baru</h3>
                 <p className="text-gray-300">Input data personel TNI AU</p>
@@ -744,8 +822,8 @@ export default function AdminUsers() {
                         className="relative w-full px-4 py-3 bg-gray-800/50 backdrop-blur-md border border-blue-500/30 rounded-xl text-white focus:outline-none focus:border-blue-400 transition-all duration-300"
                         required
                       >
-                        <option value="user" className="bg-gray-800">👤 User</option>
-                        <option value="admin" className="bg-gray-800">👑 Admin</option>
+                        <option value="user" className="bg-gray-800">User</option>
+                        <option value="admin" className="bg-gray-800">Admin</option>
                       </select>
                     </div>
                   </div>

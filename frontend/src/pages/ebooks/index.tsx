@@ -137,7 +137,11 @@ export default function EBooks() {
         <MainHeader />
         <div className="pt-20 flex items-center justify-center min-h-screen">
           <div className="text-center bg-white/10 backdrop-blur-md p-8 rounded-3xl shadow-xl">
-            <div className="text-6xl mb-4">⚠️</div>
+            <div className="flex justify-center mb-4">
+              <svg className="w-24 h-24 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </div>
             <p className="text-red-200 mb-6 text-xl">{error}</p>
             <button 
               onClick={fetchEbooks} 
@@ -167,8 +171,11 @@ export default function EBooks() {
       <div className="pt-24 pb-16 relative z-10">
         <div className="container mx-auto px-4">
           <div className="text-center">
-            <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-yellow-400 via-yellow-300 to-purple-300 bg-clip-text text-transparent animate-fade-in-up">
-              📖 Perpustakaan Digital
+            <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-yellow-400 via-yellow-300 to-purple-300 bg-clip-text text-transparent animate-fade-in-up flex items-center justify-center gap-4">
+              <svg className="w-12 h-12 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+              Perpustakaan Digital
             </h1>
             <p className="text-xl text-purple-200 max-w-3xl mx-auto leading-relaxed">
               Koleksi lengkap e-book dan referensi keamanan siber untuk meningkatkan pengetahuan personel TNI AU
@@ -182,8 +189,11 @@ export default function EBooks() {
         <div className="bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl p-6 border border-white/20">
           <div className="grid md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-white mb-3">
-                🔍 Cari E-Book
+              <label className="block text-sm font-medium text-white mb-3 flex items-center gap-2">
+                <svg className="w-5 h-5 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                Cari E-Book
               </label>
               <input
                 type="text"
@@ -218,7 +228,11 @@ export default function EBooks() {
         {filteredEbooks.length === 0 ? (
           <div className="text-center py-20">
             <div className="bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl p-12 max-w-2xl mx-auto border border-white/20">
-              <div className="text-8xl mb-6">📚</div>
+              <div className="flex justify-center mb-6">
+                <svg className="w-32 h-32 text-purple-300 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+              </div>
               <h3 className="text-3xl font-bold mb-4 text-white">
                 {searchTerm || categoryFilter !== 'all' ? 'Tidak Ada E-Book Ditemukan' : 'E-Book Sedang Dipersiapkan'}
               </h3>
@@ -235,14 +249,20 @@ export default function EBooks() {
                       setSearchTerm('')
                       setCategoryFilter('all')
                     }}
-                    className="bg-gradient-to-r from-purple-500 to-purple-600 text-white px-8 py-3 rounded-xl font-semibold hover:from-purple-600 hover:to-purple-700 transition-all duration-300 transform hover:scale-105"
+                    className="bg-gradient-to-r from-purple-500 to-purple-600 text-white px-8 py-3 rounded-xl font-semibold hover:from-purple-600 hover:to-purple-700 transition-all duration-300 transform hover:scale-105 inline-flex items-center justify-center gap-2"
                   >
-                    🔄 Reset Filter
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Reset Filter
                   </button>
                 )}
                 <Link href="/courses" className="inline-block">
-                  <button className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-8 py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-blue-700 transition-all duration-300 transform hover:scale-105">
-                    📚 Lihat Kursus
+                  <button className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-8 py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-blue-700 transition-all duration-300 transform hover:scale-105 inline-flex items-center justify-center gap-2">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    Lihat Kursus
                   </button>
                 </Link>
               </div>

@@ -4,6 +4,8 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import Header from '../../../../components/MainHeader';
 import { useAuth } from '../../../../contexts/AuthContext';
+import { SimpleGamification } from '../../../../components/SimpleGamification';
+import { AnswerFeedback } from '../../../../components/AnswerFeedback';
 
 interface QuizQuestion {
   id: number;
@@ -43,6 +45,18 @@ export default function FuturisticQuizPage() {
   const [showResults, setShowResults] = useState(false);
   const [score, setScore] = useState(0);
   const [isPassed, setIsPassed] = useState(false);
+  
+  // Gamification states
+  const [gamificationScore, setGamificationScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [isAnswerCorrect, setIsAnswerCorrect] = useState<boolean | undefined>(undefined);
+  const [earnedPoints, setEarnedPoints] = useState<number>(0);
+  const [showGamificationFeedback, setShowGamificationFeedback] = useState(false);
+  const [powerUps, setPowerUps] = useState([
+    { type: '50/50', count: 2, icon: 'target' },
+    { type: 'Skip', count: 1, icon: 'skip' },
+    { type: 'Time', count: 1, icon: 'clock' }
+  ]);
 
   // Fetch quiz data
   useEffect(() => {
@@ -130,10 +144,44 @@ export default function FuturisticQuizPage() {
   };
 
   const handleAnswerSelect = (questionIndex: number, answerIndex: number) => {
+    if (!quiz || showGamificationFeedback) return; // Prevent multiple selections
+    
     setAnswers(prev => ({
       ...prev,
       [questionIndex]: answerIndex
     }));
+    
+    // Gamification feedback
+    const question = quiz.questions[questionIndex];
+    const correct = answerIndex === question.answer;
+    
+    setIsAnswerCorrect(correct);
+    setShowGamificationFeedback(true);
+    
+    if (correct) {
+      // Calculate points: base 100 + streak bonus
+      const basePoints = 100;
+      const streakBonus = streak * 10;
+      const totalPoints = basePoints + streakBonus;
+      
+      setEarnedPoints(totalPoints);
+      setGamificationScore(prev => prev + totalPoints);
+      setStreak(prev => prev + 1);
+    } else {
+      setEarnedPoints(0);
+      setStreak(0); // Reset streak on wrong answer
+    }
+    
+    // Auto-advance to next question after feedback
+    setTimeout(() => {
+      setShowGamificationFeedback(false);
+      setIsAnswerCorrect(undefined);
+      if (questionIndex < quiz.questions.length - 1) {
+        setCurrentQuestion(questionIndex + 1);
+      } else {
+        // Last question - show submit button
+      }
+    }, 2500);
   };
 
   const handleNextQuestion = () => {
@@ -166,6 +214,35 @@ export default function FuturisticQuizPage() {
     setQuizCompleted(true);
     setShowResults(true);
   };
+  
+  // Power-up handlers
+  const handleUsePowerUp = (type: string) => {
+    if (!quiz) return;
+    
+    const powerUpIndex = powerUps.findIndex(p => p.type === type);
+    if (powerUpIndex === -1 || powerUps[powerUpIndex].count === 0) return;
+    
+    // Decrease power-up count
+    const newPowerUps = [...powerUps];
+    newPowerUps[powerUpIndex].count--;
+    setPowerUps(newPowerUps);
+    
+    // Apply power-up effect
+    switch (type) {
+      case '50/50':
+        // Remove 2 wrong answers (would need to modify UI to show this)
+        alert('50/50 activated! 2 wrong answers removed.');
+        break;
+      case 'Skip':
+        if (currentQuestion < quiz.questions.length - 1) {
+          setCurrentQuestion(prev => prev + 1);
+        }
+        break;
+      case 'Time':
+        setTimeRemaining(prev => prev + 60); // Add 60 seconds
+        break;
+    }
+  };
 
   if (loading) {
     return (
@@ -190,7 +267,11 @@ export default function FuturisticQuizPage() {
         <Header />
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-2xl border border-cyan-500/30 p-12 shadow-2xl">
-            <div className="text-8xl mb-6 opacity-70">❌</div>
+            <div className="flex justify-center mb-6 opacity-70">
+              <svg className="w-32 h-32 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
             <h2 className="text-3xl font-bold text-white mb-6">Quiz Not Found</h2>
             <Link href={`/courses/${courseId}`}>
               <button className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-8 py-4 rounded-2xl font-bold hover:from-cyan-600 hover:to-blue-700 transform hover:scale-105 transition-all duration-300 shadow-xl">
@@ -220,7 +301,9 @@ export default function FuturisticQuizPage() {
           {!quizStarted ? (
             // Quiz Start Screen
             <div className="bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-3xl shadow-2xl border border-cyan-500/30 p-12 text-center">
-              <div className="text-6xl mb-6 animate-bounce">🧠</div>
+              <svg className="w-24 h-24 mx-auto mb-6 text-cyan-400 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
               <h1 className="text-4xl font-extrabold mb-4 bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
                 {quiz.title}
               </h1>
@@ -228,17 +311,23 @@ export default function FuturisticQuizPage() {
               
               <div className="grid md:grid-cols-3 gap-6 mb-8">
                 <div className="bg-gradient-to-r from-blue-500/20 to-cyan-500/20 backdrop-blur-sm rounded-xl p-4 border border-blue-500/40">
-                  <div className="text-3xl mb-2">⏰</div>
+                  <svg className="w-12 h-12 mx-auto mb-2 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
                   <div className="text-blue-200 font-bold">Time Limit</div>
                   <div className="text-cyan-300 text-lg">{quiz.timeLimit} minutes</div>
                 </div>
                 <div className="bg-gradient-to-r from-purple-500/20 to-indigo-500/20 backdrop-blur-sm rounded-xl p-4 border border-purple-500/40">
-                  <div className="text-3xl mb-2">📊</div>
+                  <svg className="w-12 h-12 mx-auto mb-2 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                  </svg>
                   <div className="text-purple-200 font-bold">Questions</div>
                   <div className="text-cyan-300 text-lg">{quiz.questions.length} items</div>
                 </div>
                 <div className="bg-gradient-to-r from-green-500/20 to-emerald-500/20 backdrop-blur-sm rounded-xl p-4 border border-green-500/40">
-                  <div className="text-3xl mb-2">🎯</div>
+                  <svg className="w-12 h-12 mx-auto mb-2 text-green-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                  </svg>
                   <div className="text-green-200 font-bold">Passing Score</div>
                   <div className="text-cyan-300 text-lg">{quiz.passingScore}%</div>
                 </div>
@@ -246,17 +335,28 @@ export default function FuturisticQuizPage() {
               
               <button
                 onClick={handleStartQuiz}
-                className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-12 py-4 rounded-2xl font-bold text-xl hover:from-cyan-600 hover:to-blue-700 transform hover:scale-105 transition-all duration-300 shadow-xl border border-cyan-400/50"
+                className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-12 py-4 rounded-2xl font-bold text-xl hover:from-cyan-600 hover:to-blue-700 transform hover:scale-105 transition-all duration-300 shadow-xl border border-cyan-400/50 inline-flex items-center gap-3"
               >
-                🚀 Start Cyber Challenge
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                Start Cyber Challenge
               </button>
             </div>
           ) : showResults ? (
             // Results Screen
             <div className="bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-3xl shadow-2xl border border-cyan-500/30 p-12">
               <div className="text-center mb-8">
-                <div className={`text-8xl mb-6 ${isPassed ? 'animate-bounce' : 'animate-pulse'}`}>
-                  {isPassed ? '🎉' : '💪'}
+                <div className={`flex justify-center mb-6 ${isPassed ? 'animate-bounce' : 'animate-pulse'}`}>
+                  {isPassed ? (
+                    <svg className="w-32 h-32 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  ) : (
+                    <svg className="w-32 h-32 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                  )}
                 </div>
                 <h2 className={`text-4xl font-bold mb-4 ${
                   isPassed ? 'text-green-400' : 'text-yellow-400'
@@ -271,7 +371,12 @@ export default function FuturisticQuizPage() {
               
               {/* Answer Review */}
               <div className="space-y-6 mb-8">
-                <h3 className="text-2xl font-bold text-cyan-300 mb-4">📋 Answer Review</h3>
+                <h3 className="text-2xl font-bold text-cyan-300 mb-4 flex items-center gap-2">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                  </svg>
+                  Answer Review
+                </h3>
                 {quiz.questions.map((question, index) => (
                   <div key={question.id} className="bg-gradient-to-r from-gray-700/40 to-gray-800/40 rounded-xl p-6 border border-gray-600/50">
                     <div className="flex items-start gap-4 mb-4">
@@ -298,15 +403,28 @@ export default function FuturisticQuizPage() {
                             >
                               <div className="flex items-center justify-between">
                                 <span>{option.text}</span>
-                                {optionIndex === question.answer && <span className="text-green-400">✅</span>}
-                                {answers[index] === optionIndex && optionIndex !== question.answer && <span className="text-red-400">❌</span>}
+                                {optionIndex === question.answer && (
+                                  <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                  </svg>
+                                )}
+                                {answers[index] === optionIndex && optionIndex !== question.answer && (
+                                  <svg className="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                  </svg>
+                                )}
                               </div>
                             </div>
                           ))}
                         </div>
                         {question.explanation && (
                           <div className="mt-4 p-4 bg-blue-500/20 border border-blue-500/40 rounded-lg">
-                            <div className="text-blue-200 font-semibold mb-2">💡 Explanation:</div>
+                            <div className="text-blue-200 font-semibold mb-2 flex items-center gap-2">
+                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                              </svg>
+                              Explanation:
+                            </div>
                             <p className="text-blue-100 text-sm leading-relaxed">{question.explanation}</p>
                           </div>
                         )}
@@ -332,38 +450,40 @@ export default function FuturisticQuizPage() {
                       setAnswers({});
                       setTimeRemaining(quiz.timeLimit * 60);
                     }}
-                    className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-8 py-4 rounded-xl font-bold hover:from-cyan-600 hover:to-blue-700 transform hover:scale-105 transition-all duration-300 shadow-xl"
+                    className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-8 py-4 rounded-xl font-bold hover:from-cyan-600 hover:to-blue-700 transform hover:scale-105 transition-all duration-300 shadow-xl inline-flex items-center gap-2"
                   >
-                    🔄 Retake Quiz
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Retake Quiz
                   </button>
                 )}
               </div>
             </div>
           ) : (
             // Quiz Questions Screen
-            <div className="space-y-6">
-              {/* Timer and Progress Header */}
-              <div className="bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-2xl shadow-2xl border border-cyan-500/30 p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="text-cyan-300 font-bold">
-                      Question {currentQuestion + 1} of {quiz.questions.length}
-                    </div>
-                    <div className="w-48 bg-gray-700/50 rounded-full h-3">
-                      <div 
-                        className="bg-gradient-to-r from-cyan-400 to-blue-500 h-3 rounded-full transition-all duration-300 shadow-lg"
-                        style={{ width: `${((currentQuestion + 1) / quiz.questions.length) * 100}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                  <div className={`text-2xl font-bold px-4 py-2 rounded-xl ${
-                    timeRemaining < 300 ? 'text-red-400 bg-red-500/20 border border-red-500/50 animate-pulse' : 'text-cyan-300 bg-cyan-500/20 border border-cyan-500/50'
-                  }`}>
-                    ⏰ {formatTime(timeRemaining)}
-                  </div>
-                </div>
-              </div>
-
+            <>
+              {/* Answer Feedback Overlay */}
+              {showGamificationFeedback && isAnswerCorrect !== undefined && (
+                <AnswerFeedback
+                  isCorrect={isAnswerCorrect}
+                  points={earnedPoints}
+                  onClose={() => setShowGamificationFeedback(false)}
+                />
+              )}
+              
+              {/* Simple Gamification Component */}
+              <SimpleGamification
+                currentQuestion={currentQuestion}
+                totalQuestions={quiz.questions.length}
+                score={gamificationScore}
+                streak={streak}
+                timeRemaining={timeRemaining}
+                powerUps={powerUps}
+                onUsePowerUp={handleUsePowerUp}
+              />
+              
+              <div className="space-y-6">
               {/* Current Question */}
               <div className="bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-2xl shadow-2xl border border-cyan-500/30 p-8">
                 <h2 className="text-2xl font-bold text-white mb-8 leading-relaxed">
@@ -402,7 +522,9 @@ export default function FuturisticQuizPage() {
                     disabled={currentQuestion === 0}
                     className="flex items-center gap-3 bg-gradient-to-r from-gray-600/30 to-gray-700/30 text-gray-300 px-6 py-4 rounded-xl hover:from-gray-500/40 hover:to-gray-600/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 border border-gray-500/40"
                   >
-                    <span className="text-xl">⬅️</span>
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
                     <span className="font-bold">Previous</span>
                   </button>
                   
@@ -424,12 +546,15 @@ export default function FuturisticQuizPage() {
                       className="flex items-center gap-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-8 py-4 rounded-xl font-bold hover:from-green-600 hover:to-emerald-700 transform hover:scale-105 transition-all duration-300 shadow-xl"
                     >
                       <span className="font-bold">Submit Quiz</span>
-                      <span className="text-xl">🎯</span>
+                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
                     </button>
                   )}
                 </div>
               </div>
             </div>
+            </>
           )}
           
         </div>

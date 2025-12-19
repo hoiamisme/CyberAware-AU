@@ -6,6 +6,8 @@ import Certificate from '../../../components/Certificate';
 import { useAuth } from '../../../contexts/AuthContext';
 import { getValidToken } from '../../../utils/tokenUtils';
 import { cleanMarkdownForDisplay } from '../../../utils/markdownCleaner';
+import { SimpleGamification } from '../../../components/SimpleGamification';
+import { AnswerFeedback } from '../../../components/AnswerFeedback';
 
 interface Course {
   id: number;
@@ -145,6 +147,26 @@ export default function CourseDetail() {
   const [quizDetailResults, setQuizDetailResults] = useState<any[] | null>(null);
   const studyStartTime = useRef<Date | null>(null);
   const { isAuthenticated, user } = useAuth();
+
+  // Gamification states
+  const [gamificationScore, setGamificationScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [isAnswerCorrect, setIsAnswerCorrect] = useState<boolean | undefined>(undefined);
+  const [earnedPoints, setEarnedPoints] = useState(0);
+  const [showGamificationFeedback, setShowGamificationFeedback] = useState(false);
+  const [powerUps, setPowerUps] = useState([
+    { type: '50/50', count: 2, icon: 'target' },
+    { type: 'Double Score', count: 1, icon: 'lightning' },
+    { type: 'Time', count: 1, icon: 'clock' }
+  ]);
+  const [disabledOptions, setDisabledOptions] = useState<number[]>([]); // Untuk 50/50
+  const [answerLocked, setAnswerLocked] = useState(false); // Lock answer setelah diklik
+  const [lastStreakMilestone, setLastStreakMilestone] = useState(0); // Track streak untuk reward
+  const [doubleScoreActive, setDoubleScoreActive] = useState(false); // Track jika double score aktif
+  const [wrongAnswers, setWrongAnswers] = useState<number[]>([]); // Track soal yang salah (index)
+  const [redemptionUsed, setRedemptionUsed] = useState(false); // Track apakah redemption sudah dipakai
+  const [showRedemption, setShowRedemption] = useState(false); // Show redemption modal
+  const [isRedemptionMode, setIsRedemptionMode] = useState(false); // Track jika sedang dalam mode redemption
 
   // Function to start study session
   const startStudySession = async () => {
@@ -322,6 +344,27 @@ export default function CourseDetail() {
         setCurrentQuizSession(quizData.sessionId);
         setAnswers(Array(quizData.questions.length).fill(null));
         setScore(0); // Reset score
+        
+        // Reset gamification states
+        setGamificationScore(0);
+        setStreak(0);
+        setIsAnswerCorrect(undefined);
+        setEarnedPoints(0);
+        setShowGamificationFeedback(false);
+        setPowerUps([
+          { type: '50/50', count: 2, icon: 'target' },
+          { type: 'Double Score', count: 1, icon: 'lightning' },
+          { type: 'Time', count: 2, icon: 'clock' }
+        ]);
+        setDisabledOptions([]);
+        setAnswerLocked(false);
+        setLastStreakMilestone(0);
+        setDoubleScoreActive(false);
+        setWrongAnswers([]);
+        setRedemptionUsed(false);
+        setShowRedemption(false);
+        setIsRedemptionMode(false);
+        
         setShowQuiz(true);
         setShowResult(false);
         setQuizStep(0);
@@ -352,6 +395,7 @@ export default function CourseDetail() {
     }
   };
 
+  // Function to handle answer selection with gamification
   // Function to submit randomized quiz
   const submitRandomizedQuiz = async () => {
     if (!currentQuizSession || !randomizedQuiz) return;
@@ -368,7 +412,9 @@ export default function CourseDetail() {
         },
         body: JSON.stringify({
           sessionId: currentQuizSession,
-          answers: answers
+          answers: answers,
+          gamificationScore: gamificationScore, // Kirim gamification score
+          maxStreak: Math.max(streak, lastStreakMilestone) // Kirim max streak
         })
       });
       
@@ -645,6 +691,43 @@ export default function CourseDetail() {
     }
   };
 
+  // Handle redemption - kembali ke soal yang salah
+  const handleRedemption = (wrongQuestionIndex: number) => {
+    setShowRedemption(false);
+    setRedemptionUsed(true);
+    setIsRedemptionMode(true); // Set mode redemption
+    setQuizStep(wrongQuestionIndex);
+    setAnswerLocked(false);
+    setDisabledOptions([]);
+    // Hapus jawaban sebelumnya untuk soal ini
+    const newAnswers = [...answers];
+    newAnswers[wrongQuestionIndex] = null;
+    setAnswers(newAnswers);
+    // Hapus dari wrongAnswers list
+    setWrongAnswers(prev => prev.filter(idx => idx !== wrongQuestionIndex));
+  };
+
+  // Skip redemption dan langsung selesai
+  const skipRedemption = () => {
+    setShowRedemption(false);
+    
+    // Calculate correct score first
+    let correctAnswers = 0;
+    
+    if (randomizedQuiz && currentQuizSession) {
+      // For randomized quiz, we'll get the score from API response
+      setShowResult(true);
+      submitRandomizedQuiz();
+    } else {
+      // For legacy quiz system
+      if (course?.quizzes) {
+        correctAnswers = answers.filter((ans, i) => ans === course.quizzes[i]?.answer).length;
+        setScore(correctAnswers);
+      }
+      setShowResult(true);
+    }
+  };
+
   const updateProgress = async (progress: number) => {
     if (!course) {
       console.error('No course available for progress update');
@@ -799,45 +882,162 @@ export default function CourseDetail() {
   }, [showQuiz, timer, showResult]);
 
   const handleAnswer = (idx: number) => {
+    // Jangan bisa ubah jawaban jika sudah locked
+    if (answerLocked) return;
+    
+    // Jangan bisa pilih opsi yang di-disable (50/50)
+    if (disabledOptions.includes(idx)) return;
+    
+    // Update the answer
     const newAnswers = [...answers];
     newAnswers[quizStep] = idx;
     setAnswers(newAnswers);
+    
+    // Lock answer setelah diklik
+    setAnswerLocked(true);
+    
+    // Check if answer is correct
+    const correctAnswer = randomizedQuiz 
+      ? randomizedQuiz.questions[quizStep]?.correctAnswerIndex 
+      : course?.quizzes?.[quizStep]?.answer;
+    
+    const isCorrect = idx === correctAnswer;
+    
+    // Calculate points with streak and speed bonus
+    let points = 0;
+    if (isCorrect) {
+      points = 100; // Base points
+      points += streak * 10; // Streak bonus: 10 points per streak
+      
+      // Speed bonus: 50 points if answered quickly
+      const totalTime = course?.level === 'Pemula' ? 300 : course?.level === 'Menengah' ? 240 : 180;
+      if (timer > totalTime * 0.8) {
+        points += 50;
+      }
+      
+      // Double score jika aktif
+      if (doubleScoreActive) {
+        points *= 2;
+        setDoubleScoreActive(false); // Reset setelah digunakan
+      }
+      
+      const newStreak = streak + 1;
+      setStreak(newStreak);
+      setGamificationScore(prev => prev + points);
+      
+      // Reward power-up setiap 3x streak dengan aturan berurutan
+      if (newStreak % 3 === 0 && newStreak > lastStreakMilestone) {
+        setLastStreakMilestone(newStreak);
+        
+        // Tentukan power-up berdasarkan streak ke berapa
+        const streakCount = Math.floor(newStreak / 3); // 1, 2, 3, 4, ...
+        let rewardType = '';
+        
+        if (streakCount % 3 === 1) {
+          // Streak ke-1 (3x), ke-4 (12x), dst → Double Score
+          rewardType = 'Double Score';
+        } else if (streakCount % 3 === 2) {
+          // Streak ke-2 (6x), ke-5 (15x), dst → 50/50
+          rewardType = '50/50';
+        } else {
+          // Streak ke-3 (9x), ke-6 (18x), dst → Time
+          rewardType = 'Time';
+        }
+        
+        setPowerUps(prev => prev.map(p => 
+          p.type === rewardType ? { ...p, count: p.count + 1 } : p
+        ));
+        
+        // Show notification
+        setTimeout(() => {
+          alert(`🎉 Streak ${newStreak}x! Kamu mendapat +1 ${rewardType} power-up!`);
+        }, 2200);
+      }
+    } else {
+      setStreak(0); // Reset streak on wrong answer
+      setLastStreakMilestone(0); // Reset milestone
+      
+      // Track wrong answer untuk redemption
+      if (!wrongAnswers.includes(quizStep)) {
+        setWrongAnswers(prev => [...prev, quizStep]);
+      }
+    }
+    
+    // Show feedback
+    setIsAnswerCorrect(isCorrect);
+    setEarnedPoints(points);
+    setShowGamificationFeedback(true);
+    
+    // Auto-hide feedback after 2 seconds
+    setTimeout(() => {
+      setShowGamificationFeedback(false);
+      
+      // Jika dalam redemption mode, langsung selesai
+      if (isRedemptionMode) {
+        setIsRedemptionMode(false);
+        
+        // Langsung submit dan tampilkan hasil
+        setTimeout(() => {
+          if (randomizedQuiz && currentQuizSession) {
+            setShowResult(true);
+            submitRandomizedQuiz();
+          } else if (course?.quizzes) {
+            const correctAnswers = answers.filter((ans, i) => ans === course.quizzes[i]?.answer).length;
+            setScore(correctAnswers);
+            setShowResult(true);
+          }
+        }, 500);
+      } else {
+        // Auto-advance to next question (mode normal)
+        setTimeout(() => {
+          nextQuestion();
+        }, 500);
+      }
+    }, 2000);
   };
 
   const nextQuestion = () => {
     const totalQuestions = randomizedQuiz ? randomizedQuiz.questions.length : (course?.quizzes?.length || 0);
     
+    // Reset lock dan disabled options untuk soal berikutnya
+    setAnswerLocked(false);
+    setDisabledOptions([]);
+    
     if (quizStep < totalQuestions - 1) {
       setQuizStep(quizStep + 1);
     } else {
-      // Calculate correct score first
-      let correctAnswers = 0;
-      
-      if (randomizedQuiz && currentQuizSession) {
-        // For randomized quiz, we'll get the score from API response
-        setShowResult(true);
-        submitRandomizedQuiz();
+      // Cek apakah ada jawaban salah dan redemption belum dipakai
+      if (wrongAnswers.length > 0 && !redemptionUsed) {
+        setShowRedemption(true);
       } else {
-        // For legacy quiz system, calculate score properly
-        if (course?.quizzes) {
-          correctAnswers = answers.filter((ans, i) => ans === course.quizzes[i]?.answer).length;
-          
-          // Set the calculated score before showing result
-          setScore(correctAnswers);
-          console.log('Quiz completion (legacy):', {
-            answers,
-            correctAnswers,
-            totalQuestions: course.quizzes.length,
-            quizData: course.quizzes.map((q, i) => ({
-              question: q.question,
-              userAnswer: answers[i],
-              correctAnswer: q.answer,
-              isCorrect: answers[i] === q.answer
-            }))
-          });
-        }
+        // Calculate correct score first
+        let correctAnswers = 0;
         
-        setShowResult(true);
+        if (randomizedQuiz && currentQuizSession) {
+          // For randomized quiz, we'll get the score from API response
+          setShowResult(true);
+          submitRandomizedQuiz();
+        } else {
+          // For legacy quiz system, calculate score properly
+          if (course?.quizzes) {
+            correctAnswers = answers.filter((ans, i) => ans === course.quizzes[i]?.answer).length;
+          
+            // Set the calculated score before showing result
+            setScore(correctAnswers);
+            console.log('Quiz completion (legacy):', {
+              answers,
+              correctAnswers,
+              totalQuestions: course.quizzes.length,
+              quizData: course.quizzes.map((q, i) => ({
+                question: q.question,
+                userAnswer: answers[i],
+                correctAnswer: q.answer,
+                isCorrect: answers[i] === q.answer
+              }))
+            });
+          }
+        
+          setShowResult(true);
         
         // Handle quiz completion for enrolled users
         if (course && isEnrolled) {
@@ -871,6 +1071,7 @@ export default function CourseDetail() {
             }
           })();
         }
+        }
       }
     }
   };
@@ -881,7 +1082,9 @@ export default function CourseDetail() {
         <Header />
         <div className="min-h-screen bg-gray-50 flex items-center justify-center">
           <div className="text-center">
-            <div className="text-6xl mb-4">📚</div>
+            <svg className="w-24 h-24 mx-auto mb-4 text-blue-500 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
             <h2 className="text-2xl font-bold mb-4">Loading...</h2>
           </div>
         </div>
@@ -948,16 +1151,28 @@ export default function CourseDetail() {
                     course.level === 'Menengah' ? 'bg-gradient-to-r from-yellow-500/30 to-orange-500/30 text-yellow-200 border border-yellow-500/50' :
                     'bg-gradient-to-r from-red-500/30 to-pink-500/30 text-red-200 border border-red-500/50'
                   }`}>
-                    📈 Level: {course.level}
+                    <svg className="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                    </svg>
+                    Level: {course.level}
                   </span>
                   <span className="bg-gradient-to-r from-blue-500/30 to-cyan-500/30 text-blue-200 px-6 py-3 rounded-2xl font-bold text-base border border-blue-500/50 shadow-lg transform hover:scale-105 transition-all duration-300">
-                    ⏱️ {course.duration}
+                    <svg className="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    {course.duration}
                   </span>
                   <span className="bg-gradient-to-r from-purple-500/30 to-indigo-500/30 text-purple-200 px-6 py-3 rounded-2xl font-bold text-base border border-purple-500/50 shadow-lg transform hover:scale-105 transition-all duration-300">
-                    📚 {course.chapters?.length || 0} Bab
+                    <svg className="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    {course.chapters?.length || 0} Bab
                   </span>
                   <span className="bg-gradient-to-r from-orange-500/30 to-red-500/30 text-orange-200 px-6 py-3 rounded-2xl font-bold text-base border border-orange-500/50 shadow-lg transform hover:scale-105 transition-all duration-300">
-                    📝 {course.quizzes?.length || 0} Quiz
+                    <svg className="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                    </svg>
+                    {course.quizzes?.length || 0} Quiz
                   </span>
                 </div>
               </div>
@@ -975,21 +1190,39 @@ export default function CourseDetail() {
             <div className="lg:col-span-1">
               <div className="bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-2xl border border-cyan-500/20 p-6 sticky top-4 shadow-xl">
                 <h3 className="text-2xl font-bold text-cyan-300 mb-6 flex items-center gap-3">
-                  📚 Daftar Materi
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                  </svg>
+                  Daftar Materi
                 </h3>       
                 
                 {/* Futuristic Course Stats */}
                 <div className="mb-6 p-4 bg-gradient-to-r from-purple-800/30 to-indigo-800/30 rounded-xl border border-purple-500/40">
                   <div className="flex justify-between mb-3 text-purple-200 text-base">
-                    <span className="flex items-center gap-2">🎯 Total Bab:</span>
+                    <span className="flex items-center gap-2">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                      </svg>
+                      Total Bab:
+                    </span>
                     <span className="font-bold text-cyan-300">{course.chapters?.length || 0}</span>
                   </div>
                   <div className="flex justify-between mb-3 text-purple-200 text-base">
-                    <span className="flex items-center gap-2">🧠 Quiz:</span>
+                    <span className="flex items-center gap-2">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                      </svg>
+                      Quiz:
+                    </span>
                     <span className="font-bold text-cyan-300">{course.quizzes?.length || 0} soal</span>
                   </div>
                   <div className="flex justify-between text-purple-200 text-base">
-                    <span className="flex items-center gap-2">⏰ Durasi:</span>
+                    <span className="flex items-center gap-2">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      Durasi:
+                    </span>
                     <span className="font-bold text-cyan-300">{course.duration}</span>
                   </div>
                 </div>
@@ -1024,13 +1257,19 @@ export default function CourseDetail() {
                                 </span>
                                 <div className="flex items-center gap-2">
                                   {!canAccess && (
-                                    <span className="bg-yellow-500/80 text-yellow-900 px-2 py-1 rounded-lg text-xs font-bold">
-                                      🔒 Terkunci
+                                    <span className="bg-yellow-500/80 text-yellow-900 px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1">
+                                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                      </svg>
+                                      Terkunci
                                     </span>
                                   )}
                                   {canAccess && activeChapter === chapter.id && (
-                                    <span className="bg-cyan-500/80 text-cyan-900 px-2 py-1 rounded-lg text-xs font-bold">
-                                      ✨ Aktif
+                                    <span className="bg-cyan-500/80 text-cyan-900 px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1">
+                                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                                      </svg>
+                                      Aktif
                                     </span>
                                   )}
                                 </div>
@@ -1046,7 +1285,9 @@ export default function CourseDetail() {
                       })
                   ) : (
                     <div className="text-center text-gray-400 py-8">
-                      <div className="text-6xl mb-4 opacity-50">📭</div>
+                      <svg className="w-24 h-24 mx-auto mb-4 opacity-50 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                      </svg>
                       <p className="text-lg font-semibold">Materi belum tersedia</p>
                     </div>
                   )}
@@ -1056,7 +1297,10 @@ export default function CourseDetail() {
                 {isAuthenticated && isEnrolled && (
                   <div className="mb-6 p-4 bg-gradient-to-r from-green-800/30 to-emerald-800/30 rounded-xl border border-green-500/40">
                     <div className="text-base font-bold text-green-200 mb-3 flex items-center gap-2">
-                      🎯 Progress Pembelajaran
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                      </svg>
+                      Progress Pembelajaran
                     </div>
                     <div className="w-full bg-gray-700/50 rounded-full h-4 mb-2 shadow-inner">
                       <div 
@@ -1077,7 +1321,10 @@ export default function CourseDetail() {
                     {quizStatus && quizStatus.hasEverAttempted && !quizStatus.isPerfectScore && (
                       <div className="mb-4 p-4 bg-gradient-to-r from-blue-800/30 to-indigo-800/30 rounded-xl border border-blue-500/40">
                         <div className="text-sm font-bold text-blue-200 mb-2 flex items-center gap-2">
-                          📊 Status Quiz Terakhir
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                          </svg>
+                          Status Quiz Terakhir
                         </div>
                         <div className="text-blue-300 text-sm">
                           Skor: {quizStatus.lastAttemptScore}/{quizStatus.totalQuestions} 
@@ -1095,7 +1342,9 @@ export default function CourseDetail() {
                     {quizStatus && !quizStatus.canAttemptQuiz && cooldownTimer > 0 && (
                       <div className="mb-4 p-4 bg-gradient-to-r from-red-800/30 to-pink-800/30 rounded-xl border border-red-500/40">
                         <div className="text-center">
-                          <div className="text-3xl mb-2">⏰</div>
+                          <svg className="w-12 h-12 mx-auto mb-2 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
                           <div className="text-red-200 font-bold text-lg mb-1">Quiz Cooldown</div>
                           <div className="text-red-300 text-sm mb-2">Waktu tunggu untuk mengulang quiz</div>
                           <div className="text-2xl font-bold text-red-100">
@@ -1135,22 +1384,30 @@ export default function CourseDetail() {
                     >
                       {!canAccessQuiz() ? (
                         <div className="flex items-center justify-center gap-3">
-                          <span className="text-3xl">🔒</span>
+                          <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                          </svg>
                           <span>Quiz Terkunci</span>
                         </div>
                       ) : cooldownTimer > 0 ? (
                         <div className="flex items-center justify-center gap-3">
-                          <span className="text-3xl">⏰</span>
+                          <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
                           <span>Cooldown {Math.floor(cooldownTimer / 60)}:{(cooldownTimer % 60).toString().padStart(2, '0')}</span>
                         </div>
                       ) : quizStatus && !quizStatus.canAttemptQuiz ? (
                         <div className="flex items-center justify-center gap-3">
-                          <span className="text-3xl">⏰</span>
+                          <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
                           <span>Quiz Tidak Tersedia</span>
                         </div>
                       ) : (
                         <div className="flex items-center justify-center gap-3">
-                          <span className="text-3xl">🎯</span>
+                          <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                          </svg>
                           <span>{quizStatus && quizStatus.hasEverAttempted ? 'Ulangi Quiz' : 'Mulai Quiz Final'}</span>
                         </div>
                       )}
@@ -1166,9 +1423,11 @@ export default function CourseDetail() {
               {(!isAuthenticated || !isEnrolled) && (
                 <div className="bg-gradient-to-br from-yellow-800/40 to-orange-800/40 backdrop-blur-md border border-yellow-500/50 rounded-2xl p-8 mb-8 shadow-xl">
                   <div className="flex items-center mb-4">
-                    <span className="text-4xl mr-4 animate-pulse">🔒</span>
+                    <svg className="w-12 h-12 mr-4 text-yellow-300 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
                     <h3 className="text-2xl font-bold text-yellow-200">
-                      {!isAuthenticated ? '⚡ Login Diperlukan' : '🚀 Akses Premium Terbatas'}
+                      {!isAuthenticated ? 'Login Diperlukan' : 'Akses Premium Terbatas'}
                     </h3>
                   </div>
                   <p className="text-yellow-100 mb-6 text-lg leading-relaxed">
@@ -1183,15 +1442,20 @@ export default function CourseDetail() {
                       className="bg-gradient-to-r from-blue-500 to-cyan-600 text-white px-8 py-4 rounded-2xl font-bold hover:from-blue-600 hover:to-cyan-700 transform hover:scale-105 transition-all duration-300 shadow-xl border border-blue-400/50"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="text-2xl">🎯</span>
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                        </svg>
                         <span>Daftar Kursus Premium</span>
                       </div>
                     </button>
                   )}
                   {!isAuthenticated && (
                     <Link href="/login">
-                      <button className="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
-                        🔑 Login Sekarang
+                      <button className="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center gap-2">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                        </svg>
+                        Login Sekarang
                       </button>
                     </Link>
                   )}
@@ -1216,7 +1480,9 @@ export default function CourseDetail() {
                   {activeChapterData.videoUrl && isValidVideoUrl(activeChapterData.videoUrl) && (
                     <div className="mb-8">
                       <h3 className="text-2xl font-bold text-cyan-300 mb-4 flex items-center gap-3">
-                        <span className="text-3xl">🎥</span>
+                        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
                         Video Pembelajaran
                       </h3>
                       <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-cyan-500/30 bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-sm">
@@ -1237,8 +1503,11 @@ export default function CourseDetail() {
                         
                         {/* Video info overlay */}
                         <div className="absolute bottom-4 left-4 right-4 bg-black/60 backdrop-blur-sm rounded-lg p-3 border border-cyan-500/30">
-                          <p className="text-cyan-200 text-sm font-medium">
-                            📱 Tips: Gunakan fullscreen untuk pengalaman terbaik
+                          <p className="text-cyan-200 text-sm font-medium flex items-center gap-2">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Tips: Gunakan fullscreen untuk pengalaman terbaik
                           </p>
                         </div>
                       </div>
@@ -1249,7 +1518,9 @@ export default function CourseDetail() {
                   {activeChapterData.videoUrl && !isValidVideoUrl(activeChapterData.videoUrl) && (
                     <div className="mb-8 p-4 bg-yellow-800/20 border border-yellow-500/30 rounded-xl">
                       <div className="flex items-center gap-3">
-                        <span className="text-2xl">⚠️</span>
+                        <svg className="w-6 h-6 text-yellow-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
                         <div>
                           <h4 className="text-yellow-300 font-semibold">Video Tidak Tersedia</h4>
                           <p className="text-yellow-200 text-sm">Format video tidak didukung atau URL tidak valid</p>
@@ -1261,7 +1532,9 @@ export default function CourseDetail() {
                   {/* Futuristic Chapter Content */}
                   <div className="mb-8">
                     <h3 className="text-2xl font-bold text-cyan-300 mb-6 flex items-center gap-3">
-                      <span className="text-3xl">📖</span>
+                      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                      </svg>
                       Materi Pembelajaran
                     </h3>
                     <div className="bg-gradient-to-br from-gray-700/40 to-gray-800/40 rounded-xl p-8 border border-gray-600/50">
@@ -1280,7 +1553,9 @@ export default function CourseDetail() {
                       return (
                         <div className="mb-8 p-8 bg-gradient-to-r from-green-800/40 to-emerald-800/40 border border-green-500/50 rounded-2xl backdrop-blur-sm">
                           <div className="flex items-center gap-4">
-                            <span className="text-5xl animate-bounce">🎉</span>
+                            <svg className="w-16 h-16 text-green-300 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
                             <div>
                               <h4 className="text-2xl font-bold text-green-200 mb-2">Selamat! Mission Complete!</h4>
                               <p className="text-green-300 text-xl">Saatnya test your skills dengan quiz premium</p>
@@ -1398,7 +1673,7 @@ export default function CourseDetail() {
 
               {/* Futuristic Quiz Section with Focus Mode */}
               {showQuiz && !showResult && course.quizzes && course.quizzes.length > 0 && (
-                <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center"
+                <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-2"
                      style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}
                      onContextMenu={(e) => e.preventDefault()}
                      onCopy={(e) => e.preventDefault()}
@@ -1413,37 +1688,114 @@ export default function CourseDetail() {
                          e.preventDefault();
                        }
                      }}>
-                  <div className="max-w-4xl w-full mx-4 bg-gradient-to-br from-gray-900/90 via-blue-900/80 to-purple-900/90 backdrop-blur-2xl border border-cyan-500/30 rounded-3xl p-8 shadow-2xl">
+                  <div className="max-w-4xl w-full mx-2 bg-gradient-to-br from-gray-900/90 via-blue-900/80 to-purple-900/90 backdrop-blur-2xl border border-cyan-500/30 rounded-2xl p-4 shadow-2xl max-h-[95vh] overflow-y-auto">
+                    
+                    {/* Answer Feedback Overlay */}
+                    {showGamificationFeedback && isAnswerCorrect !== undefined && (
+                      <AnswerFeedback
+                        isCorrect={isAnswerCorrect}
+                        points={earnedPoints}
+                        onClose={() => setShowGamificationFeedback(false)}
+                      />
+                    )}
+                    
+                    {/* Gamification Component */}
+                    <div className="mb-3">
+                      <SimpleGamification
+                        currentQuestion={quizStep}
+                        totalQuestions={randomizedQuiz ? randomizedQuiz.questions.length : course.quizzes.length}
+                        score={gamificationScore}
+                        streak={streak}
+                        timeRemaining={timer}
+                        powerUps={powerUps}
+                        doubleScoreActive={doubleScoreActive}
+                        onUsePowerUp={(type) => {
+                          const powerUpIndex = powerUps.findIndex(p => p.type === type);
+                          if (powerUpIndex !== -1 && powerUps[powerUpIndex].count > 0) {
+                            const newPowerUps = [...powerUps];
+                            newPowerUps[powerUpIndex].count--;
+                            setPowerUps(newPowerUps);
+                            
+                            if (type === 'Time') {
+                              setTimer(prev => prev + 60);
+                              alert('⏱️ +60 detik ditambahkan!');
+                            } else if (type === 'Double Score') {
+                              setDoubleScoreActive(true);
+                              alert('⚡ Double Score aktif! Jawaban benar berikutnya akan mendapat 2x poin!');
+                            } else if (type === '50/50') {
+                              // Get correct answer
+                              const correctAnswer = randomizedQuiz 
+                                ? randomizedQuiz.questions[quizStep]?.correctAnswerIndex 
+                                : course?.quizzes?.[quizStep]?.answer;
+                              
+                              // Get all options
+                              const allOptions = randomizedQuiz 
+                                ? randomizedQuiz.questions[quizStep]?.options 
+                                : course?.quizzes?.[quizStep]?.options;
+                              
+                              if (correctAnswer !== undefined && allOptions) {
+                                // Get indices of wrong answers
+                                const wrongIndices = allOptions
+                                  .map((_, idx) => idx)
+                                  .filter(idx => idx !== correctAnswer);
+                                
+                                // Randomly select 2 wrong answers to disable
+                                const shuffled = wrongIndices.sort(() => Math.random() - 0.5);
+                                const toDisable = shuffled.slice(0, 2);
+                                
+                                setDisabledOptions(toDisable);
+                                alert('🎯 50/50: 2 jawaban salah telah dihilangkan!');
+                              }
+                            }
+                          }
+                        }}
+                      />
+                    </div>
+                    
                     {/* Futuristic Header */}
-                    <div className="mb-8 text-center relative">
-                      <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-purple-500/20 rounded-2xl blur-xl"></div>
-                      <div className="relative bg-gradient-to-r from-gray-800/50 to-gray-900/50 backdrop-blur-sm rounded-2xl p-6 border border-cyan-500/40">
-                        <div className="flex justify-between items-center mb-4">
-                          <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full flex items-center justify-center">
-                              <span className="text-2xl animate-pulse">🧠</span>
+                    <div className="mb-4 text-center relative">
+                      {/* Redemption Mode Banner */}
+                      {isRedemptionMode && (
+                        <div className="mb-2 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-lg p-2 border border-yellow-300 animate-pulse">
+                          <div className="flex items-center justify-center gap-2">
+                            <span className="text-xl">🔄</span>
+                            <span className="text-white font-bold text-sm">MODE REDEMPTION</span>
+                            <span className="text-xl">🔄</span>
+                          </div>
+                          <p className="text-white text-xs mt-1">
+                            Kesempatan terakhir! Jawab dengan benar untuk memperbaiki skor.
+                          </p>
+                        </div>
+                      )}
+                      
+                      <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/20 to-purple-500/20 rounded-xl blur-xl"></div>
+                      <div className="relative bg-gradient-to-r from-gray-800/50 to-gray-900/50 backdrop-blur-sm rounded-xl p-3 border border-cyan-500/40">
+                        <div className="flex justify-between items-center mb-2">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full flex items-center justify-center">
+                              <span className="text-lg animate-pulse">🧠</span>
                             </div>
                             <div>
-                              <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400">
+                              <h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400">
                                 CYBER QUIZ CHALLENGE
                               </h2>
-                              <div className="text-cyan-300 text-lg">{course.title}</div>
+                              <div className="text-cyan-300 text-xs">{course.title}</div>
                             </div>
                           </div>
                           <div className="flex flex-col items-end">
-                            <div className={`text-2xl font-bold flex items-center gap-2 ${timer <= 10 ? 'text-red-400 animate-pulse' : 'text-cyan-400'}`}>
-                              <span className="text-xl">⏱️</span>
+                            <div className={`text-lg font-bold flex items-center gap-1 ${timer <= 10 ? 'text-red-400 animate-pulse' : 'text-cyan-400'}`}>
+                              <span className="text-sm">⏱️</span>
                               {timer}s
                             </div>
                             {timer <= 10 && (
-                              <div className="text-red-300 text-sm animate-bounce">WAKTU HAMPIR HABIS!</div>
+                              <div className="text-red-300 text-xs animate-bounce">WAKTU HAMPIR HABIS!</div>
                             )}
                           </div>
                         </div>
                         
                         {/* Progress Indicator */}
-                        <div className="flex items-center gap-4">
-                          <div className="flex-1 bg-gray-700/50 rounded-full h-3 overflow-hidden">
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 bg-gray-700/50 rounded-full h-2 overflow-hidden">
                             <div 
                               className="h-full bg-gradient-to-r from-cyan-500 to-purple-500 transition-all duration-500 relative"
                               style={{ width: `${((quizStep + 1) / (randomizedQuiz ? randomizedQuiz.questions.length : course.quizzes.length)) * 100}%` }}
@@ -1451,7 +1803,7 @@ export default function CourseDetail() {
                               <div className="absolute inset-0 bg-white/30 animate-pulse"></div>
                             </div>
                           </div>
-                          <div className="px-4 py-2 bg-gradient-to-r from-purple-500/30 to-cyan-500/30 text-cyan-200 rounded-xl font-bold text-sm border border-cyan-500/40">
+                          <div className="px-2 py-1 bg-gradient-to-r from-purple-500/30 to-cyan-500/30 text-cyan-200 rounded-lg font-bold text-xs border border-cyan-500/40">
                             {quizStep + 1} / {randomizedQuiz ? randomizedQuiz.questions.length : course.quizzes.length}
                           </div>
                         </div>
@@ -1459,68 +1811,83 @@ export default function CourseDetail() {
                     </div>
 
                     {/* Question Section */}
-                    <div className="mb-8">
-                      <div className="bg-gradient-to-br from-gray-800/80 via-blue-900/60 to-purple-900/80 backdrop-blur-sm rounded-2xl p-8 border border-cyan-500/30 relative overflow-hidden"
+                    <div className="mb-4">
+                      <div className="bg-gradient-to-br from-gray-800/80 via-blue-900/60 to-purple-900/80 backdrop-blur-sm rounded-xl p-4 border border-cyan-500/30 relative overflow-hidden"
                            style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
                         {/* Animated Background Elements */}
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-cyan-500/10 to-transparent rounded-full blur-2xl animate-pulse"></div>
-                        <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-purple-500/10 to-transparent rounded-full blur-xl animate-pulse delay-1000"></div>
+                        <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-cyan-500/10 to-transparent rounded-full blur-xl animate-pulse"></div>
+                        <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-tr from-purple-500/10 to-transparent rounded-full blur-lg animate-pulse delay-1000"></div>
                         
                         <div className="relative">
-                          <div className="flex items-center gap-3 mb-6">
-                            <div className="w-8 h-8 bg-gradient-to-r from-orange-400 to-red-500 rounded-lg flex items-center justify-center">
-                              <span className="text-white font-bold text-sm">Q</span>
+                          <div className="flex items-center gap-2 mb-3">
+                            <div className="w-6 h-6 bg-gradient-to-r from-orange-400 to-red-500 rounded flex items-center justify-center">
+                              <span className="text-white font-bold text-xs">Q</span>
                             </div>
-                            <div className="text-orange-300 font-semibold">PERTANYAAN SISTEM</div>
+                            <div className="text-orange-300 font-semibold text-sm">PERTANYAAN SISTEM</div>
                           </div>
                           
-                          <h3 className="text-2xl font-bold text-white leading-relaxed mb-6"
+                          <h3 className="text-lg font-bold text-white leading-relaxed mb-4"
                               style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
                             {randomizedQuiz ? randomizedQuiz.questions[quizStep]?.question : course.quizzes[quizStep]?.question}
                           </h3>
                           
                           {/* Answer Options */}
-                          <div className="space-y-4">
-                            {(randomizedQuiz ? randomizedQuiz.questions[quizStep]?.options : course.quizzes[quizStep]?.options)?.map((option: any, idx: number) => (
+                          <div className="space-y-2">
+                            {(randomizedQuiz ? randomizedQuiz.questions[quizStep]?.options : course.quizzes[quizStep]?.options)?.map((option: any, idx: number) => {
+                              const isDisabled = disabledOptions.includes(idx);
+                              const isSelected = answers[quizStep] === idx;
+                              
+                              return (
                               <button
                                 key={randomizedQuiz ? option.id : idx}
-                                className={`group w-full text-left p-6 rounded-2xl border-2 transition-all duration-300 transform hover:scale-[1.02] relative overflow-hidden ${
-                                  answers[quizStep] === idx
-                                    ? 'border-cyan-400 bg-gradient-to-r from-cyan-500/20 to-blue-500/20 shadow-lg shadow-cyan-500/25' 
-                                    : 'border-gray-600/50 bg-gradient-to-r from-gray-800/40 to-gray-700/40 hover:border-cyan-500/50 hover:shadow-lg hover:shadow-cyan-500/10'
+                                className={`group w-full text-left p-3 rounded-xl border transition-all duration-300 transform relative overflow-hidden ${
+                                  isDisabled 
+                                    ? 'opacity-30 cursor-not-allowed border-red-500/50 bg-red-900/20' 
+                                    : isSelected
+                                      ? 'border-cyan-400 bg-gradient-to-r from-cyan-500/20 to-blue-500/20 shadow-lg shadow-cyan-500/25' 
+                                      : 'border-gray-600/50 bg-gradient-to-r from-gray-800/40 to-gray-700/40 hover:border-cyan-500/50 hover:shadow-lg hover:shadow-cyan-500/10 hover:scale-[1.02]'
                                 }`}
                                 onClick={() => handleAnswer(idx)}
+                                disabled={isDisabled}
                                 style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}
                               >
                                 {/* Animated Background */}
                                 <div className={`absolute inset-0 bg-gradient-to-r transition-opacity duration-300 ${
-                                  answers[quizStep] === idx
+                                  isSelected
                                     ? 'from-cyan-500/10 to-blue-500/10 opacity-100'
                                     : 'from-gray-500/5 to-gray-400/5 opacity-0 group-hover:opacity-100'
                                 }`}></div>
                                 
-                                <div className="relative flex items-center gap-4">
-                                  <div className={`w-10 h-10 rounded-full border-2 flex items-center justify-center font-bold transition-all duration-300 ${
-                                    answers[quizStep] === idx
+                                {/* X mark for disabled options */}
+                                {isDisabled && (
+                                  <div className="absolute inset-0 flex items-center justify-center">
+                                    <span className="text-4xl text-red-500 font-bold opacity-50">✗</span>
+                                  </div>
+                                )}
+                                
+                                <div className="relative flex items-center gap-2">
+                                  <div className={`w-7 h-7 rounded-full border flex items-center justify-center font-bold text-sm transition-all duration-300 ${
+                                    isSelected
                                       ? 'border-cyan-400 bg-cyan-400 text-black'
                                       : 'border-gray-500 text-gray-400 group-hover:border-cyan-400 group-hover:text-cyan-400'
                                   }`}>
                                     {String.fromCharCode(65 + idx)}
                                   </div>
-                                  <div className={`flex-1 font-semibold transition-colors duration-300 ${
-                                    answers[quizStep] === idx 
+                                  <div className={`flex-1 font-semibold text-sm transition-colors duration-300 ${
+                                    isSelected 
                                       ? 'text-cyan-100' 
                                       : 'text-gray-300 group-hover:text-white'
                                   }`}
                                        style={{ userSelect: 'none', WebkitUserSelect: 'none', msUserSelect: 'none' }}>
                                     {option.text}
                                   </div>
-                                  {answers[quizStep] === idx && (
-                                    <div className="text-cyan-400 text-xl animate-pulse">✓</div>
+                                  {isSelected && (
+                                    <div className="text-cyan-400 text-lg animate-pulse">✓</div>
                                   )}
                                 </div>
                               </button>
-                            ))}
+                              );
+                            })}
                           </div>
                         </div>
                       </div>
@@ -1529,16 +1896,16 @@ export default function CourseDetail() {
                     {/* Action Button */}
                     <div className="text-center">
                       <button
-                        className="group px-8 py-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold rounded-2xl transform transition-all duration-300 hover:scale-105 shadow-xl hover:shadow-cyan-500/50 border border-cyan-400/50"
+                        className="group px-6 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold rounded-xl transform transition-all duration-300 hover:scale-105 shadow-xl hover:shadow-cyan-500/50 border border-cyan-400/50 text-sm"
                         onClick={nextQuestion}
                         disabled={answers[quizStep] === null}
                       >
-                        <div className="flex items-center gap-3">
-                          <span className="group-hover:animate-bounce">🚀</span>
+                        <div className="flex items-center gap-2">
+                          <span className="group-hover:animate-bounce text-base">🚀</span>
                           <span>
                             {quizStep < (randomizedQuiz ? randomizedQuiz.questions.length : course.quizzes.length) - 1 ? 'LANJUT KE SOAL BERIKUTNYA' : 'SELESAI & LIHAT HASIL'}
                           </span>
-                          <span className="text-xl group-hover:translate-x-1 transition-transform">→</span>
+                          <span className="text-base group-hover:translate-x-1 transition-transform">→</span>
                         </div>
                       </button>
                       
@@ -1547,6 +1914,73 @@ export default function CourseDetail() {
                           Pilih jawaban terlebih dahulu untuk melanjutkan
                         </div>
                       )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Redemption Modal */}
+              {showRedemption && wrongAnswers.length > 0 && (
+                <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-4">
+                  <div className="max-w-2xl w-full bg-gradient-to-br from-purple-900/90 via-blue-900/80 to-indigo-900/90 backdrop-blur-2xl border border-yellow-500/50 rounded-3xl shadow-2xl p-8">
+                    <div className="text-center mb-6">
+                      <div className="text-6xl mb-4 animate-bounce">🔄</div>
+                      <h2 className="text-3xl font-bold text-yellow-400 mb-2">REDEMPTION TERSEDIA!</h2>
+                      <p className="text-gray-300 text-lg">
+                        Kamu punya 1 kesempatan untuk memperbaiki jawaban yang salah
+                      </p>
+                    </div>
+                    
+                    <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 mb-6">
+                      <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                        <span>📝</span>
+                        Pilih soal yang ingin diperbaiki:
+                      </h3>
+                      
+                      <div className="space-y-3 max-h-64 overflow-y-auto">
+                        {wrongAnswers.map((wrongIdx) => {
+                          const question = randomizedQuiz 
+                            ? randomizedQuiz.questions[wrongIdx]
+                            : course?.quizzes?.[wrongIdx];
+                          
+                          return (
+                            <button
+                              key={wrongIdx}
+                              onClick={() => handleRedemption(wrongIdx)}
+                              className="w-full text-left p-4 bg-gradient-to-r from-red-500/20 to-orange-500/20 hover:from-red-500/30 hover:to-orange-500/30 border border-red-500/40 hover:border-red-400 rounded-xl transition-all duration-300 transform hover:scale-[1.02]"
+                            >
+                              <div className="flex items-start gap-3">
+                                <div className="bg-red-500 text-white w-8 h-8 rounded-lg flex items-center justify-center font-bold flex-shrink-0">
+                                  {wrongIdx + 1}
+                                </div>
+                                <div className="flex-1">
+                                  <div className="text-white font-semibold mb-1">
+                                    {question?.question?.substring(0, 100)}
+                                    {question?.question && question.question.length > 100 ? '...' : ''}
+                                  </div>
+                                  <div className="text-red-300 text-sm flex items-center gap-2">
+                                    <span>❌</span>
+                                    Jawaban Salah
+                                  </div>
+                                </div>
+                                <div className="text-yellow-400 text-2xl">→</div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    
+                    <div className="text-center">
+                      <button
+                        onClick={skipRedemption}
+                        className="bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-700 hover:to-gray-800 text-white px-8 py-4 rounded-xl font-bold transition-all duration-300 transform hover:scale-105"
+                      >
+                        Skip & Lihat Hasil
+                      </button>
+                      <p className="text-gray-400 text-sm mt-3">
+                        Atau pilih soal di atas untuk menggunakan redemption
+                      </p>
                     </div>
                   </div>
                 </div>

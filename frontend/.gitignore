@@ -1,6 +1,50 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.js
+
+# Testing
+/coverage
+
+# Next.js
+/.next/
+/out/
+
+# Production
+/build
+
+# Misc
+.DS_Store
+*.pem
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local env files
+.env
+.env*.local
+
+# Vercel
+.vercel
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
 # Logs directory
 logs/
-
-# Keep the directory but ignore log files
 logs/*
 !logs/.gitkeep
+
+# Database
+*.db
+*.db-journal
+prisma/*.db
+
+# Uploads
+/public/uploads/
+
+# Temp files
+temp/

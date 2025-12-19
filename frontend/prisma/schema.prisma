@@ -143,6 +143,8 @@ model QuizAttempt {
   attemptedAt  DateTime @default(now())
   cooldownUntil DateTime? // When user can retry quiz again
   sessionId    String?  // Reference to quiz session for randomization
+  pointsEarned Int      @default(0) // Gamification points earned
+  correctStreak Int     @default(0) // Max correct streak achieved
   user         User     @relation(fields: [userId], references: [id])
   course       Course   @relation(fields: [courseId], references: [id])
 }

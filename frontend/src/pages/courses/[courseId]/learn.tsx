@@ -4,6 +4,8 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import Header from '../../../components/MainHeader';
 import { useAuth } from '../../../contexts/AuthContext';
+import { SimpleGamification } from '../../../components/SimpleGamification';
+import { AnswerFeedback } from '../../../components/AnswerFeedback';
 
 interface Course {
   id: number;
@@ -62,6 +64,20 @@ export default function CourseLearn() {
   const [quizResults, setQuizResults] = useState<{ [key: number]: boolean }>({});
   const [showQuizResult, setShowQuizResult] = useState(false);
 
+  // Gamification states
+  const [gamificationScore, setGamificationScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [timeRemaining, setTimeRemaining] = useState(600); // 10 minutes default
+  const [isAnswerCorrect, setIsAnswerCorrect] = useState<boolean | undefined>(undefined);
+  const [earnedPoints, setEarnedPoints] = useState(0);
+  const [showGamificationFeedback, setShowGamificationFeedback] = useState(false);
+  const [powerUps, setPowerUps] = useState([
+    { type: '50/50', count: 2, icon: 'target' },
+    { type: 'Skip', count: 1, icon: 'skip' },
+    { type: 'Time', count: 1, icon: 'clock' }
+  ]);
+
   const fetchCourse = useCallback(async () => {
     try {
       const response = await fetch(`/api/courses/${courseId}`);
@@ -93,6 +109,23 @@ export default function CourseLearn() {
     }
   }, [isAuthenticated, router]);
 
+  // Timer countdown for quiz
+  useEffect(() => {
+    if (showQuiz && !showQuizResult && timeRemaining > 0) {
+      const timer = setInterval(() => {
+        setTimeRemaining(prev => {
+          if (prev <= 1) {
+            clearInterval(timer);
+            submitQuiz(); // Auto submit when time runs out
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+      return () => clearInterval(timer);
+    }
+  }, [showQuiz, showQuizResult, timeRemaining]);
+
   const saveProgress = (newProgress: Progress) => {
     setProgress(newProgress);
     localStorage.setItem(`course_progress_${courseId}`, JSON.stringify(newProgress));
@@ -112,6 +145,83 @@ export default function CourseLearn() {
     setQuizResults({});
     setShowQuiz(true);
     setShowQuizResult(false);
+    // Reset gamification
+    setCurrentQuestionIndex(0);
+    setGamificationScore(0);
+    setStreak(0);
+    setTimeRemaining(600); // 10 minutes
+    setPowerUps([
+      { type: '50/50', count: 2, icon: 'target' },
+      { type: 'Skip', count: 1, icon: 'skip' },
+      { type: 'Time', count: 1, icon: 'clock' }
+    ]);
+  };
+
+  const handleUsePowerUp = (type: string) => {
+    const powerUpIndex = powerUps.findIndex(p => p.type === type);
+    if (powerUpIndex === -1 || powerUps[powerUpIndex].count === 0) return;
+    
+    const newPowerUps = [...powerUps];
+    newPowerUps[powerUpIndex].count--;
+    setPowerUps(newPowerUps);
+    
+    switch (type) {
+      case '50/50':
+        alert('50/50 activated! 2 wrong answers will be hidden.');
+        break;
+      case 'Skip':
+        if (currentQuestionIndex < (currentQuiz?.options.length || 0) - 1) {
+          setCurrentQuestionIndex(prev => prev + 1);
+        }
+        break;
+      case 'Time':
+        setTimeRemaining(prev => prev + 60); // Add 60 seconds
+        break;
+    }
+  };
+
+  const handleAnswerWithGamification = (questionIndex: number, answerIndex: number) => {
+    if (!currentQuiz) return;
+    
+    // Save answer
+    setQuizAnswers(prev => ({
+      ...prev,
+      [questionIndex]: answerIndex
+    }));
+    
+    // Check if correct
+    const isCorrect = answerIndex === currentQuiz.answer;
+    setIsAnswerCorrect(isCorrect);
+    setShowGamificationFeedback(true);
+    
+    if (isCorrect) {
+      // Calculate points: base 100 + streak bonus + speed bonus
+      const basePoints = 100;
+      const streakBonus = streak * 10;
+      const speedBonus = timeRemaining > 300 ? 50 : 0; // Bonus if answered quickly
+      const totalPoints = basePoints + streakBonus + speedBonus;
+      
+      setEarnedPoints(totalPoints);
+      setGamificationScore(prev => prev + totalPoints);
+      setStreak(prev => prev + 1);
+    } else {
+      setEarnedPoints(0);
+      setStreak(0); // Reset streak on wrong answer
+    }
+    
+    // Auto-advance after feedback
+    setTimeout(() => {
+      setShowGamificationFeedback(false);
+      setIsAnswerCorrect(undefined);
+      
+      // Move to next question or finish
+      if (questionIndex < (currentQuiz.options.length - 1)) {
+        setCurrentQuestionIndex(questionIndex + 1);
+      } else {
+        // All questions answered, submit quiz
+        submitQuiz();
+      }
+    }, 2000); // 2 seconds feedback
   };
 
   const submitQuiz = () => {
@@ -206,10 +316,16 @@ export default function CourseLearn() {
         <Header />
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-2xl border border-cyan-500/30 p-12 shadow-2xl">
-            <div className="text-8xl mb-6 opacity-70">🔍</div>
+            <div className="flex justify-center mb-6">
+              <svg className="w-32 h-32 text-cyan-400 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
             <h2 className="text-3xl font-bold text-white mb-6">Course Not Found</h2>
             <Link href="/courses" className="inline-flex items-center gap-3 bg-gradient-to-r from-cyan-500 to-blue-600 text-white px-8 py-4 rounded-2xl font-bold hover:from-cyan-600 hover:to-blue-700 transform hover:scale-105 transition-all duration-300 shadow-xl">
-              <span className="text-xl">⬅️</span>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
               <span>Back to Courses</span>
             </Link>
           </div>
@@ -242,7 +358,10 @@ return (
               </h1>
               <div className="flex items-center gap-4 text-cyan-300">
                 <span className="flex items-center gap-2 text-lg font-semibold">
-                  📚 Chapter {currentChapterIndex + 1} of {course.chapters.length}
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                  </svg>
+                  Chapter {currentChapterIndex + 1} of {course.chapters.length}
                 </span>
                 <div className="w-48 bg-gray-700/50 rounded-full h-3">
                   <div 
@@ -254,7 +373,9 @@ return (
             </div>
             <Link href={`/courses/${courseId}`}>
               <button className="flex items-center gap-3 bg-gradient-to-r from-gray-600/30 to-gray-700/30 text-gray-300 px-6 py-4 rounded-xl hover:from-gray-500/40 hover:to-gray-600/40 transition-all duration-300 border border-gray-500/40">
-                <span className="text-xl">⬅️</span>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
                 <span className="font-bold">Back to Overview</span>
               </button>
             </Link>
@@ -269,7 +390,10 @@ return (
           <div className="lg:col-span-1">
             <div className="bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-2xl border border-cyan-500/20 p-6 sticky top-4 shadow-xl">
               <h3 className="text-2xl font-bold text-cyan-300 mb-6 flex items-center gap-3">
-                📚 Chapter Navigation
+                <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+                Chapter Navigation
               </h3>
               <div className="space-y-3">
                 {course.chapters.map((chapter, index) => (
@@ -304,10 +428,18 @@ return (
                       </div>
                       <div className="flex items-center gap-2">
                         {progress.completedChapters.includes(chapter.id) && (
-                          <span className="bg-green-500/80 text-green-900 p-1 rounded-lg text-xs font-bold">✅</span>
+                          <span className="bg-green-500/80 text-green-900 p-1 rounded-lg">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                          </span>
                         )}
                         {chapter.id === progress.currentChapter && (
-                          <span className="bg-cyan-500/80 text-cyan-900 p-1 rounded-lg text-xs font-bold animate-pulse">▶️</span>
+                          <span className="bg-cyan-500/80 text-cyan-900 p-1 rounded-lg animate-pulse">
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                              <path d="M8 5v14l11-7z" />
+                            </svg>
+                          </span>
                         )}
                       </div>
                     </div>
@@ -319,47 +451,75 @@ return (
           </div>
           {/* Main Content Area */}
           <div className="lg:col-span-3">
+            {/* Answer Feedback Overlay */}
+            {showGamificationFeedback && isAnswerCorrect !== undefined && (
+              <AnswerFeedback
+                isCorrect={isAnswerCorrect}
+                points={earnedPoints}
+                onClose={() => setShowGamificationFeedback(false)}
+              />
+            )}
+            
             {/* Main Content: Quiz or Quiz Result */}
             {!showQuizResult ? (
             <div className="space-y-6">
+              {/* Gamification Component */}
               {currentQuiz && (
-                <div className="p-6 border border-gray-200 rounded-lg">
-                  <h3 className="text-lg font-semibold mb-4">
+                <SimpleGamification
+                  currentQuestion={currentQuestionIndex}
+                  totalQuestions={currentQuiz.options.length}
+                  score={gamificationScore}
+                  streak={streak}
+                  timeRemaining={timeRemaining}
+                  powerUps={powerUps}
+                  onUsePowerUp={handleUsePowerUp}
+                />
+              )}
+              
+              {currentQuiz && (
+                <div className="bg-gradient-to-br from-gray-800/60 to-gray-900/80 backdrop-blur-md rounded-2xl shadow-2xl border border-cyan-500/30 p-8">
+                  <h3 className="text-2xl font-bold text-white mb-6 leading-relaxed">
                     {currentQuiz.question}
                   </h3>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {currentQuiz.options && currentQuiz.options.map((option, index) => (
-                      <label
+                      <button
                         key={option.id}
-                        className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"
+                        onClick={() => handleAnswerWithGamification(0, index)}
+                        disabled={quizAnswers[0] !== undefined}
+                        className={`w-full text-left p-6 rounded-xl transition-all duration-300 border ${
+                          quizAnswers[0] === index
+                            ? 'bg-gradient-to-r from-cyan-500/30 to-blue-500/30 border-cyan-400 shadow-lg'
+                            : 'bg-gradient-to-r from-gray-700/30 to-gray-800/30 border-gray-600 hover:border-cyan-500/50 hover:shadow-cyan-500/20 hover:shadow-lg'
+                        } ${quizAnswers[0] !== undefined ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
                       >
-                        <input
-                          type="radio"
-                          name={`quiz_${currentQuiz.id}`}
-                          value={index}
-                          checked={quizAnswers[0] === index}
-                          onChange={() => setQuizAnswers({ 0: index })}
-                          className="w-4 h-4 text-blue-600"
-                        />
-                        <span>{option.text}</span>
-                      </label>
+                        <div className="flex items-center gap-4">
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
+                            quizAnswers[0] === index
+                              ? 'bg-cyan-500 text-white'
+                              : 'bg-gray-700 text-gray-300'
+                          }`}>
+                            {String.fromCharCode(65 + index)}
+                          </div>
+                          <span className="text-white text-lg">{option.text}</span>
+                        </div>
+                      </button>
                     ))}
                   </div>
                 </div>
               )}
               <div className="flex justify-between">
                 <button
-                  onClick={() => setShowQuiz(false)}
-                  className="px-6 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600"
+                  onClick={() => {
+                    setShowQuiz(false);
+                    setQuizAnswers({});
+                    setCurrentQuestionIndex(0);
+                    setGamificationScore(0);
+                    setStreak(0);
+                  }}
+                  className="px-6 py-3 bg-gradient-to-r from-gray-600/30 to-gray-700/30 text-gray-300 rounded-xl hover:from-gray-500/40 hover:to-gray-600/40 transition-all duration-300 border border-gray-500/40 font-bold"
                 >
                   Kembali ke Materi
-                </button>
-                <button
-                  onClick={submitQuiz}
-                  disabled={Object.keys(quizAnswers).length === 0}
-                  className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Submit Quiz
                 </button>
               </div>
             </div>
@@ -393,8 +553,22 @@ return (
                     >
                       <div className="flex justify-between items-center">
                         <span>{option.text}</span>
-                        {index === currentQuiz.answer && <span className="text-green-600">✅ Benar</span>}
-                        {quizAnswers[0] === index && index !== currentQuiz.answer && <span className="text-red-600">❌ Salah</span>}
+                        {index === currentQuiz.answer && (
+                          <span className="text-green-600 flex items-center gap-1">
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Benar
+                          </span>
+                        )}
+                        {quizAnswers[0] === index && index !== currentQuiz.answer && (
+                          <span className="text-red-600 flex items-center gap-1">
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Salah
+                          </span>
+                        )}
                       </div>
                     </div>
                   ))}

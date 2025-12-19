@@ -26,7 +26,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const userId = tokenValidation.payload.userId;
-    const { sessionId, answers } = req.body;
+    const { sessionId, answers, gamificationScore, maxStreak } = req.body;
     
     if (!sessionId || !answers) {
       return res.status(400).json({ message: 'Session ID and answers are required' });
@@ -85,7 +85,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         totalQuestions: validation.totalQuestions,
         isPerfectScore: isPerfectScore,
         cooldownUntil: cooldownUntil,
-        sessionId: sessionId
+        sessionId: sessionId,
+        pointsEarned: gamificationScore || 0, // Simpan gamification points
+        correctStreak: maxStreak || 0 // Simpan max streak
       }
     });
 
