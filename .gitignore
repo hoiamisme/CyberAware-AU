@@ -45,6 +45,8 @@ tmp/
 
 # Uploads (jika berisi file user, sebaiknya di-ignore)
 public/uploads/
+**/public/uploads/
+frontend/public/uploads/
 
 # Docker volumes
 data/
